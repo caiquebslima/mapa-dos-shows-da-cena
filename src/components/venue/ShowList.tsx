@@ -1,4 +1,4 @@
-import { eventStatus, formatShowDateTime } from "@/lib/dates";
+import { eventStatus, formatShowDateTime, formatShowTime } from "@/lib/dates";
 import type { PublicShow } from "@/lib/db/queries";
 
 function price(s: PublicShow): string | null {
@@ -10,7 +10,19 @@ function price(s: PublicShow): string | null {
 }
 
 /** A list of shows: date/time, lineup (links to band pages), price and ticket link. */
-export function ShowList({ shows, now }: { shows: PublicShow[]; now: Date }) {
+export function ShowList({
+  shows,
+  now,
+  venueOf,
+  timeOnly = false,
+}: {
+  shows: PublicShow[];
+  now: Date;
+  /** When set, each show also names its venue, linking to it on the map. */
+  venueOf?: (s: PublicShow) => { slug: string; name: string } | undefined;
+  /** Show only the time (the list is already grouped by day). */
+  timeOnly?: boolean;
+}) {
   if (shows.length === 0) return <p className="muted">Nenhum show por enquanto.</p>;
   return (
     <ul className="show-list">
@@ -21,9 +33,18 @@ export function ShowList({ shows, now }: { shows: PublicShow[]; now: Date }) {
         return (
           <li key={s.id} data-show className={canceled ? "show canceled" : "show"}>
             <p className="show-when">
-              <time dateTime={s.starts_at}>{formatShowDateTime(new Date(s.starts_at))}</time>
+              <time dateTime={s.starts_at}>
+                {timeOnly
+                  ? formatShowTime(new Date(s.starts_at))
+                  : formatShowDateTime(new Date(s.starts_at))}
+              </time>
               {canceled && <span className="badge"> cancelado</span>}
             </p>
+            {venueOf?.(s) && (
+              <p className="show-venue">
+                <a href={`/?venue=${venueOf(s)!.slug}`}>{venueOf(s)!.name}</a>
+              </p>
+            )}
             {s.title && <p className="show-title">{s.title}</p>}
             <p className="show-bands">
               {s.bands.map((b, i) => (

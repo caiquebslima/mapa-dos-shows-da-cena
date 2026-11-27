@@ -27,20 +27,25 @@ test.describe("pins", () => {
     for (const a of boxes) {
       expect(a.h).toBeGreaterThanOrEqual(44);
       expect(a.w).toBeGreaterThanOrEqual(44);
-      for (const b of boxes) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(24);
+      for (const b of boxes)
+        if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(24);
     }
   });
 });
 
 test.describe("venue panel", () => {
-  test("opening a pin selects it, updates the URL and focuses the panel heading", async ({ page }) => {
+  test("opening a pin selects it, updates the URL and focuses the panel heading", async ({
+    page,
+  }) => {
     await page.goto("/");
     const p = pin(page, "Casa Rockambole, 2 shows");
     await p.click();
     await expect(page).toHaveURL(/\?venue=casa-rockambole/);
     await expect(p).toHaveAttribute("data-active", "");
     await expect(panel(page).getByRole("heading", { name: "Casa Rockambole" })).toBeFocused();
-    const dotColor = await p.locator("[data-dot]").evaluate((el) => getComputedStyle(el).backgroundColor);
+    const dotColor = await p
+      .locator("[data-dot]")
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
     const active = await page.evaluate(() => {
       const probe = document.createElement("div");
       probe.style.color = "var(--active)";
@@ -76,13 +81,16 @@ test.describe("venue panel", () => {
 
   test("shows the full list with links, prices and a canceled show", async ({ page }, info) => {
     await page.goto("/?venue=casa-rockambole");
-    if (info.project.name === "mobile") await panel(page).getByRole("button", { name: "Ver mais" }).click();
+    if (info.project.name === "mobile")
+      await panel(page).getByRole("button", { name: "Ver mais" }).click();
     const list = panel(page);
-    await expect(list.getByRole("link", { name: "Gürgel", exact: true })).toHaveAttribute("href", "/bandas/gurgel");
-    await expect(list.getByRole("link", { name: "Ingressos para Gürgel + Schlop" })).toHaveAttribute(
+    await expect(list.getByRole("link", { name: "Gürgel", exact: true })).toHaveAttribute(
       "href",
-      "https://example.com/ingresso-1",
+      "/bandas/gurgel",
     );
+    await expect(
+      list.getByRole("link", { name: "Ingressos para Gürgel + Schlop" }),
+    ).toHaveAttribute("href", "https://example.com/ingresso-1");
     await expect(list.getByText("R$ 20–40")).toBeVisible();
     await expect(list.getByText("Grátis")).toBeVisible();
     await expect(list.getByText("cancelado")).toBeVisible();
@@ -130,7 +138,9 @@ test.describe("mobile sheet", () => {
     await expect(panel(page).locator("[data-show]")).toHaveCount(3);
   });
 
-  test("tapping another pin swaps the venue without closing, and keeps the pin above the sheet", async ({ page }) => {
+  test("tapping another pin swaps the venue without closing, and keeps the pin above the sheet", async ({
+    page,
+  }) => {
     await page.goto("/");
     await pin(page, "Casa Rockambole, 2 shows").click();
     const far = pin(page, "Fim do Mapa, 1 show");

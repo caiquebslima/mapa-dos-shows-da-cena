@@ -44,10 +44,15 @@ export function dayLabel(d: Date, now: Date): string {
   return longDay(d);
 }
 
+/** e.g. "21h", "21h30", "0h30". */
+export function formatShowTime(d: Date): string {
+  const [h, min] = timeFmt.format(d).split(":");
+  return `${Number(h)}h${min === "00" ? "" : min}`;
+}
+
 /** e.g. "sábado, 28 de novembro, 21h" or "…, 21h30". */
 export function formatShowDateTime(d: Date): string {
-  const [h, min] = timeFmt.format(d).split(":");
-  return `${longDay(d)}, ${Number(h)}h${min === "00" ? "" : min}`;
+  return `${longDay(d)}, ${formatShowTime(d)}`;
 }
 
 export type EventStatus = "upcoming" | "past" | "canceled";

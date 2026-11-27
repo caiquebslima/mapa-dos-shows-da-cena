@@ -78,9 +78,10 @@ function split(shows: PublicShow[], now: Date) {
   return { upcoming, past };
 }
 
+/** Approved venues and shows from the start of `now`'s São Paulo day; `today` is that day ("YYYY-MM-DD"). */
 export async function getHomeData(
   now: Date,
-): Promise<{ venues: PublicVenue[]; shows: PublicShow[] }> {
+): Promise<{ venues: PublicVenue[]; shows: PublicShow[]; today: string }> {
   const db = createPublicClient();
   const [venues, shows] = await Promise.all([
     db.from("venues").select(VENUE_COLS).order("name"),
@@ -91,6 +92,7 @@ export async function getHomeData(
   return {
     venues: (venues.data as PublicVenue[]).map(toVenue),
     shows: (shows.data as unknown as ShowRow[]).map(toShow),
+    today: dayKey(now),
   };
 }
 

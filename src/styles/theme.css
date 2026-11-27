@@ -342,22 +342,148 @@ a {
   align-items: center;
 }
 
+/* Home layout and agenda */
+.view-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--bg);
+}
+
+.view-tabs [role="tab"] {
+  min-height: 44px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+
+.view-tabs [role="tab"][aria-selected="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.agenda {
+  padding: 0 1rem 2rem;
+}
+
+.agenda-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.5rem 0;
+}
+
+.agenda-controls .text-button {
+  width: auto;
+  margin: 0;
+}
+
+.date-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.date-input {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+
+.calendar-popup {
+  padding: 0.75rem;
+  background: var(--bg);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+}
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.calendar-popup [data-slot="day"],
+.calendar-popup button {
+  min-width: 40px;
+  min-height: 40px;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  font: inherit;
+}
+
+.calendar-popup [data-selected] {
+  background: var(--active);
+  color: #fff;
+  border-radius: 50%;
+}
+
+.agenda-day h3 {
+  margin: 1rem 0 0;
+  font-size: 1.4rem;
+}
+
+.show-venue {
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.1rem;
+}
+
 @media (min-width: 1024px) {
-  .home {
+  .home-desktop {
     display: grid;
-    grid-template-columns: minmax(0, 560px) 400px;
+    grid-template-columns: minmax(0, 560px) 420px;
     gap: 2rem;
     justify-content: center;
+    align-items: start;
   }
 
-  .venue-map {
+  /* Flatten wrappers so the map, the venue panel and the agenda share one grid:
+     map on the left spanning both rows; venue panel above the agenda on the right. */
+  .home-desktop .home-map,
+  .home-desktop .venue-map {
     display: contents;
+  }
+
+  .home-desktop .map-canvas {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .home-desktop .venue-aside {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .home-desktop .home-side {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .home-side {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
   }
 
   .venue-aside {
     align-self: start;
-    position: sticky;
-    top: 1rem;
     padding: 1rem;
     border: 2px solid var(--ink);
     border-radius: 16px;

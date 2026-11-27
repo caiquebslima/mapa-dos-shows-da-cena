@@ -6,6 +6,7 @@ import type { PublicShow, PublicVenue } from "@/lib/db/queries";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
 import dynamic from "next/dynamic";
 import { PEEK_PX } from "@/components/venue/sheet";
+import { setQueryParams } from "@/lib/url";
 
 // Loaded on first use: the drawer is ~45 KB gzipped and only needed after a tap (or a ?venue= link).
 const VenuePanel = dynamic(
@@ -39,12 +40,7 @@ export function VenueMap({ venues, shows, highlightedVenueIds = [], children }: 
   for (const s of shows)
     if (!s.canceled_at) countByVenue.set(s.venue_id, (countByVenue.get(s.venue_id) ?? 0) + 1);
 
-  const select = useCallback((slug: string | null) => {
-    const url = new URL(window.location.href);
-    if (slug) url.searchParams.set("venue", slug);
-    else url.searchParams.delete("venue");
-    window.history.replaceState(null, "", url);
-  }, []);
+  const select = useCallback((slug: string | null) => setQueryParams({ venue: slug }), []);
 
   // Mobile: keep the selected pin visible above the peeking sheet.
   useEffect(() => {

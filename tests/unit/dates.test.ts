@@ -61,3 +61,11 @@ describe("eventStatus", () => {
     );
   });
 });
+
+describe("formatShowTime", () => {
+  it("formats time only", async () => {
+    const { formatShowTime } = await import("@/lib/dates");
+    expect(formatShowTime(new Date("2026-11-29T00:30:00-03:00"))).toBe("0h30");
+    expect(formatShowTime(new Date("2026-11-29T21:00:00-03:00"))).toBe("21h");
+  });
+});

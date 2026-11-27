@@ -3,11 +3,21 @@
 import { createClient } from "@supabase/supabase-js";
 
 process.loadEnvFile(".env.local");
-const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  auth: { persistSession: false },
-});
+const db = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  {
+    auth: { persistSession: false },
+  },
+);
 
 const hours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+// "YYYY-MM-DD" in São Paulo, `days` from today; used for agenda shows at fixed local times.
+export const spDay = (days: number) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(
+    new Date(Date.now() + days * 86400_000),
+  );
+const at = (days: number, time: string) => `${spDay(days)}T${time}:00-03:00`;
 
 async function main() {
   for (const [t, col] of [
@@ -23,36 +33,162 @@ async function main() {
   }
   const venues = await db
     .from("venues")
-    .insert([
-      { slug: "casa-rockambole", name: "Casa Rockambole", neighborhood: "Pinheiros", region: "zona-oeste", city: "São Paulo", status: "approved", map_x: 30, map_y: 45, instagram: "https://www.instagram.com/casarockambole/" },
-      { slug: "picles", name: "Picles", region: "zona-oeste", city: "São Paulo", status: "approved", map_x: 22, map_y: 52, lat: -23.55, lng: -46.69 },
-      { slug: "bolor", name: "Bolor", region: "centro", city: "São Paulo", status: "approved", map_x: 62, map_y: 37 },
-      { slug: "fim-do-mapa", name: "Fim do Mapa", region: "mogi-das-cruzes", city: "Mogi das Cruzes", status: "approved", map_x: 88, map_y: 92 },
-      { slug: "sem-posicao", name: "Sem Posição", status: "approved" },
-    ], { defaultToNull: false })
+    .insert(
+      [
+        {
+          slug: "casa-rockambole",
+          name: "Casa Rockambole",
+          neighborhood: "Pinheiros",
+          region: "zona-oeste",
+          city: "São Paulo",
+          status: "approved",
+          map_x: 30,
+          map_y: 45,
+          instagram: "https://www.instagram.com/casarockambole/",
+        },
+        {
+          slug: "picles",
+          name: "Picles",
+          region: "zona-oeste",
+          city: "São Paulo",
+          status: "approved",
+          map_x: 22,
+          map_y: 52,
+          lat: -23.55,
+          lng: -46.69,
+        },
+        {
+          slug: "bolor",
+          name: "Bolor",
+          region: "centro",
+          city: "São Paulo",
+          status: "approved",
+          map_x: 62,
+          map_y: 37,
+        },
+        {
+          slug: "fim-do-mapa",
+          name: "Fim do Mapa",
+          region: "mogi-das-cruzes",
+          city: "Mogi das Cruzes",
+          status: "approved",
+          map_x: 88,
+          map_y: 92,
+        },
+        { slug: "sem-posicao", name: "Sem Posição", status: "approved" },
+        {
+          slug: "agenda-bar",
+          name: "Agenda Bar",
+          region: "zona-leste",
+          city: "São Paulo",
+          status: "approved",
+          map_x: 84,
+          map_y: 40,
+        },
+      ],
+      { defaultToNull: false },
+    )
     .select("id, slug");
   if (venues.error) throw venues.error;
   const v = Object.fromEntries(venues.data.map((r) => [r.slug, r.id]));
   const bands = await db
     .from("bands")
-    .insert([
-      { slug: "gurgel", name: "Gürgel", status: "approved", instagram: "https://www.instagram.com/gurgelemo/" },
-      { slug: "schlop", name: "Schlop", status: "approved", lastfm_url: "https://www.last.fm/music/Schlop" },
-      { slug: "lotico", name: "Lotico", status: "approved" },
-    ], { defaultToNull: false })
+    .insert(
+      [
+        {
+          slug: "gurgel",
+          name: "Gürgel",
+          status: "approved",
+          instagram: "https://www.instagram.com/gurgelemo/",
+        },
+        {
+          slug: "schlop",
+          name: "Schlop",
+          status: "approved",
+          lastfm_url: "https://www.last.fm/music/Schlop",
+        },
+        { slug: "lotico", name: "Lotico", status: "approved" },
+      ],
+      { defaultToNull: false },
+    )
     .select("id, slug");
   if (bands.error) throw bands.error;
   const b = Object.fromEntries(bands.data.map((r) => [r.slug, r.id]));
   const events = await db
     .from("events")
-    .insert([
-      { venue_id: v["casa-rockambole"], starts_at: hours(30), ticket_url: "https://example.com/ingresso-1", price_min: 20, price_max: 40, source: "admin", review_status: "approved", source_ref: "e1" },
-      { venue_id: v["casa-rockambole"], starts_at: hours(78), is_free: true, source: "admin", review_status: "approved", source_ref: "e2" },
-      { venue_id: v["casa-rockambole"], starts_at: hours(120), canceled_at: hours(-1), source: "admin", review_status: "approved", source_ref: "e3" },
-      { venue_id: v["picles"], starts_at: hours(54), source: "admin", review_status: "approved", source_ref: "e4" },
-      { venue_id: v["fim-do-mapa"], starts_at: hours(100), source: "admin", review_status: "approved", source_ref: "e5" },
-      { venue_id: v["picles"], starts_at: hours(-200), source: "admin", review_status: "approved", source_ref: "e6" },
-    ], { defaultToNull: false })
+    .insert(
+      [
+        {
+          venue_id: v["casa-rockambole"],
+          starts_at: hours(30),
+          ticket_url: "https://example.com/ingresso-1",
+          price_min: 20,
+          price_max: 40,
+          source: "admin",
+          review_status: "approved",
+          source_ref: "e1",
+        },
+        {
+          venue_id: v["casa-rockambole"],
+          starts_at: hours(78),
+          is_free: true,
+          source: "admin",
+          review_status: "approved",
+          source_ref: "e2",
+        },
+        {
+          venue_id: v["casa-rockambole"],
+          starts_at: hours(120),
+          canceled_at: hours(-1),
+          source: "admin",
+          review_status: "approved",
+          source_ref: "e3",
+        },
+        {
+          venue_id: v["picles"],
+          starts_at: hours(54),
+          source: "admin",
+          review_status: "approved",
+          source_ref: "e4",
+        },
+        {
+          venue_id: v["fim-do-mapa"],
+          starts_at: hours(100),
+          source: "admin",
+          review_status: "approved",
+          source_ref: "e5",
+        },
+        {
+          venue_id: v["picles"],
+          starts_at: hours(-200),
+          source: "admin",
+          review_status: "approved",
+          source_ref: "e6",
+        },
+        {
+          venue_id: v["agenda-bar"],
+          starts_at: at(0, "23:59"),
+          source: "admin",
+          review_status: "approved",
+          source_ref: "a-today",
+        },
+        {
+          venue_id: v["agenda-bar"],
+          starts_at: at(1, "00:30"),
+          source: "admin",
+          review_status: "approved",
+          source_ref: "a-late",
+        },
+        {
+          venue_id: v["agenda-bar"],
+          starts_at: at(5, "20:00"),
+          source: "admin",
+          review_status: "approved",
+          source_ref: "a-later",
+        },
+      ],
+      { defaultToNull: false },
+    )
     .select("id, source_ref");
   if (events.error) throw events.error;
   const e = Object.fromEntries(events.data.map((r) => [r.source_ref, r.id]));
@@ -64,12 +200,16 @@ async function main() {
     { event_id: e.e4, band_id: b.schlop, position: 0 },
     { event_id: e.e5, band_id: b.lotico, position: 0 },
     { event_id: e.e6, band_id: b.gurgel, position: 0 },
+    { event_id: e["a-today"], band_id: b.lotico, position: 0 },
+    { event_id: e["a-late"], band_id: b.gurgel, position: 0 },
+    { event_id: e["a-later"], band_id: b.schlop, position: 0 },
   ]);
   if (lineups.error) throw lineups.error;
   console.log("e2e fixtures loaded");
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1]?.endsWith("fixtures.ts"))
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
