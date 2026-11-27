@@ -1,0 +1,61 @@
+// All date logic for shows uses the São Paulo calendar, whatever the server's or browser's time zone.
+
+export const TZ = "America/Sao_Paulo";
+
+const keyFmt = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TZ,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const dayFmt = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: TZ,
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+const timeFmt = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: TZ,
+  hour: "numeric",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** "YYYY-MM-DD" of the São Paulo calendar day. */
+export function dayKey(d: Date): string {
+  return keyFmt.format(d);
+}
+
+function longDay(d: Date): string {
+  return dayFmt.format(d).replace("-feira", "");
+}
+
+function addDays(key: string, n: number): string {
+  const [y, m, day] = key.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, day + n)).toISOString().slice(0, 10);
+}
+
+/** "Hoje", "Amanhã", or e.g. "sábado, 29 de novembro". */
+export function dayLabel(d: Date, now: Date): string {
+  const key = dayKey(d);
+  const today = dayKey(now);
+  if (key === today) return "Hoje";
+  if (key === addDays(today, 1)) return "Amanhã";
+  return longDay(d);
+}
+
+/** e.g. "sábado, 28 de novembro, 21h" or "…, 21h30". */
+export function formatShowDateTime(d: Date): string {
+  const [h, min] = timeFmt.format(d).split(":");
+  return `${longDay(d)}, ${Number(h)}h${min === "00" ? "" : min}`;
+}
+
+export type EventStatus = "upcoming" | "past" | "canceled";
+
+export function eventStatus(
+  e: { starts_at: string; canceled_at: string | null },
+  now: Date,
+): EventStatus {
+  if (e.canceled_at) return "canceled";
+  return new Date(e.starts_at) < now ? "past" : "upcoming";
+}
