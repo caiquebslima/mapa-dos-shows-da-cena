@@ -27,13 +27,11 @@ describe("RLS", () => {
   });
 
   it("anon cannot insert events", async () => {
-    const { error } = await anon()
-      .from("events")
-      .insert({
-        venue_id: approvedVenue.id,
-        starts_at: "2030-01-01T21:00:00Z",
-        source: "submission",
-      });
+    const { error } = await anon().from("events").insert({
+      venue_id: approvedVenue.id,
+      starts_at: "2030-01-01T21:00:00Z",
+      source: "submission",
+    });
     expect(error).not.toBeNull();
   });
 
