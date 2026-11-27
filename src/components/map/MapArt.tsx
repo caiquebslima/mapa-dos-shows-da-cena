@@ -10,7 +10,11 @@ export function MapArt() {
       role="img"
       aria-label="Mapa ilustrado da Grande São Paulo"
     >
-      <g className="city-labels" aria-hidden="true" style={{ fontSize: LABEL_SIZE }}>
+      <g
+        className="city-labels"
+        aria-hidden="true"
+        style={{ fontSize: `var(--label-size, ${LABEL_SIZE}px)` }}
+      >
         {CITIES.map((c) => (
           <text key={c.id} x={c.cx} y={c.cy} textAnchor="middle" dominantBaseline="middle">
             {c.name}

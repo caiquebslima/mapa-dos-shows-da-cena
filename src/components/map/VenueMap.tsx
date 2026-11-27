@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
@@ -28,6 +28,10 @@ type Props = {
   children: ReactNode;
 };
 
+const START_ZOOM = 1.5;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 4;
+
 const showsLabel = (n: number) => (n === 0 ? "nenhum show" : n === 1 ? "1 show" : `${n} shows`);
 
 /** Map pins over the illustration, plus the panel of the venue selected in `?venue=`. */
@@ -52,6 +56,38 @@ export function VenueMap({
   const select = useCallback((slug: string | null) => setQueryParams({ venue: slug }), []);
 
   const viewportRef = useRef<HTMLDivElement>(null);
+
+  // Map zoom (only the map scales; the header and drawer don't). Starts at 150%.
+  const [zoom, setZoom] = useState(START_ZOOM);
+  const zoomRef = useRef(START_ZOOM); // latest zoom for event handlers; updated together with the state
+
+  /** Sets the zoom keeping the map point under (clientX, clientY) in place (default: the viewport's center). */
+  const zoomTo = useCallback((next: number, clientX?: number, clientY?: number) => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next));
+    const box = vp.getBoundingClientRect();
+    const ax = (clientX ?? box.left + box.width / 2) - box.left;
+    const ay = (clientY ?? box.top + box.height / 2) - box.top;
+    const ratio = z / zoomRef.current;
+    const [left, top] = [(vp.scrollLeft + ax) * ratio - ax, (vp.scrollTop + ay) * ratio - ay];
+    zoomRef.current = z;
+    setZoom(z);
+    requestAnimationFrame(() => vp.scrollTo({ left, top }));
+  }, []);
+
+  // Desktop trackpad pinch and Ctrl+scroll arrive as ctrl+wheel: zoom the map instead of the page, so the
+  // page (and the drawer) never get pushed off screen. Only for the full-page map.
+  useEffect(() => {
+    if (!background) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      zoomTo(zoomRef.current * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+    };
+    window.addEventListener("wheel", onWheel, { passive: false });
+    return () => window.removeEventListener("wheel", onWheel);
+  }, [background, zoomTo]);
 
   // The map is wider than the screen: open centered on the capital, where most venues are.
   useEffect(() => {
@@ -119,7 +155,16 @@ export function VenueMap({
   return (
     <div className={`venue-map${selected && !isDesktop ? " sheet-open" : ""}`}>
       <div className={`map-viewport${background ? " map-background" : ""}`} ref={viewportRef}>
-        <div className="map-canvas" style={{ width: MAP_WIDTH_PX }}>
+        <div
+          className="map-canvas"
+          style={
+            {
+              width: MAP_WIDTH_PX * zoom,
+              // City names stay 8px on screen at any zoom (SVG user units are map units).
+              "--label-size": `${8 / (PX_PER_UNIT * zoom)}px`,
+            } as React.CSSProperties
+          }
+        >
           {children}
           {placed.map((v) => {
             const n = countByVenue.get(v.id) ?? 0;
@@ -141,7 +186,7 @@ export function VenueMap({
                     left: `${v.map_x}%`,
                     top: `${v.map_y}%`,
                     "--gap": Number.isFinite(nearest.get(v.id))
-                      ? nearest.get(v.id)! * PX_PER_UNIT
+                      ? nearest.get(v.id)! * PX_PER_UNIT * zoom
                       : 44,
                   } as React.CSSProperties
                 }
@@ -155,6 +200,26 @@ export function VenueMap({
           })}
         </div>
       </div>
+      {background && (
+        <div className="zoom-controls" role="group" aria-label="Zoom do mapa">
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => zoomTo(zoom * 1.25)}
+            aria-label="Aproximar mapa"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => zoomTo(zoom / 1.25)}
+            aria-label="Afastar mapa"
+          >
+            −
+          </button>
+        </div>
+      )}
       {selected && (
         <VenuePanel
           key={String(isDesktop)}

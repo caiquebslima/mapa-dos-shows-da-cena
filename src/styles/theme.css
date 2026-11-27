@@ -100,7 +100,8 @@ a {
 .map-art .city {
   fill: transparent;
   stroke: var(--ink);
-  stroke-width: 0.7;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke; /* same line width at any zoom */
   stroke-linejoin: round;
   transform-box: fill-box;
   transform-origin: center;
@@ -814,4 +815,20 @@ a {
     font-size: 0.85rem;
     padding: 0 0.25rem;
   }
+}
+
+.zoom-controls {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.zoom-controls .icon-button {
+  background: var(--bg);
+  font-size: 1.4rem;
+  line-height: 1;
 }

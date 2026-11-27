@@ -91,4 +91,16 @@ async function main() {
   }
 }
 
-main();
+main().then(async () => {
+  // Cached pages keep old positions until revalidated (same as the event import).
+  if (!process.env.REVALIDATE_URL) return;
+  const res = await fetch(process.env.REVALIDATE_URL, {
+    method: "POST",
+    headers: { "x-revalidate-secret": process.env.REVALIDATE_SECRET ?? "" },
+  }).catch(() => null);
+  console.log(
+    res?.ok
+      ? "Site atualizado."
+      : "Não deu para atualizar o site agora: reinicie o servidor ou aguarde a meia-noite.",
+  );
+});

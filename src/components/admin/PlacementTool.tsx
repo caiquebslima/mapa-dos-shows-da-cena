@@ -29,7 +29,7 @@ export function PlacementTool({
     ? others.filter(
         (o) =>
           Math.hypot(((o.x - pos.x) / 100) * VIEWBOX.w, ((o.y - pos.y) / 100) * VIEWBOX.h) *
-            (MAP_WIDTH_PX / VIEWBOX.w) <
+            PX_PER_UNIT <
           MIN_GAP_PX,
       )
     : [];
