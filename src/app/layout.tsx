@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Peralta } from "next/font/google";
+import { Roboto } from "next/font/google";
 import { themeScript } from "@/components/theme/theme-script";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import "@/styles/theme.css";
 
-// Peralta for everything (Caique, 2026-11-27). One weight (400); bold text is synthesized by the browser.
-const peralta = Peralta({
-  weight: "400",
+// Roboto for everything (Caique, 2026-11-27).
+const roboto = Roboto({
+  weight: ["400", "700"],
   subsets: ["latin", "latin-ext"],
   display: "swap",
-  variable: "--font-peralta",
+  variable: "--font-roboto",
 });
 
 export const metadata: Metadata = {
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR" className={peralta.variable} suppressHydrationWarning>
+    <html lang="pt-BR" className={roboto.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

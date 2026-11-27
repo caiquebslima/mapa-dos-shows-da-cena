@@ -1,8 +1,8 @@
 /* Light is the base; the OS preference switches to dark unless the user picked a theme (data-theme). */
 :root {
   color-scheme: light;
-  --font-display: var(--font-peralta);
-  --font-body: var(--font-peralta);
+  --font-display: var(--font-roboto);
+  --font-body: var(--font-roboto);
   --bg: #fbf8f1;
   --ink: #000000;
   --muted-ink: #4a4a4a;
@@ -41,7 +41,7 @@ body {
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-body), serif;
+  font-family: var(--font-body), system-ui, sans-serif;
   line-height: 1.5;
 }
 
@@ -804,7 +804,7 @@ a {
   min-height: 44px;
 }
 
-/* Peralta is wide: keep the phone header to two short lines. */
+/* Keep the phone header to two short lines. */
 @media (max-width: 600px) {
   .site-title {
     font-size: 1rem;

@@ -142,3 +142,7 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Trade-off:** dense areas (Pinheiros) need bigger nudges (up to ~50px from the true spot). Peralta is wide and decorative, so small text is less legible than with Atkinson; check event details on low-end phones.
 - **Revisit when:** many more venues are placed in the same area, or legibility complaints come up.
 
+### 22. Roboto (2026-11-27)
+- **Decision:** Roboto (400 and 700) replaces Peralta everywhere (Caique: Peralta didn't work). Supersedes the font part of decision 21.
+- **Trade-off:** plain and very legible; the hand-drawn feel now comes only from the map lines.
+
