@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { JsonLd } from "@/components/JsonLd";
 import { ShowList } from "@/components/venue/ShowList";
 import { cachedHomeData, cachedVenuePage } from "@/lib/db/cached";
@@ -22,8 +23,24 @@ export async function generateMetadata({ params }: PageProps<"/casas/[slug]">): 
   };
 }
 
-export default async function VenuePage({ params }: PageProps<"/casas/[slug]">) {
-  const data = await cachedVenuePage((await params).slug);
+// Content renders inside Suspense: after an on-demand revalidation Next re-renders at request time,
+// and `params` must not be read outside a Suspense boundary then.
+export default function VenuePage({ params }: PageProps<"/casas/[slug]">) {
+  return (
+    <Suspense
+      fallback={
+        <main className="page">
+          <p className="muted">Carregando…</p>
+        </main>
+      }
+    >
+      <VenueContent slug={params.then((p) => p.slug)} />
+    </Suspense>
+  );
+}
+
+async function VenueContent({ slug }: { slug: Promise<string> }) {
+  const data = await cachedVenuePage(await slug);
   if (!data) notFound();
   const { venue, upcoming, past } = data;
   const place = [venue.neighborhood, venue.city].filter(Boolean).join(", ");

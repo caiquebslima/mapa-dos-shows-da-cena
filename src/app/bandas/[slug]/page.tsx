@@ -25,8 +25,24 @@ export async function generateMetadata({ params }: PageProps<"/bandas/[slug]">):
   };
 }
 
-export default async function BandPage({ params }: PageProps<"/bandas/[slug]">) {
-  const data = await cachedBandPage((await params).slug);
+// Content renders inside Suspense: after an on-demand revalidation Next re-renders at request time,
+// and `params` must not be read outside a Suspense boundary then.
+export default function BandPage({ params }: PageProps<"/bandas/[slug]">) {
+  return (
+    <Suspense
+      fallback={
+        <main className="page">
+          <p className="muted">Carregando…</p>
+        </main>
+      }
+    >
+      <BandContent slug={params.then((p) => p.slug)} />
+    </Suspense>
+  );
+}
+
+async function BandContent({ slug }: { slug: Promise<string> }) {
+  const data = await cachedBandPage(await slug);
   if (!data) notFound();
   const { band, upcoming, past, venues } = data;
   const venueById = new Map(venues.map((v) => [v.id, v]));

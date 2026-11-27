@@ -1,8 +1,10 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 
 async function currentAdmin(): Promise<{ email: string | null; isAdmin: boolean }> {
+  await connection(); // per-request: never prerendered or cached
   const db = await createServerClient();
   const {
     data: { user },
