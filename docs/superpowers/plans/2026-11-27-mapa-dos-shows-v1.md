@@ -5,11 +5,13 @@
 **Goal:** A mobile-first, pt-BR website with a hand-drawn map of Greater São Paulo's independent venues. Tapping a venue shows its upcoming shows. The site also has an agenda by date, band search and band pages, a public submission form, and an admin area with Google login that approves submissions.
 
 **Architecture:**
+
 - A single Next.js App Router app on Vercel, with public pages statically generated. Revalidation happens once a day just after midnight in São Paulo, plus on demand after admin changes.
 - Supabase Postgres holds the data, with RLS (row-level security) and Google Auth for admins.
 - Submissions and admin actions are server actions. Selection state (`?venue=`, `?date=`, `?view=`) is read on the client, so pages stay static.
 
 **Tech Stack:**
+
 - Next.js (latest stable, App Router) + React 19 + TypeScript.
 - UI SDK (`@ui-sdk/react` + `@ui-sdk/core`, exact version pinned).
 - Supabase (`@supabase/supabase-js`, `@supabase/ssr`, Supabase CLI for local DB and migrations).
@@ -42,6 +44,7 @@
 - Local DB tests need Docker running (`supabase start`).
 
 **Theme (Caique, 2026-11-27):**
+
 - On the first visit the theme follows the operating system (`prefers-color-scheme`).
 - A **toggle button** lets the user switch, and that choice is saved in `localStorage` and wins from then on.
 - A tiny blocking inline script in `<head>` applies the saved choice before first paint, so there's no flash.
@@ -49,6 +52,7 @@
 - Spec §5 is already updated.
 
 **Guided setup (Caique, 2026-11-27):** Caique does the cloud setup himself to learn it (Supabase project, Google OAuth client, Vercel project, env vars, domain). Steps marked **[GUIDED]** are run as a walkthrough:
+
 - the agent stops and explains what the service is and why we need it;
 - it gives one action at a time, with what to click or type and what Caique should see after;
 - it waits for Caique to confirm each step, then verifies with a command or test before continuing.
@@ -129,6 +133,7 @@ music-venues-map/
 ### Task 1: Scaffold, repo standards, docs, theme, fonts
 
 **Files:**
+
 - Create:
   - Next.js app at repo root (`npx create-next-app@latest . --ts --app --src-dir --eslint --no-tailwind --import-alias "@/*"`);
   - **Standards:** `.nvmrc`, `.npmrc`, `.editorconfig`, `.prettierrc`, `.gitignore` additions, `.env.example`, `.github/workflows/ci.yml`;
@@ -139,6 +144,7 @@ music-venues-map/
 - Test: `tests/e2e/theme.spec.ts`, plus the CI workflow running green
 
 **Interfaces:**
+
 - Produces:
   - CSS variables `--bg`, `--ink`, `--active`, `--muted-ink`. Light values sit on `:root`; dark values sit in `@media (prefers-color-scheme: dark) { :root { … } }`. Explicit overrides: `:root[data-theme="light"]` and `:root[data-theme="dark"]` win over the media query. `color-scheme` is set to match.
   - `themeScript: string`: a self-invoking JS string inlined in `<head>`. In try/catch, it reads `localStorage.theme` (`"light"|"dark"`) and sets `document.documentElement.dataset.theme`. With nothing saved, it sets nothing, so the OS preference applies.
@@ -194,7 +200,7 @@ music-venues-map/
     13. `Estilo` (genre) not tracked;
     14. sheet sync optional, polling not push;
     15. Node 24 / npm 11, exact dependency versions.
-    Later tasks append an entry whenever they make a choice the plan left open.
+        Later tasks append an entry whenever they make a choice the plan left open.
   - **`CLAUDE.md`** (for AI agents working in this repo; under ~80 lines):
     - one-paragraph project summary with links to the spec, architecture and decisions;
     - the exact commands (from the scripts table);
@@ -223,10 +229,12 @@ music-venues-map/
 ### Task 2: Text normalization
 
 **Files:**
+
 - Create: `src/lib/text.ts`
 - Test: `tests/unit/text.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `normalizeName(s: string): string`: NFC, trim, collapse inner whitespace to a single space;
   - `toSlug(s: string): string`: NFD, strip combining marks, lowercase, non-`[a-z0-9]` runs become `-`, trim `-`. Returns `""` for input without letters or digits;
@@ -250,10 +258,12 @@ music-venues-map/
 ### Task 3: Dates and event status
 
 **Files:**
+
 - Create: `src/lib/dates.ts`
 - Test: `tests/unit/dates.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `TZ = "America/Sao_Paulo"`;
   - `dayKey(d: Date): string`: `YYYY-MM-DD` in São Paulo;
@@ -278,10 +288,12 @@ music-venues-map/
 ### Task 4: Database schema and RLS
 
 **Files:**
+
 - Create: `supabase/config.toml` (`npx supabase init`), `supabase/migrations/0001_schema.sql`, `supabase/migrations/0002_rls.sql`, `src/lib/db/types.ts` (generated), `src/lib/supabase/server.ts`, `src/lib/supabase/admin.ts`, `src/lib/supabase/browser.ts`
 - Test: `tests/db/rls.test.ts`, `tests/db/search.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - **Tables per spec §7.2**, with:
     - `id uuid default gen_random_uuid()`;
@@ -327,10 +339,12 @@ music-venues-map/
 ### Task 5: Seed venues and bands
 
 **Files:**
+
 - Create: `data/newsletter-venues.json`, `src/lib/regions.ts`, `src/lib/seed/nova-cena.ts`, `src/lib/seed/merge.ts`, `scripts/seed.ts`
 - Test: `tests/unit/seed.test.ts`
 
 **Interfaces:**
+
 - Consumes: `normalizeName`, `toSlug`, `searchKey`, `cleanUrl` (Task 2); `createAdminClient` (Task 4).
 - Produces:
   - `REGIONS_BY_LABEL`: CSV "Região ou cidade" → `{ region: string; city: string; state: "SP" } | null`.
@@ -363,10 +377,12 @@ music-venues-map/
 ### Task 6: Map art (drafted SVG with wobble)
 
 **Files:**
+
 - Create: `src/components/map/regions.ts`, `src/components/map/wobble.ts`, `src/components/map/MapArt.tsx`, map styles in `src/styles/theme.css`
 - Test: `tests/unit/wobble.test.ts`, `tests/e2e/map-art.spec.ts`
 
 **Interfaces:**
+
 - Produces:
   - `VIEWBOX = { w: 360, h: 640 }` (portrait);
   - `type Region = { id: string; label: string; outline: [number, number][]; labelAt: [number, number] }`, with `id` from the Task 5 region list;
@@ -395,10 +411,12 @@ music-venues-map/
 ### Task 7: Public data queries
 
 **Files:**
+
 - Create: `src/lib/db/queries.ts`
 - Test: `tests/db/queries.test.ts`
 
 **Interfaces:**
+
 - Consumes: `createPublicClient` (Task 4), `eventStatus` (Task 3).
 - Produces (all `server-only`):
   - **Types:**
@@ -422,11 +440,13 @@ music-venues-map/
 ### Task 8: Home map with pins and venue panel
 
 **Files:**
+
 - Create: `src/components/map/VenueMap.tsx` (client), `src/components/map/Pin.tsx`, `src/components/venue/VenuePanel.tsx` (client), `src/components/venue/ShowList.tsx`
 - Modify: `src/app/page.tsx`
 - Test: `tests/e2e/home-map.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `getHomeData`, `PublicVenue`, `PublicShow` (Task 7); `MapArt` (Task 6); `formatShowDateTime`, `eventStatus` (Task 3).
 - Produces:
   - `<VenueMap venues shows highlightedVenueIds?: Set<string> />`: reads and writes `?venue=<slug>` with `useSearchParams` + `router.replace` (no scroll);
@@ -456,11 +476,13 @@ music-venues-map/
 ### Task 9: Agenda (mobile tabs, desktop side-by-side)
 
 **Files:**
+
 - Create: `src/components/agenda/Agenda.tsx` (client)
 - Modify: `src/app/page.tsx`
 - Test: `tests/e2e/agenda.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `getHomeData` (Task 7), `ShowList` and `VenueMap` with `highlightedVenueIds` (Task 8), `dayKey`, `dayLabel` (Task 3).
 - Produces:
   - `?view=agenda|mapa` (mobile tab, default `mapa`);
@@ -480,10 +502,12 @@ music-venues-map/
 ### Task 10: Venue pages, band search, band pages, SEO
 
 **Files:**
+
 - Create: `src/app/casas/[slug]/page.tsx`, `src/app/bandas/page.tsx`, `src/components/bands/BandSearch.tsx` (client), `src/app/bandas/[slug]/page.tsx`, `src/app/sitemap.ts`, `src/app/robots.ts`, `src/lib/seo.ts`
 - Test: `tests/e2e/pages.spec.ts`, `tests/unit/seo.test.ts`
 
 **Interfaces:**
+
 - Consumes: `getVenuePage`, `getBandPage`, `getBandIndex` (Task 7); `ShowList`, `VenueMap` (Task 8); `searchKey` (Task 2).
 - Produces:
   - `musicEventJsonLd(show: PublicShow, venue: PublicVenue): object`: schema.org `MusicEvent` with `name`, `startDate` (ISO with offset), `location.name`, `location.address.addressLocality = city`, `performer[]` (`MusicGroup`), `eventStatus` (`EventCancelled` when canceled), and `offers.url` when there's a ticket URL;
@@ -507,10 +531,12 @@ music-venues-map/
 ### Task 11: Admin login (Google) and gate
 
 **Files:**
+
 - Create: `src/lib/auth/admin.ts`, `src/app/admin/login/page.tsx`, `src/app/auth/callback/route.ts`, `src/app/admin/layout.tsx`, `src/app/admin/sem-acesso/page.tsx`, `src/middleware.ts` (session refresh for `/admin` only)
 - Test: `tests/db/admin-gate.test.ts`, `tests/e2e/admin-gate.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `createServerClient` (Task 4), `is_admin()` (Task 4).
 - Produces:
   - `requireAdmin(): Promise<{ email: string }>`:
@@ -542,10 +568,12 @@ music-venues-map/
 ### Task 12: Public submission form
 
 **Files:**
+
 - Create: `supabase/migrations/0003_submissions.sql`, `src/lib/submissions/schema.ts`, `src/lib/submissions/turnstile.ts`, `src/lib/submissions/rate-limit.ts`, `src/app/enviar/page.tsx`, `src/app/enviar/actions.ts`, `src/components/submit/SubmitForm.tsx` (client)
 - Test: `tests/unit/submission-schema.test.ts`, `tests/db/submit-action.test.ts`, `tests/e2e/submit.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `normalizeName`, `toSlug`, `cleanUrl` (Task 2); `createAdminClient` (Task 4); `isAdminSession` (Task 11).
 - Produces:
   - **Table** `submission_log(id, ip_hash text, created_at timestamptz default now())`, with no anon access.
@@ -591,10 +619,12 @@ music-venues-map/
 ### Task 13: Admin queues, editing and dot placement
 
 **Files:**
+
 - Create: `src/app/admin/page.tsx` (queues), `src/app/admin/eventos/[id]/page.tsx`, `src/app/admin/bandas/[id]/page.tsx`, `src/app/admin/casas/[id]/page.tsx`, `src/app/admin/actions.ts`, `src/components/admin/PlacementTool.tsx` (client), `src/lib/revalidate.ts`
 - Test: `tests/db/admin-actions.test.ts`, `tests/e2e/admin.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `requireAdmin` (Task 11); `MapArt`, `Pin` (Tasks 6, 8); `createServerClient` (Task 4, so RLS applies as the admin user).
 - Produces:
   - `revalidateAll(): void`: `revalidatePath("/", "layout")`.
@@ -629,10 +659,12 @@ music-venues-map/
 Caique collects upcoming shows from each venue's Instagram into a spreadsheet based on `data/events-template.csv` (created during planning). This task turns that file into events.
 
 **Files:**
+
 - Create: `scripts/import-events.ts`, `src/lib/import/events-csv.ts`
 - Test: `tests/unit/events-csv.test.ts`, `tests/db/import-events.test.ts`
 
 **Interfaces:**
+
 - Consumes: `normalizeName`, `searchKey`, `cleanUrl` (Task 2); `TZ` (Task 3); `submissionSchema` field rules (Task 12); `createAdminClient` (Task 4).
 - Produces:
   - **Template columns** (header row, pt-BR): `casa`, `data` (`AAAA-MM-DD`), `hora` (`HH:MM`, 24h), `bandas` (separated by `;`, in flyer order, headliner first), `ingresso_url`, `preco_min`, `preco_max`, `gratis` (`sim`/`nao`), `cancelado` (`sim`/`nao`), `fonte_url` (link to the Instagram post), `obs`.
@@ -659,10 +691,12 @@ Caique collects upcoming shows from each venue's Instagram into a spreadsheet ba
 ### Task 14: Daily revalidation and deploy
 
 **Files:**
+
 - Create: `src/app/api/cron/daily/route.ts`, `src/app/api/revalidate/route.ts`, `vercel.json`, `README.md` (setup and deploy section)
 - Test: `tests/unit/cron-route.test.ts`
 
 **Interfaces:**
+
 - Consumes: `revalidateAll` (Task 13).
 - Produces:
   - `GET /api/cron/daily`: requires `Authorization: Bearer ${CRON_SECRET}` (Vercel cron sends it), otherwise 401; calls `revalidateAll()`;
@@ -684,7 +718,7 @@ Caique collects upcoming shows from each venue's Instagram into a spreadsheet ba
   8. Confirm the cron appears under the Vercel project's Cron Jobs.
   9. Optional: a custom domain once Caique picks one.
   10. Write `docs/setup/vercel.md`.
-  Then check together:
+      Then check together:
   - `/` loads on a real low-end Android phone over mobile data;
   - Lighthouse mobile performance ≥ 90 and accessibility 100;
   - a TalkBack pass through tapping a dot, reading the shows, and opening a ticket link;
@@ -694,10 +728,12 @@ Caique collects upcoming shows from each venue's Instagram into a spreadsheet ba
 ### Task 15 (optional, only if Polvo Manco agrees): Sheet sync
 
 **Files:**
+
 - Create: `src/lib/sheet/parse.ts`, `scripts/sync-sheet.ts`, `.github/workflows/sync-sheet.yml`, migration `supabase/migrations/0004_sync_state.sql` (`sync_state(key text primary key, value jsonb)` for the last hash and missing-row counters)
 - Test: `tests/unit/sheet-parse.test.ts`, `tests/db/sync.test.ts`
 
 **Interfaces:**
+
 - Consumes: `normalizeName`, `searchKey`, `cleanUrl` (Task 2); `TZ` (Task 3); `createAdminClient` (Task 4); `POST /api/revalidate` (Task 14).
 - Produces:
   - `type SheetRow = { EVENTO; DATA; LOCAL; HORA; "VALOR (R$)"; CIDADE; INGRESSOS }`.

@@ -1,0 +1,125 @@
+# Decisions
+
+Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit when. Add a new entry whenever a choice is made that the spec or plan left open. Never rewrite an old entry; supersede it with a new one.
+
+### 1. No separate backend (2026-11-27)
+
+- **Decision:** Next.js server actions and route handlers plus Supabase (Postgres, Auth, RLS). Scripts run in GitHub Actions or locally.
+- **Alternatives:** a separate API (NestJS, Go, Python).
+- **Trade-off:** one deploy and one set of secrets, on free tiers. We give up an independent API for other clients.
+- **Revisit when:** heavy scraping or flyer extraction outgrows server actions and Action minutes.
+
+### 2. Hand-drawn SVG map, not a geographic map (2026-11-27)
+
+- **Decision:** a custom SVG with pins placed by hand (`map_x`/`map_y` in percent).
+- **Alternatives:** a map library with real tiles.
+- **Trade-off:** fits the tone and is tiny on low-end phones. Each venue has to be placed by hand.
+- **Revisit when:** the venue count makes manual placement painful.
+
+### 3. Our own outline, west zone exaggerated (2026-11-27)
+
+- **Decision:** we draw the outline ourselves. Zona Oeste is enlarged, and outlying cities are small and pulled close. The newsletter map is a reference only.
+- **Alternatives:** trace the newsletter's map (needs permission); zoom or inset for dense areas.
+- **Trade-off:** no zoom code and no rights issue. Distances are deliberately wrong.
+- **Revisit when:** dots still overlap after adding venues.
+
+### 4. UI SDK (beta) for interactive components (2026-11-27)
+
+- **Decision:** `@ui-sdk/react` + `@ui-sdk/core`, pinned to an exact version.
+- **Alternatives:** Radix, React Aria, hand-rolled components.
+- **Trade-off:** unstyled behavior with ARIA built in, which suits a custom look. It's beta, so APIs may change.
+- **Revisit when:** a breaking release lands, or a component fails on TalkBack or low-end Android.
+
+### 5. Past/upcoming derived, only `canceled_at` stored (2026-11-27)
+
+- **Decision:** status comes from `starts_at` versus now; cancellation is a timestamp.
+- **Alternatives:** a stored status column flipped by a job.
+- **Trade-off:** it can't drift and needs no job. Every query computes status.
+- **Revisit when:** never likely.
+
+### 6. Moderation is a separate `review_status` (2026-11-27)
+
+- **Decision:** events have `review_status`; venues and bands have `status`.
+- **Alternatives:** one combined status.
+- **Trade-off:** a pending submission can also be past or canceled.
+- **Revisit when:** never likely.
+
+### 7. 24h cache, refreshed at midnight and on demand (2026-11-27)
+
+- **Decision:** data is cached for 24h. A Vercel cron at 00:05 São Paulo time and every admin change expire it.
+- **Alternatives:** short revalidation (1h); dynamic rendering.
+- **Trade-off:** almost no DB load, and date labels stay correct. A change made outside the app (e.g. directly in the dashboard) waits until midnight.
+- **Revisit when:** traffic or editing patterns change.
+
+### 8. Theme: OS default, user toggle in `localStorage` (2026-11-27)
+
+- **Decision:** the first visit follows `prefers-color-scheme`. The toggle saves the choice in `localStorage`, and an inline `<head>` script applies it before paint.
+- **Alternatives:** a cookie read on the server; OS only, with no toggle.
+- **Trade-off:** pages stay static with no flash. The choice is per browser.
+- **Revisit when:** user accounts exist.
+
+### 9. Per-visitor state in the URL, read on the client (2026-11-27)
+
+- **Decision:** `?venue=`, `?date=`, `?view=` are read with `useSearchParams` inside `<Suspense>`.
+- **Alternatives:** server-read `searchParams` (makes pages dynamic).
+- **Trade-off:** static pages and shareable links. Filtering happens in the browser on preloaded data.
+- **Revisit when:** the data per page grows too large to preload.
+
+### 10. Google login plus an `admins` allowlist (2026-11-27)
+
+- **Decision:** Supabase Auth with Google; admin = email in the `admins` table, checked in code and in RLS.
+- **Alternatives:** email magic link; a role in JWT claims.
+- **Trade-off:** no passwords to manage, and admins are added by inserting a row.
+- **Revisit when:** many admins need different rights.
+
+### 11. Open submissions with captcha and rate limit (2026-11-27)
+
+- **Decision:** no public accounts. Cloudflare Turnstile plus 5 submissions per hour per hashed IP. Everything goes through approval.
+- **Alternatives:** accounts for submitters.
+- **Trade-off:** easy to submit, and spam is filtered at approval.
+- **Revisit when:** spam overwhelms the queue.
+
+### 12. Last.fm link entered by hand in v1 (2026-11-27)
+
+- **Decision:** `lastfm_url` is a field on the admin band form.
+- **Alternatives:** automatic candidate search through the Last.fm API.
+- **Trade-off:** no API key or matching code in v1. It's manual work.
+- **Revisit when:** popularity tags are built.
+
+### 13. Genre (`Estilo`) not tracked (2026-11-27)
+
+- **Decision:** the CSV's `Estilo` column is ignored.
+- **Trade-off:** 91 free-text variants would need a taxonomy nobody asked for.
+- **Revisit when:** filtering by genre is requested.
+
+### 14. Sheet sync optional; polling, not push (2026-11-27)
+
+- **Decision:** a daily GitHub Action reads the Polvo Manco CSV, only if they agree.
+- **Alternatives:** an Apps Script push (needs the sheet owner).
+- **Trade-off:** up to a day of delay. Only rows at our venues are kept.
+- **Revisit when:** Polvo Manco answers.
+
+### 15. Node 24, npm 11, exact versions (2026-11-27)
+
+- **Decision:** `.nvmrc` = 24, `packageManager` = npm@11.19.1, `engine-strict` and `save-exact` in `.npmrc`. `@types/node` is on 24.x.
+- **Trade-off:** reproducible installs. Upgrades are deliberate.
+- **Revisit when:** Node 26 becomes LTS.
+
+### 16. Next.js 16 Cache Components (2026-11-27)
+
+- **Decision:** keep `cacheComponents: true` from the scaffold and use `"use cache"` / `cacheLife` / `cacheTag` instead of segment `revalidate` exports.
+- **Alternatives:** turn Cache Components off and use route segment config.
+- **Trade-off:** this is the framework's current model. The plan's `revalidate = 86400` lines are translated to it.
+- **Revisit when:** never likely.
+
+### 17. Fonts: Patrick Hand + Atkinson Hyperlegible (2026-11-27)
+
+- **Decision:** Patrick Hand for titles and labels, Atkinson Hyperlegible for body text. Both come from Google Fonts via `next/font`, with latin and latin-ext subsets.
+- **Trade-off:** Patrick Hand was checked to render ü ã ç é õ â; Atkinson is designed for legibility.
+- **Revisit when:** the visual identity is redesigned.
+
+### 18. No project skills or hooks in v1 (2026-11-27)
+
+- **Decision:** `.claude/settings.json` only pre-allows the project's commands.
+- **Trade-off:** less setup.
+- **Revisit when:** a workflow repeats (e.g. placing venue dots), then add a project skill.

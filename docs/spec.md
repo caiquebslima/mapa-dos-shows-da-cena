@@ -14,10 +14,12 @@ Developer: Caique, senior front-end engineer (Angular, React, Next.js, TypeScrip
 **Audience:** people in their teens and 20s who already go to São Paulo's small independent venues ("casas independentes"), but usually only one or two of them.
 
 **What they want:**
+
 1. **Follow a band:** "where is my favorite band playing next?"
 2. **Find more venues:** see other spaces in the same scene and what's on there.
 
 **What that means for the product:**
+
 - The venue set is the **independent/DIY scene** (launch set: the 93 venues from `Nova cena BR - SP.csv` merged with the 44 from the newsletter map, deduplicated by name; §7.1), not Sesc or arenas.
 - **Bands are first-class**, not just a text string inside an event. Searching or filtering by band is a core feature, not a later enrichment.
 - Small venues are the ones least covered by curated agendas. **User submissions are therefore a core data source** (this reverses "user submissions = last resort" from the first session).
@@ -28,28 +30,29 @@ Developer: Caique, senior front-end engineer (Angular, React, Next.js, TypeScrip
 
 ## 2. Decisions so far
 
-| Topic | Decision | Source |
-|---|---|---|
-| Platform priority | **Mobile first.** Assume older, low-end Android phones on mobile data | Caique |
-| Frontend | Next.js (App Router), TypeScript, **SSR for SEO** | Caique |
-| UI components | **UI SDK** (`@ui-sdk/react`, vercel-labs/ui): unstyled, behavior-only components (see §6) | Caique |
-| Hosting | Vercel Hobby (free) | first session |
-| Database | Supabase Postgres (free tier) | first session |
-| Map | Hand-drawn style map, not geographic. Pins placed by hand at `map_x`/`map_y` (percent of the map) | first session |
-| Cards | One card open at a time | first session |
-| Theme | Light and dark mode. Dark: **black background, white outline, white dots**. Active state: **blue** | Caique |
-| Motion | Outline lines wobble slightly, like an animated doodle ("boiling line"). Childish, not refined | Caique |
-| Fonts | Hand-drawn fonts | Caique |
-| Event history | Keep past events. Status: past / upcoming / canceled | Caique |
-| Submissions | Public form for events. New bands and new events both go through **admin approval** | Caique |
-| Budget | Everything on free tiers | first session |
-| Project name | **Mapa dos Shows da Cena** (domain not decided) | Caique |
-| Caching | Revalidate **once every 24h** (low traffic), plus on-demand after changes (§9) | Caique |
-| Accessibility | A requirement for every feature, not a final pass (§10) | Caique |
+| Topic             | Decision                                                                                           | Source        |
+| ----------------- | -------------------------------------------------------------------------------------------------- | ------------- |
+| Platform priority | **Mobile first.** Assume older, low-end Android phones on mobile data                              | Caique        |
+| Frontend          | Next.js (App Router), TypeScript, **SSR for SEO**                                                  | Caique        |
+| UI components     | **UI SDK** (`@ui-sdk/react`, vercel-labs/ui): unstyled, behavior-only components (see §6)          | Caique        |
+| Hosting           | Vercel Hobby (free)                                                                                | first session |
+| Database          | Supabase Postgres (free tier)                                                                      | first session |
+| Map               | Hand-drawn style map, not geographic. Pins placed by hand at `map_x`/`map_y` (percent of the map)  | first session |
+| Cards             | One card open at a time                                                                            | first session |
+| Theme             | Light and dark mode. Dark: **black background, white outline, white dots**. Active state: **blue** | Caique        |
+| Motion            | Outline lines wobble slightly, like an animated doodle ("boiling line"). Childish, not refined     | Caique        |
+| Fonts             | Hand-drawn fonts                                                                                   | Caique        |
+| Event history     | Keep past events. Status: past / upcoming / canceled                                               | Caique        |
+| Submissions       | Public form for events. New bands and new events both go through **admin approval**                | Caique        |
+| Budget            | Everything on free tiers                                                                           | first session |
+| Project name      | **Mapa dos Shows da Cena** (domain not decided)                                                    | Caique        |
+| Caching           | Revalidate **once every 24h** (low traffic), plus on-demand after changes (§9)                     | Caique        |
+| Accessibility     | A requirement for every feature, not a final pass (§10)                                            | Caique        |
 
 ## 3. Screens
 
 ### 3.1 Map (home)
+
 - A full-width illustrated map of Greater São Paulo with one dot per venue.
 - Tapping a dot works **like tapping a place pin in Google Maps**: the map stays visible, the pin becomes selected, and a panel opens with that venue's info and its upcoming shows.
 - **Panel content:** venue name, neighborhood/city, Instagram, "abrir no Google Maps" (from `lat`/`lng` or address), then upcoming shows (date, time, bands, ticket link). Bands link to their band page.
@@ -79,18 +82,22 @@ Developer: Caique, senior front-end engineer (Angular, React, Next.js, TypeScrip
 ```
 
 ### 3.2 Agenda (list view)
+
 - Shows in chronological order, grouped as **Hoje / Amanhã / a chosen date** (UI SDK `Calendar` or `Date Picker` to pick a date).
 - **Desktop:** map and agenda side by side. When a date is selected, the **dots of the venues with shows that day switch to the active state**.
 - **Mobile:** map and agenda are **two full-screen tabs** (`Mapa` / `Agenda`). No dot highlighting by date on mobile.
 
 ### 3.3 Band search / band page (v1)
+
 Added because of the audience in §1.
+
 - **Search:** a field that searches band names, including aliases.
 - **Last.fm in v1 (builder's call, 2026-11-27):** the admin band edit form has a `lastfm_url` field filled in by hand. The candidate-search script using the Last.fm API (§7.1) is **later**. Band pages show the Last.fm link only when it's set.
 - **Band page** (`/bandas/<slug>`): name, year founded, links (Instagram, Spotify/other listening link, Last.fm), upcoming shows, then past shows.
 - **Map:** the venues where the band has upcoming shows switch to the active state.
 
 ### 3.4 Submit an event
+
 - Fields: **venue** (select), **date** (calendar picker), **time** (UI SDK `Time Input`), **bands** (multi-select combobox, **max 20**), ticket link (optional), price (optional).
 - If a band isn't in the database, the submitter can type it as a **new band**. It's created as `pending` and needs admin approval.
 - Every submitted event is created as `pending` and only appears publicly after approval.
@@ -98,6 +105,7 @@ Added because of the audience in §1.
 - **Venue not in the list:** the submitter can suggest a new venue (name, city/region, Instagram). It's created as `pending`. The event stays pending until the venue is approved.
 
 ### 3.5 Admin (`/admin`, separate area)
+
 - A separate route, not linked from the public UI, `noindex`. Everything under `/admin` requires login.
 - Lists of pending events and pending bands, each with approve, edit and reject.
 - **Create events directly (builder's call):** the admin uses the same submit form; when the submitter is a logged-in admin, the event is created as `approved` with `source = admin`. This is how the agenda gets filled before submissions and the sheet sync pick up. No separate bulk-import screen in v1.
@@ -112,6 +120,7 @@ Added because of the audience in §1.
 ## 4. The map asset
 
 **Decided (2026-11-27):**
+
 - **Claude drafts the map** as SVG in code; Caique reviews and adjusts. Deliverable: one SVG, one `<g>` per region with a stable id (e.g. `region-zona-oeste`), 2–3 jittered copies of each outline path for the wobble, fixed `viewBox` in portrait proportion.
 - **Draw our own outline** of Greater São Paulo, split into regions:
   - the capital: Centro, Zona Oeste, Zona Norte, Zona Sul, Zona Leste;
@@ -132,18 +141,20 @@ Added because of the audience in §1.
 **Reference:** page 2 of `assets/Mapa de Casas de Show - A Newsletter da Música.pdf`.
 
 What it is:
-- A hand-drawn, landscape page (stored rotated 90°) by *A Newsletter da Música*.
+
+- A hand-drawn, landscape page (stored rotated 90°) by _A Newsletter da Música_.
 - It shows a blob-shaped outline of the city with a few internal borders and neighborhood names (Vila Romana, Perdizes, Pinheiros, Consolação, Bela Vista, Sta. Cecília, Bom Retiro, Santana, Vila Mariana, Sacomã, Vila Prudente, Aricanduva, Itaquera, Vila Císper, Santo André, Mauá).
 - **44 numbered venues** appear as red dots, with illustrations of the venue façades around the edge.
 
 What it means for us:
+
 - **It's a scan (raster), not vector lines.** The wobbling-line animation needs SVG paths. The outline is simple, so **trace it by hand into a small SVG** (a few paths). Tracing makes Plan A and Plan B (a simple Greater SP outline split into east/north/south/west regions) almost the same work. The difference is mostly whose shapes and labels we follow.
 - **Pins crowd together.** About 30 of the 44 venues sit in Pinheiros, Vila Romana, Perdizes and Consolação. On a 360px-wide phone, those dots overlap. We need one of:
   - pinch-zoom/pan on the map;
   - a "zoom into the west zone" inset;
   - a cartoon map that deliberately exaggerates the dense area. Hand-drawn maps can distort freely, and that may be the cheapest option.
 - **The venue list is a ready-made seed** for the `venues` table (names and rough positions).
-- **Rights:** it's someone else's artwork. Ask *A Newsletter da Música* for permission before copying the outline or using the façade illustrations, and credit them. If we only trace a generic city outline, the risk is lower, but credit is still the decent thing to do.
+- **Rights:** it's someone else's artwork. Ask _A Newsletter da Música_ for permission before copying the outline or using the façade illustrations, and credit them. If we only trace a generic city outline, the risk is lower, but credit is still the decent thing to do.
 
 ## 5. Visual design and motion
 
@@ -165,6 +176,7 @@ What it means for us:
 ## 6. UI SDK notes
 
 Checked 2026-11-27 from the repo and docs:
+
 - **What it is:** `npm install @ui-sdk/react @ui-sdk/core`. **Unstyled** components that handle behavior (keyboard, focus, dismissal, ARIA). We bring all the styling, which suits a fully custom hand-drawn look.
 - **Imports are per component** (`@ui-sdk/react/drawer`), which is good for bundle size.
 - **Requires React 19+.** Fine with current Next.js.
@@ -232,6 +244,7 @@ admins(email primary key, added_at)                -- RLS: only admins can read;
 ```
 
 **Names with accents and special characters** (e.g. "Gürgel", "Zagüaraz", "Cafundó"):
+
 - Database, connections and pages are **UTF-8** end to end (Supabase default; `<meta charset="utf-8">` via Next.js). Read the CSV as UTF-8 and strip a BOM if present.
 - **Store names exactly as the band/venue writes them**, normalized to Unicode **NFC** on insert, so the same name typed on a Mac or on Android (composed vs. decomposed accents) is the same string. Trim and collapse whitespace.
 - **Slugs** are ASCII: remove accents, lowercase, `-` for spaces ("Zagüaraz" → `zaguaraz`); add a number on collision.
@@ -240,6 +253,7 @@ admins(email primary key, added_at)                -- RLS: only admins can read;
 - One test with a list of tricky names (accents, ü, apostrophes, `&`, emoji) through insert → slug → search → page.
 
 **Past/upcoming/canceled.** Proposal: don't store "past" or "upcoming". Derive them from `starts_at` vs. now, and store only `canceled_at`. A stored "past" flag would need a job to flip it and can drift. Display status is:
+
 - `canceled` if `canceled_at` is set;
 - otherwise `past` if `starts_at < now()`;
 - otherwise `upcoming`.
@@ -249,6 +263,7 @@ admins(email primary key, added_at)                -- RLS: only admins can read;
 **Old events are no longer deleted** (the first session's spec said to delete them on each sync). Public queries filter on `review_status = 'approved'`.
 
 **RLS:**
+
 - Anonymous users can read approved venues, bands and events.
 - Inserts from the submit form go through a server action that validates input and checks the captcha. Don't expose direct anonymous inserts to the tables.
 - Admin writes require an admin role.
@@ -256,6 +271,7 @@ admins(email primary key, added_at)                -- RLS: only admins can read;
 ### 7.3 Sheet sync
 
 The Google Sheet can't push events to us unless its owner adds an Apps Script trigger. Polvo Manco owns the sheet, so that's unlikely. "Event-driven" therefore becomes **polling**:
+
 1. Fetch the CSV once a day (same daily job as revalidation; more often is pointless with a 24h cache).
 2. Hash the content and skip if nothing changed.
 3. Upsert the rows.
@@ -265,6 +281,7 @@ The Google Sheet can't push events to us unless its owner adds an Apps Script tr
 ## 8. Backend: recommendation
 
 No separate backend service. The "backend" is:
+
 1. **Next.js server actions / route handlers** for the submit form and the admin approvals: validation (Zod), captcha check, inserts with the service role, then `revalidatePath`/`revalidateTag` so approved events show up right away.
 2. **Supabase:** Postgres, Auth (admins only) and RLS.
 3. **Daily scheduled job** (GitHub Actions, or Vercel Hobby cron, which allows once a day). Right after midnight in São Paulo it runs the sheet sync (if enabled) and then triggers revalidation. A TypeScript script using the same types as the app.
@@ -315,7 +332,7 @@ No separate backend service. The "backend" is:
 1. ~~Map plan A vs B~~ **Decided:** draw our own outline, exaggerate the west zone (§4).
 2. ~~Band search in v1?~~ **Decided:** yes, band search and band pages are in v1 (§3.3). Bands are seeded from `Nova cena BR - SP.csv`, with an admin-confirmed Last.fm link (§7.1).
 3. ~~Map and agenda on mobile~~ **Decided:** tabs on mobile, side by side with lit-up dots on desktop (§3.2).
-4b. ~~Map area~~ **Decided:** all CSV cities are drawn on the map, small and pulled close (§4).
+   4b. ~~Map area~~ **Decided:** all CSV cities are drawn on the map, small and pulled close (§4).
 4. ~~Venues not in our list~~ **Decided:** submitters can suggest new venues; admin approves and places the dot (§3.4, §3.5).
 5. ~~Colors~~ **Decided:** dots use the outline color (white on black, black on white); active = blue (§5).
 6. ~~Who are the admins?~~ **Decided:** just Caique; email allowlist table so others can be added later (§3.5).

@@ -1,0 +1,67 @@
+import { test, expect } from "@playwright/test";
+import { expectNoA11yViolations } from "./axe";
+
+const bg = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+const fg = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => getComputedStyle(document.body).color);
+
+test("dark OS preference gives black background and white ink", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  expect(await bg(page)).toBe("rgb(0, 0, 0)");
+  expect(await fg(page)).toBe("rgb(255, 255, 255)");
+  expect(await page.getAttribute("html", "data-theme")).toBeNull();
+  await expect(page.getByRole("button", { name: "Mudar para tema claro" })).toBeVisible();
+});
+
+test("light OS preference gives paper background and black ink", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  expect(await bg(page)).not.toBe("rgb(0, 0, 0)");
+  expect(await fg(page)).toBe("rgb(0, 0, 0)");
+  await expect(page.getByRole("button", { name: "Mudar para tema escuro" })).toBeVisible();
+});
+
+test("toggle choice overrides the OS and survives reload without a flash", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.addInitScript(() => {
+    const record = () => {
+      const w = window as unknown as { __firstTheme?: string | null };
+      if (w.__firstTheme === undefined && document.body)
+        w.__firstTheme = document.documentElement.getAttribute("data-theme");
+    };
+    new MutationObserver(record).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Mudar para tema claro" }).click();
+  expect(await page.getAttribute("html", "data-theme")).toBe("light");
+  expect(await fg(page)).toBe("rgb(0, 0, 0)");
+
+  await page.reload();
+  expect(
+    await page.evaluate(() => (window as unknown as { __firstTheme?: string }).__firstTheme),
+  ).toBe("light");
+  expect(await fg(page)).toBe("rgb(0, 0, 0)");
+  await expect(page.getByRole("button", { name: "Mudar para tema escuro" })).toBeVisible();
+});
+
+test("toggle works from the keyboard", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "Mudar para tema claro" });
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  expect(await page.getAttribute("html", "data-theme")).toBe("light");
+  await page.keyboard.press("Space");
+  expect(await page.getAttribute("html", "data-theme")).toBe("dark");
+});
+
+test("page is pt-BR and passes axe in both schemes", async ({ page }) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/");
+    expect(await page.getAttribute("html", "lang")).toBe("pt-BR");
+    await expectNoA11yViolations(page);
+  }
+});
