@@ -78,3 +78,70 @@ a {
   font-size: 1.25rem;
   cursor: pointer;
 }
+
+/* Map art */
+.map-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.map-art .wobble {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  visibility: hidden;
+  animation: wobble 0.5s steps(1, end) infinite;
+}
+
+/* Each copy is visible for one third of the cycle: ~6 redraws per second. */
+.map-art .wobble-1 {
+  animation-delay: -0.3333s;
+}
+
+.map-art .wobble-2 {
+  animation-delay: -0.1667s;
+}
+
+@keyframes wobble {
+  0% {
+    visibility: visible;
+  }
+  33.333% {
+    visibility: hidden;
+  }
+}
+
+.map-label {
+  fill: var(--ink);
+  /* halo in the background color keeps labels readable where they cross a line */
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3px;
+  font-family: var(--font-display), sans-serif;
+  font-size: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-art .wobble {
+    animation: none;
+  }
+  .map-art .wobble-0 {
+    visibility: visible;
+  }
+  .map-art .wobble-1,
+  .map-art .wobble-2 {
+    display: none;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
