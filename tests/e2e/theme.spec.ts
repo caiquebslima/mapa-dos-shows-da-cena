@@ -65,3 +65,11 @@ test("page is pt-BR and passes axe in both schemes", async ({ page }) => {
     await expectNoA11yViolations(page);
   }
 });
+
+test("visually hidden headings stay hidden but readable by screen readers", async ({ page }) => {
+  await page.goto("/");
+  const h1 = page.getByRole("heading", { level: 1, name: "Mapa dos Shows da Cena" });
+  await expect(h1).toHaveCount(1);
+  const box = (await h1.boundingBox())!;
+  expect(box.width * box.height).toBeLessThanOrEqual(1);
+});
