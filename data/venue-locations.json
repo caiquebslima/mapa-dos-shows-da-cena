@@ -1,51 +1,51 @@
 {
  "a-porta-maldita": {
-  "address": "Rua Luís Murat, 400, São Paulo",
+  "address": "Rua Luís Murat, 400",
   "lat": -23.558048,
   "lng": -46.686836
  },
  "algohits": {
-  "address": "Rua Patizal, 38, São Paulo",
+  "address": "Rua Patizal, 38",
   "lat": -23.555287,
   "lng": -46.6884
  },
  "bar-alto": {
-  "address": "Rua Aspicuelta, 194, São Paulo",
+  "address": "Rua Aspicuelta, 194",
   "lat": -23.556346,
   "lng": -46.687608
  },
  "casa-rockambole": {
-  "address": "Rua Belmiro Braga, 119, São Paulo",
+  "address": "Rua Belmiro Braga, 119",
   "lat": -23.559807,
   "lng": -46.687431
  },
  "casa-slamb": {
-  "address": "Rua Mateus Grou, 106, São Paulo",
+  "address": "Rua Mateus Grou, 106",
   "lat": -23.564961,
   "lng": -46.683767
  },
  "picles": {
-  "address": "Rua Cardeal Arcoverde, 1838, São Paulo",
+  "address": "Rua Cardeal Arcoverde, 1838",
   "lat": -23.561951,
   "lng": -46.689006
  },
  "casa-elefante": {
-  "address": "Rua Conselheiro Brotero, 379, São Paulo",
+  "address": "Rua Conselheiro Brotero, 379",
   "lat": -23.530251,
   "lng": -46.657318
  },
  "mamae-bar": {
-  "address": "Rua Lopes Chaves, 391, São Paulo",
+  "address": "Rua Lopes Chaves, 391",
   "lat": -23.529794,
   "lng": -46.659112
  },
  "veganasso": {
-  "address": "Avenida Doutor Assis Ribeiro, 8012, São Paulo",
+  "address": "Avenida Doutor Assis Ribeiro, 8012",
   "lat": -23.495944,
   "lng": -46.510094
  },
  "74club": {
-  "address": "Rua Itobi, 325, Santo André",
+  "address": "Rua Itobi, 325",
   "lat": -23.654979,
   "lng": -46.541473
  }

@@ -1,6 +1,8 @@
 /* Light is the base; the OS preference switches to dark unless the user picked a theme (data-theme). */
 :root {
   color-scheme: light;
+  --font-display: var(--font-peralta);
+  --font-body: var(--font-peralta);
   --bg: #fbf8f1;
   --ink: #000000;
   --muted-ink: #4a4a4a;
@@ -39,7 +41,7 @@ body {
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-body), system-ui, sans-serif;
+  font-family: var(--font-body), serif;
   line-height: 1.5;
 }
 
@@ -205,11 +207,11 @@ a {
 
 /* Leave room to scroll pins (inside the map viewport and the page) above the peeking sheet. */
 .venue-map.sheet-open {
-  padding-bottom: 290px;
+  padding-bottom: 360px;
 }
 
 .venue-map.sheet-open .map-canvas {
-  margin-bottom: 290px;
+  margin-bottom: 360px;
 }
 
 /* Venue panel */
@@ -789,5 +791,27 @@ a {
 @media (max-width: 600px) {
   :root {
     --header-h: 100px;
+  }
+}
+
+.venue-address {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.venue-address a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Peralta is wide: keep the phone header to two short lines. */
+@media (max-width: 600px) {
+  .site-title {
+    font-size: 1rem;
+  }
+
+  .site-nav a {
+    font-size: 0.85rem;
+    padding: 0 0.25rem;
   }
 }

@@ -3,7 +3,8 @@ import { PROJECTION, VIEWBOX } from "@/components/map/cities";
 /** Latitude/longitude -> position on the illustrated map, in % of its width/height (venues' map_x/map_y).
  * Same projection the map was built with (scripts/warp-map.mjs): affine fit, then the magnifiers. */
 export function latLngToMap(lat: number, lng: number): { x: number; y: number } {
-  const { affine: A, warp: W, offset: O } = PROJECTION;
+  const { affine: A, offset: O } = PROJECTION;
+  const W = PROJECTION.warp as { cx: number; cy: number; R: number; k: number }[]; // may be empty
   const x0 = A.a * lng + A.b * lat + A.c;
   const y0 = A.d * lng + A.e * lat + A.f;
   // Magnifiers in the order the map applied them (capital, then the venue hub).

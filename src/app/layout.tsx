@@ -1,21 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Atkinson_Hyperlegible, Patrick_Hand } from "next/font/google";
+import { Peralta } from "next/font/google";
 import { themeScript } from "@/components/theme/theme-script";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import "@/styles/theme.css";
 
-const display = Patrick_Hand({
+// Peralta for everything (Caique, 2026-11-27). One weight (400); bold text is synthesized by the browser.
+const peralta = Peralta({
   weight: "400",
   subsets: ["latin", "latin-ext"],
   display: "swap",
-  variable: "--font-display",
-});
-const body = Atkinson_Hyperlegible({
-  weight: ["400", "700"],
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-  variable: "--font-body",
+  variable: "--font-peralta",
 });
 
 export const metadata: Metadata = {
@@ -25,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
+    <html lang="pt-BR" className={peralta.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

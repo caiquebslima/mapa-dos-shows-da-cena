@@ -11,13 +11,13 @@ import { PEEK_PX } from "./sheet";
 
 const EXPANDED: SnapPoint = 0.9;
 
-function mapsUrl(v: PublicVenue): string {
-  const query =
-    v.lat !== null && v.lng !== null
-      ? `${v.lat},${v.lng}`
-      : (v.address ?? [v.name, v.city, "SP"].filter(Boolean).join(", "));
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+/** "Rua Belmiro Braga, 119, São Paulo, SP" (falls back to the venue name when there's no address yet). */
+function fullAddress(v: PublicVenue): string {
+  return [v.address ?? v.name, v.city ?? "São Paulo", "SP"].join(", ");
 }
+
+const mapsUrl = (v: PublicVenue) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress(v))}`;
 
 type Props = {
   venue: PublicVenue;
@@ -26,22 +26,15 @@ type Props = {
   returnFocusTo: () => HTMLElement | null;
 };
 
-function Details({ venue }: { venue: PublicVenue }) {
-  const place = [venue.neighborhood, venue.city].filter(Boolean).join(", ");
+/** Full address under the venue name, opening it in Google Maps. */
+function Address({ venue }: { venue: PublicVenue }) {
   return (
-    <>
-      {place && <p className="muted">{place}</p>}
-      <p className="venue-links">
-        {venue.instagram && (
-          <a href={venue.instagram} target="_blank" rel="noopener">
-            Instagram
-          </a>
-        )}
-        <a href={mapsUrl(venue)} target="_blank" rel="noopener">
-          Abrir no Google Maps
-        </a>
-      </p>
-    </>
+    <p className="venue-address">
+      <a href={mapsUrl(venue)} target="_blank" rel="noopener">
+        {fullAddress(venue)}
+        <span className="visually-hidden"> (abre no Google Maps)</span>
+      </a>
+    </p>
   );
 }
 
@@ -73,7 +66,7 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
             Fechar
           </button>
         </div>
-        <Details venue={venue} />
+        <Address venue={venue} />
         <ShowList shows={upcoming} />
       </section>
     );
@@ -113,9 +106,9 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
             Fechar
           </button>
         </div>
+        <Address venue={venue} />
         {expanded ? (
           <div className="sheet-scroll">
-            <Details venue={venue} />
             <ShowList shows={upcoming} />
           </div>
         ) : (

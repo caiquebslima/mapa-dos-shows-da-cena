@@ -61,7 +61,6 @@ console.error("affine fit residuals (map units):", res.map((r) => r.toFixed(1)).
 // 2) magnifiers, applied in order: one on the capital, a stronger one on the venue hub
 //    (Pinheiros / Vila Madalena / Barra Funda). Each is r' = r * (1 + (k-1) * exp(-(r/R)^2)):
 //    monotonic for k <= ~3.2, so each is a bijection and shapes/shared borders stay intact.
-const capital = raw.cities.find((x) => x.n === 27);
 const magnifyWith = (m) => (x, y) => {
   const dx = x - m.cx,
     dy = y - m.cy,
@@ -69,11 +68,9 @@ const magnifyWith = (m) => (x, y) => {
   const s = 1 + (m.k - 1) * Math.exp(-((r / m.R) ** 2));
   return [m.cx + dx * s, m.cy + dy * s];
 };
-const warp = [{ cx: capital.cx, cy: capital.cy, R: 120, k: 1.7 }];
-const HUB = { lat: -23.548, lng: -46.673 }; // between Pinheiros and Barra Funda
-const hubRaw = [a * HUB.lng + b * HUB.lat + c, d * HUB.lng + e * HUB.lat + f];
-const hubAfterCapital = magnifyWith(warp[0])(...hubRaw);
-warp.push({ cx: hubAfterCapital[0], cy: hubAfterCapital[1], R: 28, k: 2.4 });
+// No magnifiers for now: the map keeps the drawing's true proportions (decision 21).
+// To enlarge an area again, push { cx, cy, R, k } entries here (see decision 20).
+const warp = [];
 const magnify = (x, y) => warp.reduce((p, m) => magnifyWith(m)(...p), [x, y]);
 
 // apply to every path coordinate (potrace output is absolute "x y" pairs)
