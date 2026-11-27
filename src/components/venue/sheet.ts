@@ -1,2 +1,2 @@
-/** Height of the mobile sheet at "peek": venue name + next show + "Ver mais". */
-export const PEEK_PX = 330;
+/** Mobile venue sheet at "peek": this fraction of the screen height (name, address, next show, "Ver mais"). */
+export const PEEK_FRACTION = 0.5;

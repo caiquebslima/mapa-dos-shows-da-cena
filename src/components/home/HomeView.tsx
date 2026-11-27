@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import { CalendarDaysIcon, ChevronRightIcon } from "lucide-react";
 import { Agenda } from "@/components/agenda/Agenda";
+import { Button } from "@/components/ui/button";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { VenueMap } from "@/components/map/VenueMap";
 import { dayKey } from "@/lib/dates";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
@@ -55,32 +58,48 @@ export function HomeView({ venues, shows, today: serverToday, children }: Props)
       <VenueMap venues={venues} shows={shows} highlightedVenueIds={highlighted} background>
         {children}
       </VenueMap>
-      <aside
-        className="side-drawer"
+      {/* The tab stays on the right border; it rides along with the drawer when open. */}
+      <Button
+        variant="outline"
+        className="drawer-tab doodle-alt pencil-shadow"
         data-open={open ? "" : undefined}
-        aria-label="Agenda e casa selecionada"
+        aria-expanded={open}
+        aria-controls="side-drawer-body"
+        onClick={() => toggle(!open)}
       >
-        <button
-          type="button"
-          className="drawer-tab"
-          aria-expanded={open}
-          aria-controls="side-drawer-body"
-          onClick={() => {
-            toggle(!open);
-            if (!open) requestAnimationFrame(() => headingRef.current?.focus());
+        {open ? <ChevronRightIcon aria-hidden /> : <CalendarDaysIcon aria-hidden />}
+        {open ? "Fechar" : "Agenda"}
+      </Button>
+      <Drawer
+        direction="right"
+        modal={false}
+        open={open}
+        onOpenChange={(next) => !next && toggle(false)}
+      >
+        <DrawerContent
+          overlay={false}
+          id="side-drawer-body"
+          aria-label="Agenda e casa selecionada"
+          className="side-drawer doodle-alt border-r-0 bg-background"
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            headingRef.current?.focus();
           }}
         >
-          <span aria-hidden="true">{open ? "›" : "‹"}</span> {open ? "Fechar" : "Agenda"}
-        </button>
-        <div id="side-drawer-body" className="drawer-body" hidden={!open}>
-          {/* Desktop: the selected venue's panel is rendered here (see VenuePanel). */}
-          <div id="venue-slot" />
-          <h2 ref={headingRef} tabIndex={-1} className="drawer-title">
-            Agenda
-          </h2>
-          <Agenda shows={shows} venues={venues} today={today} date={date} />
-        </div>
-      </aside>
+          <div className="drawer-body" data-vaul-no-drag="">
+            {/* Desktop: the selected venue's card is rendered here (see VenuePanel). */}
+            <div id="venue-slot" />
+            <DrawerTitle
+              ref={headingRef}
+              tabIndex={-1}
+              className="scribble mt-2 text-2xl font-bold outline-none"
+            >
+              Agenda
+            </DrawerTitle>
+            <Agenda shows={shows} venues={venues} today={today} date={date} />
+          </div>
+        </DrawerContent>
+      </Drawer>
     </>
   );
 }

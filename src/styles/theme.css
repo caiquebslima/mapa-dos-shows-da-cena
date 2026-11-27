@@ -45,15 +45,22 @@ body {
   line-height: 1.5;
 }
 
-h1,
-h2,
-h3 {
-  font-family: var(--font-display), var(--font-body), sans-serif;
-  font-weight: 400;
+/* Element defaults live in Tailwind's base layer so utility classes (font-bold, text-*) can override them. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display), var(--font-body), sans-serif;
+  }
+
+  a {
+    color: inherit;
+  }
 }
 
-a {
-  color: inherit;
+/* Headings focused by script (tabindex=-1) aren't controls: no focus ring. */
+[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 :focus-visible {
@@ -208,11 +215,11 @@ a {
 
 /* Leave room to scroll pins (inside the map viewport and the page) above the peeking sheet. */
 .venue-map.sheet-open {
-  padding-bottom: 360px;
+  padding-bottom: 55dvh;
 }
 
 .venue-map.sheet-open .map-canvas {
-  margin-bottom: 360px;
+  margin-bottom: 55dvh;
 }
 
 /* Venue panel */
@@ -433,45 +440,33 @@ a {
   backdrop-filter: blur(2px);
 }
 
-.side-drawer {
-  position: fixed;
-  top: var(--header-h, 64px);
-  right: 0;
-  bottom: 0;
-  z-index: 20;
-  width: min(420px, calc(100vw - 64px)); /* leaves room for the tab when open */
-  display: flex;
-  transform: translateX(100%);
-  transition: transform 220ms ease-out;
+/* Right drawer (vaul): starts under the header; the tab rides on its left edge. */
+:root {
+  --drawer-w: min(420px, calc(100vw - 72px));
 }
 
-.side-drawer[data-open] {
-  transform: translateX(0);
+.side-drawer {
+  top: var(--header-h, 64px);
+  width: var(--drawer-w);
+  max-width: none;
+}
+
+.drawer-tab {
+  position: fixed;
+  top: calc(var(--header-h, 64px) + 1rem);
+  right: 0.25rem;
+  z-index: 40; /* below drawers (z-50): an open venue sheet covers the tab */
+  transition: right 0.5s cubic-bezier(0.32, 0.72, 0, 1); /* vaul's own easing */
+}
+
+.drawer-tab[data-open] {
+  right: calc(var(--drawer-w) + 0.25rem);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .side-drawer {
+  .drawer-tab {
     transition: none;
   }
-}
-
-/* The tab stays visible on the right border, sticking out of the closed drawer. */
-.drawer-tab {
-  position: absolute;
-  top: 1rem;
-  right: 100%;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
-  border: 2px solid var(--ink);
-  border-right: 0;
-  border-radius: 14px 0 0 14px;
-  background: var(--bg);
-  color: var(--ink);
-  font: inherit;
-  font-family: var(--font-display), sans-serif;
-  font-size: 1.1rem;
-  cursor: pointer;
 }
 
 .drawer-body {
@@ -479,43 +474,22 @@ a {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0.5rem 1rem 2rem;
-  background: var(--bg);
-  border-left: 2px solid var(--ink);
-}
-
-.drawer-title {
-  margin: 0.5rem 0 0;
-  font-size: 1.6rem;
 }
 
 .drawer-body .agenda {
   padding: 0;
 }
 
-.venue-aside {
-  margin: 0.5rem 0 1rem;
-  padding: 1rem;
-  border: 2px solid var(--ink);
-  border-radius: 16px;
-  outline: 3px solid var(--active);
-}
-
 /* Header, content pages */
 .site-title {
   font-family: var(--font-display), sans-serif;
   font-size: 1.25rem;
+  font-weight: 700;
   text-decoration: none;
 }
 
 .site-nav {
   margin-left: auto;
-}
-
-.site-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 0.5rem;
 }
 
 .page {
@@ -791,7 +765,7 @@ a {
 
 @media (max-width: 600px) {
   :root {
-    --header-h: 100px;
+    --header-h: 76px;
   }
 }
 
@@ -809,11 +783,6 @@ a {
 @media (max-width: 600px) {
   .site-title {
     font-size: 1rem;
-  }
-
-  .site-nav a {
-    font-size: 0.85rem;
-    padding: 0 0.25rem;
   }
 }
 

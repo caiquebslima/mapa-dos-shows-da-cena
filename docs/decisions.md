@@ -146,3 +146,9 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Decision:** Roboto (400 and 700) replaces Peralta everywhere (Caique: Peralta didn't work). Supersedes the font part of decision 21.
 - **Trade-off:** plain and very legible; the hand-drawn feel now comes only from the map lines.
 
+### 23. shadcn/ui + Tailwind, notebook-doodle styling (2026-11-27)
+- **Decision:** Tailwind v4 + shadcn/ui (Radix) replace the UI SDK pieces for the venue card, the mobile bottom sheet and the right drawer (both vaul, non-modal, so the map stays usable), the show list (small Cards), the header (Buttons) and the date picker (Popover + Calendar/react-day-picker, pt-BR). Time uses the native `<input type="time">` (phones show their own wheel picker). The doodle look is a few Tailwind utilities in globals.css: `doodle`/`doodle-alt` (uneven elliptical corners, pen-drawn outline), `pencil-shadow`, `scribble` (wavy underline). shadcn's color tokens are mapped onto our theme variables, so light/dark and the toggle keep working. Supersedes decision 4 for these components; the submission form still uses UI SDK Combobox/Select/Field.
+- **Alternatives:** keep plain CSS and native inputs only (lighter, but no draggable sheet snap points).
+- **Trade-off:** two styling systems coexist for now (Tailwind + src/styles/theme.css); more dependencies (radix-ui, vaul, react-day-picker, lucide-react).
+- **Revisit when:** the submission form is restyled (then drop UI SDK) and the leftover CSS in theme.css is cleaned up.
+

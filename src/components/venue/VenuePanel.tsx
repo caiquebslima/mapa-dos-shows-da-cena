@@ -2,14 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Drawer, DrawerContent, DrawerHandle, DrawerTitle } from "@ui-sdk/react/drawer";
-import type { SnapPoint } from "@ui-sdk/react/drawer";
+import { MapPinIcon, XIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
 import { ShowList } from "./ShowList";
-import { PEEK_PX } from "./sheet";
+import { PEEK_FRACTION } from "./sheet";
 
-const EXPANDED: SnapPoint = 0.9;
+const PEEK = PEEK_FRACTION;
+const EXPANDED = 0.9;
 
 /** "Rua Belmiro Braga, 119, São Paulo, SP" (falls back to the venue name when there's no address yet). */
 function fullAddress(v: PublicVenue): string {
@@ -29,24 +32,50 @@ type Props = {
 /** Full address under the venue name, opening it in Google Maps. */
 function Address({ venue }: { venue: PublicVenue }) {
   return (
-    <p className="venue-address">
-      <a href={mapsUrl(venue)} target="_blank" rel="noopener">
-        {fullAddress(venue)}
-        <span className="visually-hidden"> (abre no Google Maps)</span>
-      </a>
-    </p>
+    <a
+      href={mapsUrl(venue)}
+      target="_blank"
+      rel="noopener"
+      className="inline-flex min-h-11 items-center gap-1.5 text-sm underline decoration-wavy decoration-1 underline-offset-4"
+    >
+      <MapPinIcon aria-hidden className="size-4 shrink-0" />
+      {fullAddress(venue)}
+      <span className="sr-only"> (abre no Google Maps)</span>
+    </a>
   );
 }
 
-/** The selected venue's info and shows: a side panel on desktop, a two-height bottom sheet on mobile. */
+function CloseButton({ onClose }: { onClose: () => void }) {
+  return (
+    <Button variant="outline" size="icon" onClick={onClose} aria-label="Fechar">
+      <XIcon aria-hidden />
+    </Button>
+  );
+}
+
+/** The selected venue's card: in the right drawer on desktop, in a two-height bottom sheet on mobile. */
 export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
   const isDesktop = useIsDesktop();
-  const [snap, setSnap] = useState<SnapPoint>(PEEK_PX);
+  const [snap, setSnap] = useState<number | string | null>(PEEK);
   const now = new Date();
   const upcoming = shows.filter((s) => new Date(s.starts_at) >= now);
   const nextShow = upcoming.find((s) => !s.canceled_at);
 
-  // Desktop: Esc closes the panel from anywhere on the page, like closing a place in Google Maps.
+  // Home page: wait for the drawer's slot to exist (the drawer mounts its content when it opens).
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [onHome] = useState(
+    () => typeof window !== "undefined" && window.location.pathname === "/",
+  );
+  useEffect(() => {
+    if (!isDesktop || !onHome) return;
+    const find = () => setSlot(document.getElementById("venue-slot"));
+    find();
+    const watch = new MutationObserver(find);
+    watch.observe(document.body, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [isDesktop, onHome]);
+
+  // Desktop: Esc closes the card from anywhere on the page, like closing a place in Google Maps.
   useEffect(() => {
     if (!isDesktop) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -55,70 +84,91 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
   }, [isDesktop, onClose]);
 
   if (isDesktop === null) return null;
+
   if (isDesktop) {
-    const panel = (
-      <section className="venue-aside" data-venue-panel aria-labelledby="venue-panel-title">
-        <div className="panel-head">
-          <h2 id="venue-panel-title" tabIndex={-1} data-panel-heading ref={(el) => el?.focus()}>
-            {venue.name}
-          </h2>
-          <button type="button" className="close-button" onClick={onClose}>
-            Fechar
-          </button>
-        </div>
-        <Address venue={venue} />
-        <ShowList shows={upcoming} />
-      </section>
+    const card = (
+      <Card data-venue-panel aria-labelledby="venue-panel-title" className="pencil-shadow my-2">
+        <CardHeader>
+          <CardTitle>
+            <h2
+              id="venue-panel-title"
+              tabIndex={-1}
+              data-panel-heading
+              ref={(el) => el?.focus()}
+              className="scribble text-2xl leading-tight font-bold outline-none"
+            >
+              {venue.name}
+            </h2>
+          </CardTitle>
+          <CardAction>
+            <CloseButton onClose={onClose} />
+          </CardAction>
+          <Address venue={venue} />
+        </CardHeader>
+        <CardContent>
+          <ShowList shows={upcoming} />
+        </CardContent>
+      </Card>
     );
-    // On the home page the panel lives in the right drawer; elsewhere it renders in place.
-    const slot = document.getElementById("venue-slot");
-    return slot ? createPortal(panel, slot) : panel;
+    // On the home page the card lives in the right drawer (which may mount a moment later); elsewhere in place.
+    if (onHome) return slot ? createPortal(card, slot) : null;
+    return card;
   }
 
   const expanded = snap === EXPANDED;
   return (
     <Drawer
       open
-      onOpenChange={(open, details) => {
-        // Tapping another pin while the sheet is at peek must swap venues, not close the sheet.
-        const target = (details.event?.target ?? null) as Element | null;
-        if (!open && target?.closest?.("[data-pin]")) return details.cancel();
-        if (!open) onClose();
-      }}
-      snapPoints={[PEEK_PX, EXPANDED]}
-      snapPoint={snap}
-      onSnapPointChange={setSnap}
-      modalAbove={PEEK_PX}
+      modal={false}
+      snapPoints={[PEEK, EXPANDED]}
+      activeSnapPoint={snap}
+      setActiveSnapPoint={setSnap}
+      onOpenChange={(open) => !open && onClose()}
     >
       <DrawerContent
-        className="venue-sheet"
+        overlay={false}
         data-venue-panel
         data-snap={expanded ? "expanded" : "peek"}
-        initialFocus="[data-panel-heading]"
-        finalFocus={returnFocusTo}
+        className="doodle-alt h-dvh border-b-0 bg-background px-4 pb-4 data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-none"
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          document.querySelector<HTMLElement>("[data-venue-panel] [data-panel-heading]")?.focus();
+        }}
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          returnFocusTo()?.focus();
+        }}
       >
-        <DrawerHandle className="sheet-handle" aria-label={expanded ? "Recolher" : "Expandir"} />
-        <div className="panel-head">
-          <DrawerTitle tabIndex={-1} data-panel-heading>
+        <div className="flex items-start justify-between gap-2 pt-2">
+          <DrawerTitle
+            tabIndex={-1}
+            data-panel-heading
+            className="scribble text-2xl leading-tight font-bold outline-none"
+          >
             {venue.name}
           </DrawerTitle>
-          <button type="button" className="close-button" onClick={onClose}>
-            Fechar
-          </button>
+          <CloseButton onClose={onClose} />
         </div>
-        <Address venue={venue} />
-        {expanded ? (
-          <div className="sheet-scroll">
-            <ShowList shows={upcoming} />
+        <DrawerDescription asChild>
+          <div>
+            <Address venue={venue} />
           </div>
-        ) : (
-          <>
-            <ShowList shows={nextShow ? [nextShow] : []} />
-            <button type="button" className="text-button" onClick={() => setSnap(EXPANDED)}>
-              Ver mais
-            </button>
-          </>
-        )}
+        </DrawerDescription>
+        <div
+          className="min-h-0 flex-1 overflow-y-auto pt-2"
+          data-vaul-no-drag={expanded ? "" : undefined}
+        >
+          {expanded ? (
+            <ShowList shows={upcoming} />
+          ) : (
+            <>
+              <ShowList shows={nextShow ? [nextShow] : []} />
+              <Button variant="outline" className="mt-3 w-full" onClick={() => setSnap(EXPANDED)}>
+                Ver mais
+              </Button>
+            </>
+          )}
+        </div>
       </DrawerContent>
     </Drawer>
   );

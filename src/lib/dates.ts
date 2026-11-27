@@ -77,3 +77,27 @@ export function eventStatus(
   if (e.canceled_at) return "canceled";
   return new Date(e.starts_at) < now ? "past" : "upcoming";
 }
+
+const stampFmt = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: TZ,
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+
+/** Pieces for a date "stamp": { weekday: "sáb", day: "12", month: "dez", time: "21h30" } (São Paulo time). */
+export function showDateParts(d: Date): {
+  weekday: string;
+  day: string;
+  month: string;
+  time: string;
+} {
+  const parts = Object.fromEntries(stampFmt.formatToParts(d).map((p) => [p.type, p.value]));
+  const clean = (v: string | undefined) => (v ?? "").replace(".", "");
+  return {
+    weekday: clean(parts.weekday),
+    day: parts.day ?? "",
+    month: clean(parts.month),
+    time: formatShowTime(d),
+  };
+}

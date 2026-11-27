@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
 import dynamic from "next/dynamic";
-import { PEEK_PX } from "@/components/venue/sheet";
+import { PEEK_FRACTION } from "@/components/venue/sheet";
 import { CAPITAL, MAP_WIDTH_PX, PX_PER_UNIT, VIEWBOX } from "@/components/map/cities";
 import { setQueryParams } from "@/lib/url";
 
@@ -103,7 +103,7 @@ export function VenueMap({
     const vp = viewportRef.current;
     const pin = selected ? pinRefs.current.get(selected.id) : undefined;
     if (!vp || !pin || isDesktop === null) return;
-    const sheet = isDesktop ? 0 : PEEK_PX + 16;
+    const sheet = isDesktop ? 0 : window.innerHeight * PEEK_FRACTION + 16;
     // First bring the viewport itself on screen above the sheet, then the pin inside it.
     const vpRect = vp.getBoundingClientRect();
     const screenBottom = window.innerHeight - sheet;

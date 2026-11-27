@@ -1,19 +1,7 @@
 "use client";
 
-import {
-  CalendarDay,
-  CalendarGrid,
-  CalendarHeading,
-  CalendarNext,
-  CalendarPrevious,
-  CalendarWeekday,
-  CalendarWeekdays,
-  CalendarWeeks,
-  DatePicker,
-  DatePickerContent,
-  DatePickerInput,
-  DatePickerTrigger,
-} from "@ui-sdk/react/date-picker";
+import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { dayKey, dayLabel } from "@/lib/dates";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
 import { setQueryParams } from "@/lib/url";
@@ -44,44 +32,18 @@ export function Agenda({ shows, venues, today, date }: Props) {
       </h2>
       <div className="agenda-controls">
         <DatePicker
-          locale="pt-BR"
-          weekStartsOn={0}
+          aria-labelledby="agenda-date-label"
           min={today}
           value={date}
-          onValueChange={(value) =>
-            setQueryParams({ date: typeof value === "string" ? value : null })
-          }
-        >
-          <div className="date-row">
-            <DatePickerInput aria-label="Escolher data" className="date-input" />
-            <DatePickerTrigger className="icon-button" aria-label="Abrir calendário">
-              <span aria-hidden="true">📅</span>
-            </DatePickerTrigger>
-          </div>
-          <DatePickerContent className="calendar-popup">
-            <div className="calendar-head">
-              <CalendarPrevious className="icon-button" aria-label="Mês anterior">
-                <span aria-hidden="true">‹</span>
-              </CalendarPrevious>
-              <CalendarHeading />
-              <CalendarNext className="icon-button" aria-label="Próximo mês">
-                <span aria-hidden="true">›</span>
-              </CalendarNext>
-            </div>
-            <CalendarGrid>
-              <CalendarWeekdays>{(index) => <CalendarWeekday index={index} />}</CalendarWeekdays>
-              <CalendarWeeks>{(cell) => <CalendarDay value={cell.date} />}</CalendarWeeks>
-            </CalendarGrid>
-          </DatePickerContent>
-        </DatePicker>
+          onChange={(value) => setQueryParams({ date: value })}
+        />
+        <span id="agenda-date-label" className="sr-only">
+          Escolher data
+        </span>
         {date && (
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => setQueryParams({ date: null })}
-          >
+          <Button variant="ghost" size="sm" onClick={() => setQueryParams({ date: null })}>
             Ver todas as datas
-          </button>
+          </Button>
         )}
       </div>
 
@@ -90,7 +52,9 @@ export function Agenda({ shows, venues, today, date }: Props) {
       )}
       {[...groups].map(([key, dayShows]) => (
         <div key={key} data-day={key} className="agenda-day">
-          <h3>{dayLabel(new Date(`${key}T12:00:00-03:00`), noon)}</h3>
+          <h3 className="mt-5 mb-2 text-lg font-bold first-letter:uppercase">
+            {dayLabel(new Date(`${key}T12:00:00-03:00`), noon)}
+          </h3>
           <ShowList shows={dayShows} timeOnly venueOf={(s) => venueById.get(s.venue_id)} />
         </div>
       ))}

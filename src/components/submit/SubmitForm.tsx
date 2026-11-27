@@ -15,20 +15,7 @@ import {
   ComboboxList,
   ComboboxValue,
 } from "@ui-sdk/react/combobox";
-import {
-  CalendarDay,
-  CalendarGrid,
-  CalendarHeading,
-  CalendarNext,
-  CalendarPrevious,
-  CalendarWeekday,
-  CalendarWeekdays,
-  CalendarWeeks,
-  DatePicker,
-  DatePickerContent,
-  DatePickerInput,
-  DatePickerTrigger,
-} from "@ui-sdk/react/date-picker";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Field, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import {
   Select,
@@ -37,7 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
-import { TimeInput } from "@ui-sdk/react/time-input";
 import { submitEvent } from "@/app/enviar/actions";
 import { REGION_LIST } from "@/lib/regions";
 import { MAX_BANDS } from "@/lib/submissions/schema";
@@ -216,45 +202,45 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
         </fieldset>
       )}
 
-      <Field invalid={!!errors.date}>
-        <FieldLabel>Data</FieldLabel>
+      <div data-slot="field" className="flex flex-col gap-1">
+        <span id="field-date" data-slot="field-label">
+          Data
+        </span>
         <DatePicker
-          locale="pt-BR"
-          weekStartsOn={0}
+          aria-labelledby="field-date"
+          aria-invalid={!!errors.date}
           min={today}
           value={date}
-          onValueChange={(v) => setDate(typeof v === "string" ? v : null)}
-        >
-          <div className="date-row">
-            <DatePickerInput className="date-input" />
-            <DatePickerTrigger className="icon-button" aria-label="Abrir calendário">
-              <span aria-hidden="true">📅</span>
-            </DatePickerTrigger>
-          </div>
-          <DatePickerContent className="calendar-popup">
-            <div className="calendar-head">
-              <CalendarPrevious className="icon-button" aria-label="Mês anterior">
-                <span aria-hidden="true">‹</span>
-              </CalendarPrevious>
-              <CalendarHeading />
-              <CalendarNext className="icon-button" aria-label="Próximo mês">
-                <span aria-hidden="true">›</span>
-              </CalendarNext>
-            </div>
-            <CalendarGrid>
-              <CalendarWeekdays>{(i) => <CalendarWeekday index={i} />}</CalendarWeekdays>
-              <CalendarWeeks>{(cell) => <CalendarDay value={cell.date} />}</CalendarWeeks>
-            </CalendarGrid>
-          </DatePickerContent>
-        </DatePicker>
-        <FieldError match>{errors.date}</FieldError>
-      </Field>
+          onChange={setDate}
+          className="w-full sm:w-auto"
+        />
+        {errors.date && (
+          <p data-slot="field-error" role="alert">
+            {errors.date}
+          </p>
+        )}
+      </div>
 
-      <Field invalid={!!errors.time}>
-        <FieldLabel>Horário</FieldLabel>
-        <TimeInput hourCycle={24} value={time} onValueChange={setTime} className="time-input" />
-        <FieldError match>{errors.time}</FieldError>
-      </Field>
+      <div data-slot="field" className="flex flex-col gap-1">
+        <label htmlFor="field-time" data-slot="field-label">
+          Horário
+        </label>
+        {/* Native time field: phones open their own wheel picker. */}
+        <input
+          id="field-time"
+          type="time"
+          step={300}
+          value={time ?? ""}
+          onChange={(e) => setTime(e.target.value || null)}
+          aria-invalid={!!errors.time}
+          className="doodle h-11 w-full max-w-40 bg-background px-3 text-base"
+        />
+        {errors.time && (
+          <p data-slot="field-error" role="alert">
+            {errors.time}
+          </p>
+        )}
+      </div>
 
       <Field invalid={!!errors.bands}>
         <FieldLabel>Bandas</FieldLabel>

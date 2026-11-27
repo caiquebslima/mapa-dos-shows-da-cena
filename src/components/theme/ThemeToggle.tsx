@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { Button } from "@/components/ui/button";
 
 type Theme = "light" | "dark";
 
@@ -38,14 +39,15 @@ export function ThemeToggle() {
   }
 
   return (
-    <button
+    <Button
+      variant="outline"
+      size="icon"
       type="button"
-      className="icon-button"
       onClick={toggle}
       aria-label={next === "light" ? "Mudar para tema claro" : "Mudar para tema escuro"}
       disabled={theme === null}
     >
       <span aria-hidden="true">{next === "light" ? "☀" : "☾"}</span>
-    </button>
+    </Button>
   );
 }
