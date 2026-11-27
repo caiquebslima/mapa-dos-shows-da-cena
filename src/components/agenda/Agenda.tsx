@@ -91,12 +91,7 @@ export function Agenda({ shows, venues, today, date }: Props) {
       {[...groups].map(([key, dayShows]) => (
         <div key={key} data-day={key} className="agenda-day">
           <h3>{dayLabel(new Date(`${key}T12:00:00-03:00`), noon)}</h3>
-          <ShowList
-            shows={dayShows}
-            now={noon}
-            timeOnly
-            venueOf={(s) => venueById.get(s.venue_id)}
-          />
+          <ShowList shows={dayShows} timeOnly venueOf={(s) => venueById.get(s.venue_id)} />
         </div>
       ))}
     </section>

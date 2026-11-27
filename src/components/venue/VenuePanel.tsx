@@ -73,7 +73,7 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
           </button>
         </div>
         <Details venue={venue} />
-        <ShowList shows={upcoming} now={now} />
+        <ShowList shows={upcoming} />
       </aside>
     );
   }
@@ -112,11 +112,11 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
         {expanded ? (
           <div className="sheet-scroll">
             <Details venue={venue} />
-            <ShowList shows={upcoming} now={now} />
+            <ShowList shows={upcoming} />
           </div>
         ) : (
           <>
-            <ShowList shows={nextShow ? [nextShow] : []} now={now} />
+            <ShowList shows={nextShow ? [nextShow] : []} />
             <button type="button" className="text-button" onClick={() => setSnap(EXPANDED)}>
               Ver mais
             </button>

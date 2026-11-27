@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { REGION_LIST } from "../src/lib/regions";
 import { mergeVenueSeeds } from "../src/lib/seed/merge";
+import { assignSlugs } from "../src/lib/seed/slugs";
 import { parseNovaCena, type VenueSeed } from "../src/lib/seed/nova-cena";
 import { normalizeName, toSlug } from "../src/lib/text";
 
@@ -22,14 +23,10 @@ const db = createClient(
 );
 
 function uniqueSlugs<T extends { name: string }>(items: T[], report: string[]) {
-  const used = new Map<string, number>();
-  return items.map((item) => {
-    const base = toSlug(item.name) || "sem-nome";
-    const n = (used.get(base) ?? 0) + 1;
-    used.set(base, n);
-    if (n > 1) report.push(`slug collision: "${item.name}" -> ${base}-${n}`);
-    return { ...item, slug: n > 1 ? `${base}-${n}` : base };
-  });
+  const out = assignSlugs(items);
+  for (const item of out) if (/-\d+$/.test(item.slug) && item.slug !== toSlug(item.name))
+    report.push(`slug collision: "${item.name}" -> ${item.slug}`);
+  return out;
 }
 
 async function main() {

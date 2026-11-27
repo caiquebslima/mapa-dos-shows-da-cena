@@ -1,4 +1,4 @@
-import { eventStatus, formatShowDateTime, formatShowTime } from "@/lib/dates";
+import { formatShowDateTime, formatShowTime } from "@/lib/dates";
 import type { PublicShow } from "@/lib/db/queries";
 
 function price(s: PublicShow): string | null {
@@ -12,12 +12,10 @@ function price(s: PublicShow): string | null {
 /** A list of shows: date/time, lineup (links to band pages), price and ticket link. */
 export function ShowList({
   shows,
-  now,
   venueOf,
   timeOnly = false,
 }: {
   shows: PublicShow[];
-  now: Date;
   /** When set, each show also names its venue, linking to it on the map. */
   venueOf?: (s: PublicShow) => { slug: string; name: string } | undefined;
   /** Show only the time (the list is already grouped by day). */
@@ -27,7 +25,7 @@ export function ShowList({
   return (
     <ul className="show-list">
       {shows.map((s) => {
-        const canceled = eventStatus(s, now) === "canceled";
+        const canceled = Boolean(s.canceled_at);
         const lineup = s.bands.map((b) => b.name).join(" + ");
         const cost = price(s);
         return (

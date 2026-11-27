@@ -21,6 +21,19 @@ const timeFmt = new Intl.DateTimeFormat("pt-BR", {
   hourCycle: "h23",
 });
 
+const isoTimeFmt = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TZ,
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+/** ISO 8601 with the São Paulo offset, e.g. "2026-12-04T21:00:00-03:00" (Brazil has had no DST since 2019). */
+export function isoInSaoPaulo(d: Date): string {
+  return `${dayKey(d)}T${isoTimeFmt.format(d)}-03:00`;
+}
+
 /** "YYYY-MM-DD" of the São Paulo calendar day. */
 export function dayKey(d: Date): string {
   return keyFmt.format(d);

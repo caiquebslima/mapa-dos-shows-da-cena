@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Atkinson_Hyperlegible, Patrick_Hand } from "next/font/google";
 import { themeScript } from "@/components/theme/theme-script";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -30,7 +31,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         <header className="site-header">
-          <span>Mapa dos Shows da Cena</span>
+          <Link href="/" className="site-title">
+            Mapa dos Shows da Cena
+          </Link>
+          <nav aria-label="Principal" className="site-nav">
+            <Link href="/bandas">Bandas</Link>
+          </nav>
           <ThemeToggle />
         </header>
         {children}

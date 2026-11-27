@@ -490,3 +490,61 @@ a {
     outline: 3px solid var(--active);
   }
 }
+
+/* Header, content pages */
+.site-title {
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+
+.site-nav {
+  margin-left: auto;
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.5rem;
+}
+
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 1rem 3rem;
+}
+
+.page h1 {
+  font-size: 2.2rem;
+  margin: 0.5rem 0;
+}
+
+.text-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+
+.band-search label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.band-list {
+  list-style: none;
+  padding: 0;
+  columns: 2;
+}
+
+.band-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

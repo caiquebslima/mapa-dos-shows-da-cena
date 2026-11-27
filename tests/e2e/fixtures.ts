@@ -1,6 +1,7 @@
 // Resets the local database to a small, known data set before the e2e build. Run `npm run seed` afterwards
 // to get the real venues back for manual checks.
 import { createClient } from "@supabase/supabase-js";
+import { normalizeName, toSlug } from "../../src/lib/text";
 
 process.loadEnvFile(".env.local");
 const db = createClient(
@@ -95,12 +96,16 @@ async function main() {
     .from("bands")
     .insert(
       [
+        // Typed with a decomposed ü (as some keyboards produce) to check normalization end to end.
         {
-          slug: "gurgel",
-          name: "Gürgel",
+          slug: toSlug("Gu\u0308rgel"),
+          name: normalizeName("Gu\u0308rgel"),
           status: "approved",
           instagram: "https://www.instagram.com/gurgelemo/",
         },
+        { slug: toSlug("Bar & Lanches d'Água"), name: "Bar & Lanches d'Água", status: "approved" },
+        { slug: toSlug("Banda 🎸"), name: "Banda 🎸", status: "approved" },
+        { slug: "banda-pendente", name: "Banda Pendente", status: "pending" },
         {
           slug: "schlop",
           name: "Schlop",
