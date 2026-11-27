@@ -1,0 +1,4 @@
+.DS_Store
+# third-party artwork, kept out of git (reference only)
+assets/*.pdf
+.superpowers/
