@@ -137,3 +137,8 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Trade-off:** dots are near, not exactly at, their address in dense areas. Addresses and coordinates now live in data/venue-locations.json and the venues table.
 - **Revisit when:** a new dense hub appears (add a magnifier), or the admin needs auto-placement from an address (reuse latLngToMap).
 
+### 21. True proportions again; Peralta font (2026-11-27)
+- **Decision:** the magnifiers from decision 20 are removed (Caique: the distortion didn't look good). Venues are still placed from their addresses and nudged apart when closer than 30px. Peralta replaces Patrick Hand and Atkinson Hyperlegible everywhere (supersedes decision 17).
+- **Trade-off:** dense areas (Pinheiros) need bigger nudges (up to ~50px from the true spot). Peralta is wide and decorative, so small text is less legible than with Atkinson; check event details on low-end phones.
+- **Revisit when:** many more venues are placed in the same area, or legibility complaints come up.
+
