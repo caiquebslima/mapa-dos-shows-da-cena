@@ -145,3 +145,222 @@ a {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Pins */
+.map-canvas {
+  position: relative;
+}
+
+.pin {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pin-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform 120ms ease-out;
+}
+
+.pin[data-empty] {
+  opacity: 0.45;
+}
+
+.pin[data-active] {
+  opacity: 1;
+  z-index: 1;
+}
+
+.pin[data-active] .pin-dot {
+  background: var(--active);
+  transform: scale(1.5);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--ink);
+  animation: pin-pop 600ms ease-out 1;
+}
+
+@keyframes pin-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.9) rotate(-6deg);
+  }
+  70% {
+    transform: scale(1.35) rotate(4deg);
+  }
+  100% {
+    transform: scale(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin[data-active] .pin-dot {
+    animation: none;
+  }
+}
+
+/* Leave room to scroll pins above the peeking sheet. */
+.venue-map.sheet-open {
+  padding-bottom: 290px;
+}
+
+/* Venue panel */
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.close-button,
+.text-button {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.text-button {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.venue-sheet {
+  width: 100%;
+  height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 1rem 1rem;
+  background: var(--bg);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  outline: 3px solid var(--active);
+  outline-offset: -1px;
+}
+
+.sheet-handle {
+  align-self: center;
+  width: 64px;
+  min-height: 24px;
+  margin-bottom: 0.25rem;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+}
+
+.sheet-handle::before {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 5px;
+  margin: auto;
+  border-radius: 3px;
+  background: var(--ink);
+}
+
+.sheet-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.muted {
+  color: var(--muted-ink);
+  margin: 0.25rem 0;
+}
+
+.venue-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.venue-links a,
+.show-meta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.show-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.show {
+  padding: 0.5rem 0;
+  border-top: 1px dashed var(--muted-ink);
+}
+
+.show p {
+  margin: 0.1rem 0;
+}
+
+.show-when {
+  font-weight: 700;
+}
+
+.show.canceled .show-when time,
+.show.canceled .show-bands {
+  text-decoration: line-through;
+}
+
+.badge {
+  font-weight: 400;
+  color: var(--muted-ink);
+}
+
+.show-meta {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+@media (min-width: 1024px) {
+  .home {
+    display: grid;
+    grid-template-columns: minmax(0, 560px) 400px;
+    gap: 2rem;
+    justify-content: center;
+  }
+
+  .venue-map {
+    display: contents;
+  }
+
+  .venue-aside {
+    align-self: start;
+    position: sticky;
+    top: 1rem;
+    padding: 1rem;
+    border: 2px solid var(--ink);
+    border-radius: 16px;
+    outline: 3px solid var(--active);
+  }
+}

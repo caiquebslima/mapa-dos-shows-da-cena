@@ -1,0 +1,156 @@
+import { test, expect, type Page } from "@playwright/test";
+import { expectNoA11yViolations } from "./axe";
+
+const pin = (page: Page, name: RegExp | string) => page.getByRole("button", { name });
+const panel = (page: Page) => page.locator("[data-venue-panel]");
+
+test.describe("pins", () => {
+  test("venues without a position are not pins; labels say how many shows", async ({ page }) => {
+    await page.goto("/");
+    await expect(pin(page, "Casa Rockambole, 2 shows")).toBeVisible();
+    await expect(pin(page, "Picles, 1 show")).toBeVisible();
+    await expect(pin(page, /^Sem Posição/)).toHaveCount(0);
+    const empty = pin(page, "Bolor, nenhum show");
+    await expect(empty).toHaveAttribute("data-empty", "");
+    expect(Number(await empty.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1);
+  });
+
+  test("pins are at least 24px apart and 44px tall", async ({ page }) => {
+    await page.goto("/");
+    const boxes = await page.locator("[data-pin]").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2, h: r.height, w: r.width };
+      }),
+    );
+    expect(boxes.length).toBeGreaterThan(2);
+    for (const a of boxes) {
+      expect(a.h).toBeGreaterThanOrEqual(44);
+      expect(a.w).toBeGreaterThanOrEqual(44);
+      for (const b of boxes) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(24);
+    }
+  });
+});
+
+test.describe("venue panel", () => {
+  test("opening a pin selects it, updates the URL and focuses the panel heading", async ({ page }) => {
+    await page.goto("/");
+    const p = pin(page, "Casa Rockambole, 2 shows");
+    await p.click();
+    await expect(page).toHaveURL(/\?venue=casa-rockambole/);
+    await expect(p).toHaveAttribute("data-active", "");
+    await expect(panel(page).getByRole("heading", { name: "Casa Rockambole" })).toBeFocused();
+    const dotColor = await p.locator("[data-dot]").evaluate((el) => getComputedStyle(el).backgroundColor);
+    const active = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.color = "var(--active)";
+      document.body.append(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      return c;
+    });
+    expect(dotColor).toBe(active);
+  });
+
+  test("loading ?venue= opens that panel directly", async ({ page }) => {
+    await page.goto("/?venue=picles");
+    await expect(panel(page).getByRole("heading", { name: "Picles" })).toBeVisible();
+  });
+
+  test("Esc and the close button close it and return focus to the pin", async ({ page }) => {
+    await page.goto("/");
+    const p = pin(page, "Picles, 1 show");
+    await p.click();
+    await expect(panel(page).getByRole("heading", { name: "Picles" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(page).not.toHaveURL(/venue=/);
+    await expect(p).toBeFocused();
+
+    await p.click();
+    await expect(panel(page).getByRole("heading", { name: "Picles" })).toBeFocused();
+    await panel(page).getByRole("button", { name: "Fechar" }).click();
+    await expect(panel(page)).toHaveCount(0);
+    await expect(p).toBeFocused();
+  });
+
+  test("shows the full list with links, prices and a canceled show", async ({ page }, info) => {
+    await page.goto("/?venue=casa-rockambole");
+    if (info.project.name === "mobile") await panel(page).getByRole("button", { name: "Ver mais" }).click();
+    const list = panel(page);
+    await expect(list.getByRole("link", { name: "Gürgel", exact: true })).toHaveAttribute("href", "/bandas/gurgel");
+    await expect(list.getByRole("link", { name: "Ingressos para Gürgel + Schlop" })).toHaveAttribute(
+      "href",
+      "https://example.com/ingresso-1",
+    );
+    await expect(list.getByText("R$ 20–40")).toBeVisible();
+    await expect(list.getByText("Grátis")).toBeVisible();
+    await expect(list.getByText("cancelado")).toBeVisible();
+    await expect(list.getByRole("link", { name: /Abrir no Google Maps/ })).toHaveAttribute(
+      "href",
+      "https://www.google.com/maps/search/?api=1&query=Casa%20Rockambole%2C%20S%C3%A3o%20Paulo%2C%20SP",
+    );
+    await expect(list.getByRole("link", { name: /Instagram/ })).toHaveAttribute(
+      "href",
+      "https://www.instagram.com/casarockambole/",
+    );
+  });
+
+  test("Google Maps link uses lat,lng when the venue has them", async ({ page }) => {
+    await page.goto("/?venue=picles");
+    await expect(panel(page).getByRole("heading", { name: "Picles" })).toBeVisible();
+    if ((await panel(page).getByRole("button", { name: "Ver mais" }).count()) > 0)
+      await panel(page).getByRole("button", { name: "Ver mais" }).click();
+    await expect(panel(page).getByRole("link", { name: /Abrir no Google Maps/ })).toHaveAttribute(
+      "href",
+      "https://www.google.com/maps/search/?api=1&query=-23.55%2C-46.69",
+    );
+  });
+
+  test("axe passes with the panel open in both color schemes", async ({ page }) => {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/?venue=casa-rockambole");
+      await expect(panel(page)).toBeVisible();
+      await expectNoA11yViolations(page);
+    }
+  });
+});
+
+test.describe("mobile sheet", () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 1024, "mobile only");
+
+  test("opens at peek with the next show only, then expands", async ({ page }) => {
+    await page.goto("/");
+    await pin(page, "Casa Rockambole, 2 shows").click();
+    await expect(panel(page)).toHaveAttribute("data-snap", "peek");
+    await expect(panel(page).locator("[data-show]")).toHaveCount(1);
+    await panel(page).getByRole("button", { name: "Ver mais" }).click();
+    await expect(panel(page)).toHaveAttribute("data-snap", "expanded");
+    await expect(panel(page).locator("[data-show]")).toHaveCount(3);
+  });
+
+  test("tapping another pin swaps the venue without closing, and keeps the pin above the sheet", async ({ page }) => {
+    await page.goto("/");
+    await pin(page, "Casa Rockambole, 2 shows").click();
+    const far = pin(page, "Fim do Mapa, 1 show");
+    await far.scrollIntoViewIfNeeded();
+    await far.click();
+    await expect(panel(page).getByRole("heading", { name: "Fim do Mapa" })).toBeVisible();
+    await expect(page).toHaveURL(/\?venue=fim-do-mapa/);
+    await page.waitForTimeout(400);
+    const pinBox = (await far.boundingBox())!;
+    const sheetBox = (await panel(page).boundingBox())!;
+    expect(pinBox.y + pinBox.height).toBeLessThanOrEqual(sheetBox.y);
+  });
+});
+
+test.describe("desktop panel", () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) < 1024, "desktop only");
+
+  test("is an aside next to the map", async ({ page }) => {
+    await page.goto("/?venue=casa-rockambole");
+    await expect(page.locator("aside[data-venue-panel]")).toBeVisible();
+    await expect(page.locator("[data-venue-panel] [data-show]")).toHaveCount(3);
+  });
+});
