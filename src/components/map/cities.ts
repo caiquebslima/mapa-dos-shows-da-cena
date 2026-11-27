@@ -8,7 +8,7 @@ export const VIEWBOX = { w: data.width, h: data.height } as const;
 /** Rendered width of the map canvas in CSS px (keep in sync with --map-w in theme.css). */
 export const MAP_WIDTH_PX = 2000;
 
-// Names per traced area. Marked "?" where the drawing alone doesn't settle it: confirm with Caique.
+// Names per traced area, matched against the IBGE RMSP reference map Caique provided.
 const NAMES: Record<number, string> = {
   1: "Francisco Morato",
   2: "Santa Isabel",
@@ -35,16 +35,16 @@ const NAMES: Record<number, string> = {
   23: "Vargem Grande Paulista",
   24: "Taboão da Serra",
   25: "Biritiba-Mirim",
-  26: "Santo André?",
+  26: "São Caetano do Sul",
   27: "São Paulo",
   28: "Embu das Artes",
-  29: "São Caetano do Sul?",
+  29: "Mauá",
   30: "Cotia",
   31: "Diadema",
-  32: "Mauá?",
-  33: "Ribeirão Pires?",
+  32: "Ribeirão Pires",
+  33: "Santo André",
   34: "Itapecerica da Serra",
-  35: "Rio Grande da Serra?",
+  35: "Rio Grande da Serra",
   36: "São Bernardo do Campo",
   37: "Embu-Guaçu",
   38: "São Lourenço da Serra",

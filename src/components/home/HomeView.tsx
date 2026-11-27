@@ -1,8 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { Agenda } from "@/components/agenda/Agenda";
 import { VenueMap } from "@/components/map/VenueMap";
 import { dayKey } from "@/lib/dates";
@@ -13,15 +12,33 @@ import { setQueryParams } from "@/lib/url";
 
 type Props = { venues: PublicVenue[]; shows: PublicShow[]; today: string; children: ReactNode };
 
-/** Home: map + agenda side by side on desktop; two full-screen tabs on mobile. */
+/** Home: the map fills the page; the agenda (and, on desktop, the selected venue) lives in a drawer
+ * tucked against the right edge. */
 export function HomeView({ venues, shows, today: serverToday, children }: Props) {
   const params = useSearchParams();
   const isDesktop = useIsDesktop();
   const today = useToday(serverToday);
   const date = params.get("date");
-  const view = params.get("view") === "agenda" ? "agenda" : "mapa";
+  const venueSelected = Boolean(params.get("venue"));
+  const [userOpen, setUserOpen] = useState(params.get("view") === "agenda");
+  // On desktop the selected venue shows inside the drawer, so selecting one opens it.
+  const open = userOpen || (isDesktop === true && venueSelected);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // Desktop only: venues with a (non-canceled) show on the chosen day light up.
+  function toggle(next: boolean) {
+    setUserOpen(next);
+    setQueryParams({ view: next ? "agenda" : null });
+    if (!next && isDesktop && venueSelected) setQueryParams({ venue: null });
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !venueSelected && toggle(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
+
+  // Venues with a (non-canceled) show on the chosen day light up (desktop, as in the spec).
   const highlighted =
     isDesktop && date
       ? [
@@ -33,33 +50,37 @@ export function HomeView({ venues, shows, today: serverToday, children }: Props)
         ]
       : [];
 
-  const map = (
-    <VenueMap venues={venues} shows={shows} highlightedVenueIds={highlighted}>
-      {children}
-    </VenueMap>
-  );
-  const agenda = <Agenda shows={shows} venues={venues} today={today} date={date} />;
-
-  if (isDesktop) {
-    return (
-      <div className="home-desktop">
-        <div className="home-map">{map}</div>
-        <div className="home-side">{agenda}</div>
-      </div>
-    );
-  }
-
   return (
-    <Tabs
-      value={view}
-      onValueChange={(v) => setQueryParams({ view: v === "agenda" ? "agenda" : null })}
-    >
-      <TabsList aria-label="Visualização" className="view-tabs">
-        <TabsTab value="mapa">Mapa</TabsTab>
-        <TabsTab value="agenda">Agenda</TabsTab>
-      </TabsList>
-      <TabsPanel value="mapa">{map}</TabsPanel>
-      <TabsPanel value="agenda">{agenda}</TabsPanel>
-    </Tabs>
+    <>
+      <VenueMap venues={venues} shows={shows} highlightedVenueIds={highlighted} background>
+        {children}
+      </VenueMap>
+      <aside
+        className="side-drawer"
+        data-open={open ? "" : undefined}
+        aria-label="Agenda e casa selecionada"
+      >
+        <button
+          type="button"
+          className="drawer-tab"
+          aria-expanded={open}
+          aria-controls="side-drawer-body"
+          onClick={() => {
+            toggle(!open);
+            if (!open) requestAnimationFrame(() => headingRef.current?.focus());
+          }}
+        >
+          <span aria-hidden="true">{open ? "›" : "‹"}</span> {open ? "Fechar" : "Agenda"}
+        </button>
+        <div id="side-drawer-body" className="drawer-body" hidden={!open}>
+          {/* Desktop: the selected venue's panel is rendered here (see VenuePanel). */}
+          <div id="venue-slot" />
+          <h2 ref={headingRef} tabIndex={-1} className="drawer-title">
+            Agenda
+          </h2>
+          <Agenda shows={shows} venues={venues} today={today} date={date} />
+        </div>
+      </aside>
+    </>
   );
 }

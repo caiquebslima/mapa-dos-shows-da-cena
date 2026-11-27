@@ -22,6 +22,8 @@ type Props = {
   shows: PublicShow[];
   /** Venues to show in the active state without being selected (date or band highlight). */
   highlightedVenueIds?: string[];
+  /** Fill the whole page behind everything (home); otherwise a framed, scrollable map. */
+  background?: boolean;
   /** The map art (a server component), drawn under the pins. */
   children: ReactNode;
 };
@@ -29,7 +31,13 @@ type Props = {
 const showsLabel = (n: number) => (n === 0 ? "nenhum show" : n === 1 ? "1 show" : `${n} shows`);
 
 /** Map pins over the illustration, plus the panel of the venue selected in `?venue=`. */
-export function VenueMap({ venues, shows, highlightedVenueIds = [], children }: Props) {
+export function VenueMap({
+  venues,
+  shows,
+  highlightedVenueIds = [],
+  background = false,
+  children,
+}: Props) {
   const params = useSearchParams();
   const selectedSlug = params.get("venue");
   const selected = venues.find((v) => v.slug === selectedSlug) ?? null;
@@ -110,7 +118,7 @@ export function VenueMap({ venues, shows, highlightedVenueIds = [], children }: 
 
   return (
     <div className={`venue-map${selected && !isDesktop ? " sheet-open" : ""}`}>
-      <div className="map-viewport" ref={viewportRef}>
+      <div className={`map-viewport${background ? " map-background" : ""}`} ref={viewportRef}>
         <div className="map-canvas">
           {children}
           {placed.map((v) => {

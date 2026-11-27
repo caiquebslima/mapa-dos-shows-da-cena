@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Drawer, DrawerContent, DrawerHandle, DrawerTitle } from "@ui-sdk/react/drawer";
 import type { SnapPoint } from "@ui-sdk/react/drawer";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
@@ -62,8 +63,8 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
 
   if (isDesktop === null) return null;
   if (isDesktop) {
-    return (
-      <aside className="venue-aside" data-venue-panel aria-labelledby="venue-panel-title">
+    const panel = (
+      <section className="venue-aside" data-venue-panel aria-labelledby="venue-panel-title">
         <div className="panel-head">
           <h2 id="venue-panel-title" tabIndex={-1} data-panel-heading ref={(el) => el?.focus()}>
             {venue.name}
@@ -74,8 +75,11 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
         </div>
         <Details venue={venue} />
         <ShowList shows={upcoming} />
-      </aside>
+      </section>
     );
+    // On the home page the panel lives in the right drawer; elsewhere it renders in place.
+    const slot = document.getElementById("venue-slot");
+    return slot ? createPortal(panel, slot) : panel;
   }
 
   const expanded = snap === EXPANDED;

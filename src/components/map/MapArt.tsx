@@ -17,7 +17,7 @@ export function MapArt() {
           d={c.d}
           style={{ "--i": c.id } as React.CSSProperties}
         >
-          <title>{c.name.replace("?", "")}</title>
+          <title>{c.name}</title>
         </path>
       ))}
     </svg>
