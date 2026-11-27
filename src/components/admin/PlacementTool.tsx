@@ -2,11 +2,11 @@
 
 import { useActionState, useState, type ReactNode } from "react";
 import { adminAction } from "@/app/admin/actions";
-import { VIEWBOX } from "@/components/map/regions";
+import { MAP_WIDTH_PX, VIEWBOX } from "@/components/map/cities";
 
 type Pin = { name: string; x: number; y: number };
 const STEP = 0.5; // percent per arrow key press
-const MIN_GAP_PX = 24; // WCAG 2.2 target spacing, measured on a 360px-wide phone
+const MIN_GAP_PX = 24; // WCAG 2.2 target spacing on the rendered map
 
 /** Click (or use arrow keys + Enter) to place a venue's dot; warns when it's crowding another pin. */
 export function PlacementTool({
@@ -28,7 +28,8 @@ export function PlacementTool({
   const tooClose = pos
     ? others.filter(
         (o) =>
-          Math.hypot(((o.x - pos.x) / 100) * VIEWBOX.w, ((o.y - pos.y) / 100) * VIEWBOX.h) <
+          Math.hypot(((o.x - pos.x) / 100) * VIEWBOX.w, ((o.y - pos.y) / 100) * VIEWBOX.h) *
+            (MAP_WIDTH_PX / VIEWBOX.w) <
           MIN_GAP_PX,
       )
     : [];
@@ -58,39 +59,42 @@ export function PlacementTool({
       <input type="hidden" name="id" value={venueId} />
       <input type="hidden" name="x" value={pos?.x ?? ""} />
       <input type="hidden" name="y" value={pos?.y ?? ""} />
-      <div
-        role="application"
-        aria-label="Posicionar no mapa: clique, ou use as setas e Enter para salvar"
-        aria-describedby="placement-position"
-        tabIndex={0}
-        className="map-canvas placement-canvas"
-        onKeyDown={onKeyDown}
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          setPos({
-            x: clamp(((e.clientX - r.left) / r.width) * 100),
-            y: clamp(((e.clientY - r.top) / r.height) * 100),
-          });
-        }}
-      >
-        {children}
-        {others.map((o) => (
-          <span
-            key={o.name}
-            className="pin-ghost"
-            style={{ left: `${o.x}%`, top: `${o.y}%` }}
-            title={o.name}
-            aria-hidden="true"
-          />
-        ))}
-        {pos && (
-          <span
-            data-preview
-            className="pin-preview"
-            style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-            aria-hidden="true"
-          />
-        )}
+      <div className="map-viewport">
+        <div
+          role="application"
+          aria-label="Posicionar no mapa: clique, ou use as setas e Enter para salvar"
+          aria-describedby="placement-position"
+          tabIndex={0}
+          className="map-canvas placement-canvas"
+          style={{ width: MAP_WIDTH_PX }}
+          onKeyDown={onKeyDown}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setPos({
+              x: clamp(((e.clientX - r.left) / r.width) * 100),
+              y: clamp(((e.clientY - r.top) / r.height) * 100),
+            });
+          }}
+        >
+          {children}
+          {others.map((o) => (
+            <span
+              key={o.name}
+              className="pin-ghost"
+              style={{ left: `${o.x}%`, top: `${o.y}%` }}
+              title={o.name}
+              aria-hidden="true"
+            />
+          ))}
+          {pos && (
+            <span
+              data-preview
+              className="pin-preview"
+              style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+              aria-hidden="true"
+            />
+          )}
+        </div>
       </div>
       <p id="placement-position" className="muted" aria-live="polite">
         {pos ? `Posição: ${pos.x}% × ${pos.y}%` : "Ainda sem posição."}

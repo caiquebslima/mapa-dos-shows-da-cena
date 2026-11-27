@@ -83,7 +83,7 @@ async function main() {
           region: "zona-sul",
           city: "São Paulo",
           status: "approved",
-          map_x: 10.0,
+          map_x: 30.0,
           map_y: 75,
         },
         {
@@ -92,7 +92,7 @@ async function main() {
           region: "zona-sul",
           city: "São Paulo",
           status: "approved",
-          map_x: 17.22,
+          map_x: 31.3,
           map_y: 75,
         },
         {
@@ -101,7 +101,7 @@ async function main() {
           region: "zona-sul",
           city: "São Paulo",
           status: "approved",
-          map_x: 24.44,
+          map_x: 32.6,
           map_y: 75,
         },
         {
@@ -110,7 +110,7 @@ async function main() {
           region: "zona-sul",
           city: "São Paulo",
           status: "approved",
-          map_x: 31.66,
+          map_x: 33.9,
           map_y: 75,
         },
         {
@@ -119,7 +119,7 @@ async function main() {
           region: "zona-sul",
           city: "São Paulo",
           status: "approved",
-          map_x: 38.88,
+          map_x: 35.2,
           map_y: 75,
         },
         {
@@ -128,7 +128,7 @@ async function main() {
           region: "zona-sul",
           city: "São Paulo",
           status: "approved",
-          map_x: 46.1,
+          map_x: 36.5,
           map_y: 75,
         },
         {
@@ -137,7 +137,7 @@ async function main() {
           region: "zona-sul",
           city: "São Paulo",
           status: "approved",
-          map_x: 53.32,
+          map_x: 37.8,
           map_y: 75,
         },
         {
@@ -146,7 +146,7 @@ async function main() {
           region: "zona-sul",
           city: "São Paulo",
           status: "approved",
-          map_x: 60.54,
+          map_x: 39.1,
           map_y: 75,
         },
         { slug: "sem-posicao", name: "Sem Posição", status: "approved" },

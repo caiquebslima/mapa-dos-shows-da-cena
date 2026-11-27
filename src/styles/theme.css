@@ -79,71 +79,57 @@ a {
   cursor: pointer;
 }
 
-/* Map art */
+/* Map art: the real-proportion drawing is wide, so it renders large inside a scrollable viewport
+   that opens on the capital (pan to see the other cities). */
+.map-viewport {
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: calc(100dvh - 140px);
+  border-block: 1px dashed var(--muted-ink);
+  -webkit-overflow-scrolling: touch;
+}
+
+.map-viewport .map-canvas {
+  width: var(--map-w, 2000px);
+}
+
 .map-art {
   display: block;
   width: 100%;
   height: auto;
 }
 
-.map-art .wobble {
-  fill: none;
+.map-art .city {
+  fill: transparent;
   stroke: var(--ink);
-  stroke-width: 2.5;
-  stroke-linecap: round;
+  stroke-width: 1.3;
   stroke-linejoin: round;
-  visibility: hidden;
-  animation: wobble 0.5s steps(1, end) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  /* Each city jiggles on its own, a few frames per second: childish "boiling line" doodle. */
+  animation: jiggle 0.72s steps(1, end) infinite;
+  animation-delay: calc(var(--i) * -0.17s);
 }
 
-/* Each copy is visible for one third of the cycle: ~6 redraws per second. */
-.map-art .wobble-1 {
-  animation-delay: -0.3333s;
-}
-
-.map-art .wobble-2 {
-  animation-delay: -0.1667s;
-}
-
-@keyframes wobble {
+@keyframes jiggle {
   0% {
-    visibility: visible;
+    transform: translate(0, 0) rotate(0deg);
   }
-  33.333% {
-    visibility: hidden;
+  25% {
+    transform: translate(0.5px, -0.4px) rotate(0.35deg);
   }
-}
-
-.map-label {
-  fill: var(--ink);
-  /* halo in the background color keeps labels readable where they cross a line */
-  paint-order: stroke;
-  stroke: var(--bg);
-  stroke-width: 3px;
-  font-family: var(--font-display), sans-serif;
-  font-size: 10px;
+  50% {
+    transform: translate(-0.4px, 0.5px) rotate(-0.3deg);
+  }
+  75% {
+    transform: translate(0.3px, 0.3px) rotate(0.2deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .map-art .wobble {
+  .map-art .city {
     animation: none;
   }
-  .map-art .wobble-0 {
-    visibility: visible;
-  }
-  .map-art .wobble-1,
-  .map-art .wobble-2 {
-    display: none;
-  }
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* Pins */
@@ -154,8 +140,8 @@ a {
 
 .pin {
   position: absolute;
-  /* --gap: distance to the nearest pin in map units (1 unit = 1/360 of the map width). */
-  --hit: clamp(24px, calc(var(--gap, 44) * 100cqw / 360), 44px);
+  /* --gap: distance to the nearest pin in map units (1 unit = 1/1000 of the map width). */
+  --hit: clamp(24px, calc(var(--gap, 44) * 100cqw / 1000), 44px);
   width: var(--hit);
   height: var(--hit);
   transform: translate(-50%, -50%);
@@ -214,9 +200,13 @@ a {
   }
 }
 
-/* Leave room to scroll pins above the peeking sheet. */
+/* Leave room to scroll pins (inside the map viewport and the page) above the peeking sheet. */
 .venue-map.sheet-open {
   padding-bottom: 290px;
+}
+
+.venue-map.sheet-open .map-canvas {
+  margin-bottom: 290px;
 }
 
 /* Venue panel */
@@ -463,7 +453,7 @@ a {
     display: contents;
   }
 
-  .home-desktop .map-canvas {
+  .home-desktop .map-viewport {
     grid-column: 1;
     grid-row: 1 / span 2;
   }
@@ -741,7 +731,6 @@ a {
 }
 
 .placement-canvas {
-  max-width: 420px;
   cursor: crosshair;
   border: 2px dashed var(--muted-ink);
 }

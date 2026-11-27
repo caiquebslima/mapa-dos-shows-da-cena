@@ -6,7 +6,7 @@ import type { PublicShow, PublicVenue } from "@/lib/db/queries";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
 import dynamic from "next/dynamic";
 import { PEEK_PX } from "@/components/venue/sheet";
-import { VIEWBOX } from "@/components/map/regions";
+import { CAPITAL, VIEWBOX } from "@/components/map/cities";
 import { setQueryParams } from "@/lib/url";
 
 // Loaded on first use: the drawer is ~45 KB gzipped and only needed after a tap (or a ?venue= link).
@@ -43,15 +43,42 @@ export function VenueMap({ venues, shows, highlightedVenueIds = [], children }: 
 
   const select = useCallback((slug: string | null) => setQueryParams({ venue: slug }), []);
 
-  // Mobile: keep the selected pin visible above the peeking sheet.
+  const viewportRef = useRef<HTMLDivElement>(null);
+
+  // The map is wider than the screen: open centered on the capital, where most venues are.
   useEffect(() => {
-    if (!selected || isDesktop) return;
-    const pin = pinRefs.current.get(selected.id);
-    if (!pin) return;
-    const limit = window.innerHeight - PEEK_PX - 16;
+    const vp = viewportRef.current;
+    const canvas = vp?.firstElementChild as HTMLElement | null;
+    if (!vp || !canvas) return;
+    vp.scrollLeft = (CAPITAL.cx / VIEWBOX.w) * canvas.offsetWidth - vp.clientWidth / 2;
+    vp.scrollTop = (CAPITAL.cy / VIEWBOX.h) * canvas.offsetHeight - vp.clientHeight / 2;
+  }, []);
+
+  // Keep the selected pin in view: inside the map viewport and, on mobile, above the peeking sheet.
+  useEffect(() => {
+    const vp = viewportRef.current;
+    const pin = selected ? pinRefs.current.get(selected.id) : undefined;
+    if (!vp || !pin || isDesktop === null) return;
+    const sheet = isDesktop ? 0 : PEEK_PX + 16;
+    // First bring the viewport itself on screen above the sheet, then the pin inside it.
+    const vpRect = vp.getBoundingClientRect();
+    const screenBottom = window.innerHeight - sheet;
+    if (vpRect.top < 0 || vpRect.top > screenBottom - 120) window.scrollBy({ top: vpRect.top - 8 });
+    const box = vp.getBoundingClientRect();
+    const visible = {
+      left: box.left + 16,
+      right: box.right - 16,
+      top: box.top + 16,
+      bottom: Math.min(box.bottom, screenBottom) - 16,
+    };
     const r = pin.getBoundingClientRect();
-    if (r.bottom > limit) window.scrollBy({ top: r.bottom - limit });
-    else if (r.top < 0) window.scrollBy({ top: r.top - 16 });
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    if (cx < visible.left || cx > visible.right || cy < visible.top || cy > visible.bottom)
+      vp.scrollBy({
+        left: cx - (visible.left + visible.right) / 2,
+        top: cy - (visible.top + visible.bottom) / 2,
+      });
   }, [selected, isDesktop]);
 
   const closePanel = useCallback(() => {
@@ -83,38 +110,40 @@ export function VenueMap({ venues, shows, highlightedVenueIds = [], children }: 
 
   return (
     <div className={`venue-map${selected && !isDesktop ? " sheet-open" : ""}`}>
-      <div className="map-canvas">
-        {children}
-        {placed.map((v) => {
-          const n = countByVenue.get(v.id) ?? 0;
-          const active = v.id === selected?.id || highlighted.has(v.id);
-          return (
-            <button
-              key={v.id}
-              type="button"
-              ref={(el) => {
-                if (el) pinRefs.current.set(v.id, el);
-                else pinRefs.current.delete(v.id);
-              }}
-              className="pin"
-              data-pin
-              data-active={active ? "" : undefined}
-              data-empty={n === 0 ? "" : undefined}
-              style={
-                {
-                  left: `${v.map_x}%`,
-                  top: `${v.map_y}%`,
-                  "--gap": Number.isFinite(nearest.get(v.id)) ? nearest.get(v.id) : 44,
-                } as React.CSSProperties
-              }
-              aria-label={`${v.name}, ${showsLabel(n)}`}
-              aria-pressed={v.id === selected?.id}
-              onClick={() => select(v.slug)}
-            >
-              <span className="pin-dot" data-dot aria-hidden="true" />
-            </button>
-          );
-        })}
+      <div className="map-viewport" ref={viewportRef}>
+        <div className="map-canvas">
+          {children}
+          {placed.map((v) => {
+            const n = countByVenue.get(v.id) ?? 0;
+            const active = v.id === selected?.id || highlighted.has(v.id);
+            return (
+              <button
+                key={v.id}
+                type="button"
+                ref={(el) => {
+                  if (el) pinRefs.current.set(v.id, el);
+                  else pinRefs.current.delete(v.id);
+                }}
+                className="pin"
+                data-pin
+                data-active={active ? "" : undefined}
+                data-empty={n === 0 ? "" : undefined}
+                style={
+                  {
+                    left: `${v.map_x}%`,
+                    top: `${v.map_y}%`,
+                    "--gap": Number.isFinite(nearest.get(v.id)) ? nearest.get(v.id) : 44,
+                  } as React.CSSProperties
+                }
+                aria-label={`${v.name}, ${showsLabel(n)}`}
+                aria-pressed={v.id === selected?.id}
+                onClick={() => select(v.slug)}
+              >
+                <span className="pin-dot" data-dot aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
       </div>
       {selected && (
         <VenuePanel

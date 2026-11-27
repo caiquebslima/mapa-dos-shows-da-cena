@@ -123,3 +123,10 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Decision:** `.claude/settings.json` only pre-allows the project's commands.
 - **Trade-off:** less setup.
 - **Revisit when:** a workflow repeats (e.g. placing venue dots), then add a project skill.
+
+### 19. Real-proportion map from Caique's drawing (2026-11-27)
+
+- **Decision:** the map is Caique's hand drawing of the 39 municipalities (assets/map-outline.png), traced into one SVG path per city by scripts/trace-map.mjs (potrace + pngjs, dev dependencies). It supersedes decisions 2–3 on the drawn shapes; pins still use % positions. Each city jiggles on its own with a CSS transform (a few frames per second), instead of swapping three jittered copies.
+- **Alternatives:** the earlier drafted blobs with an exaggerated west zone.
+- **Trade-off:** it's real geography, so the capital is small relative to the whole. The map renders at 2000px wide inside a scrollable viewport that opens centered on the capital; people drag to see other cities. Pin tap areas shrink to the gap to their nearest neighbor (24–44px). The SVG budget is now measured gzipped (< 15 KB) because the traced paths are ~39 KB raw.
+- **Revisit when:** dragging feels clumsy on phones (add pinch-zoom), or names of the "?" areas are confirmed.
