@@ -1,6 +1,7 @@
-import { CITIES, VIEWBOX } from "./cities";
+import { CITIES, LABEL_SIZE, VIEWBOX } from "./cities";
 
-/** Decorative hand-drawn map: one path per city, each wobbling on its own (CSS, a few frames per second). */
+/** Decorative hand-drawn map: city names in the background, one path per city on top, each wobbling
+ * on its own (CSS, a few frames per second). */
 export function MapArt() {
   return (
     <svg
@@ -9,6 +10,13 @@ export function MapArt() {
       role="img"
       aria-label="Mapa ilustrado da Grande São Paulo"
     >
+      <g className="city-labels" aria-hidden="true" style={{ fontSize: LABEL_SIZE }}>
+        {CITIES.map((c) => (
+          <text key={c.id} x={c.cx} y={c.cy} textAnchor="middle" dominantBaseline="middle">
+            {c.name}
+          </text>
+        ))}
+      </g>
       {CITIES.map((c) => (
         <path
           key={c.id}

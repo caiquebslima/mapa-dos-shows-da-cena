@@ -1,0 +1,72 @@
+{
+ "2": {
+  "name": "Santa Isabel",
+  "lat": -23.28866,
+  "lng": -46.24209
+ },
+ "3": {
+  "name": "Mairiporã",
+  "lat": -23.31726,
+  "lng": -46.56142
+ },
+ "9": {
+  "name": "Guarulhos",
+  "lat": -23.40263,
+  "lng": -46.45485
+ },
+ "11": {
+  "name": "Santana de Parnaíba",
+  "lat": -23.44946,
+  "lng": -46.9169
+ },
+ "14": {
+  "name": "Osasco",
+  "lat": -23.52909,
+  "lng": -46.78923
+ },
+ "20": {
+  "name": "Mogi das Cruzes",
+  "lat": -23.56948,
+  "lng": -46.18592
+ },
+ "21": {
+  "name": "Salesópolis",
+  "lat": -23.57945,
+  "lng": -45.8435
+ },
+ "22": {
+  "name": "Suzano",
+  "lat": -23.60839,
+  "lng": -46.31027
+ },
+ "27": {
+  "name": "São Paulo",
+  "lat": -23.65052,
+  "lng": -46.64837
+ },
+ "30": {
+  "name": "Cotia",
+  "lat": -23.67549,
+  "lng": -46.96052
+ },
+ "31": {
+  "name": "Diadema",
+  "lat": -23.69746,
+  "lng": -46.61144
+ },
+ "33": {
+  "name": "Santo André",
+  "lat": -23.72749,
+  "lng": -46.44206
+ },
+ "36": {
+  "name": "São Bernardo do Campo",
+  "lat": -23.81298,
+  "lng": -46.55062
+ },
+ "39": {
+  "name": "Juquitiba",
+  "lat": -23.95502,
+  "lng": -47.02431
+ }
+}

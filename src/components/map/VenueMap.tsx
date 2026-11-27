@@ -6,7 +6,7 @@ import type { PublicShow, PublicVenue } from "@/lib/db/queries";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
 import dynamic from "next/dynamic";
 import { PEEK_PX } from "@/components/venue/sheet";
-import { CAPITAL, VIEWBOX } from "@/components/map/cities";
+import { CAPITAL, MAP_WIDTH_PX, PX_PER_UNIT, VIEWBOX } from "@/components/map/cities";
 import { setQueryParams } from "@/lib/url";
 
 // Loaded on first use: the drawer is ~45 KB gzipped and only needed after a tap (or a ?venue= link).
@@ -119,7 +119,7 @@ export function VenueMap({
   return (
     <div className={`venue-map${selected && !isDesktop ? " sheet-open" : ""}`}>
       <div className={`map-viewport${background ? " map-background" : ""}`} ref={viewportRef}>
-        <div className="map-canvas">
+        <div className="map-canvas" style={{ width: MAP_WIDTH_PX }}>
           {children}
           {placed.map((v) => {
             const n = countByVenue.get(v.id) ?? 0;
@@ -140,7 +140,9 @@ export function VenueMap({
                   {
                     left: `${v.map_x}%`,
                     top: `${v.map_y}%`,
-                    "--gap": Number.isFinite(nearest.get(v.id)) ? nearest.get(v.id) : 44,
+                    "--gap": Number.isFinite(nearest.get(v.id))
+                      ? nearest.get(v.id)! * PX_PER_UNIT
+                      : 44,
                   } as React.CSSProperties
                 }
                 aria-label={`${v.name}, ${showsLabel(n)}`}

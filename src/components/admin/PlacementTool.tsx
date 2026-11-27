@@ -2,7 +2,7 @@
 
 import { useActionState, useState, type ReactNode } from "react";
 import { adminAction } from "@/app/admin/actions";
-import { MAP_WIDTH_PX, VIEWBOX } from "@/components/map/cities";
+import { MAP_WIDTH_PX, PX_PER_UNIT, VIEWBOX } from "@/components/map/cities";
 
 type Pin = { name: string; x: number; y: number };
 const STEP = 0.5; // percent per arrow key press

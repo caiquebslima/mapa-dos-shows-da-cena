@@ -1,12 +1,19 @@
 // The illustrated map: one traced path per municipality of Greater São Paulo, from Caique's drawing
-// (assets/map-outline.png, traced by scripts/trace-map.mjs into cities.json). Coordinates are map units:
-// the drawing is 1000 × 418 units. Area ids follow the tracer's order (top-to-bottom, left-to-right).
+// (assets/map-outline.png, traced by scripts/trace-map.mjs into cities.raw.json, then warped into cities.json
+// by scripts/warp-map.mjs). Coordinates are map units:
+// see scripts/warp-map.mjs (the capital is enlarged). Area ids follow the tracer's order.
 import data from "./cities.json";
 
 export const VIEWBOX = { w: data.width, h: data.height } as const;
 
-/** Rendered width of the map canvas in CSS px (keep in sync with --map-w in theme.css). */
-export const MAP_WIDTH_PX = 2000;
+/** CSS px per map unit. Fixed so labels and pins keep their size on every screen. */
+export const PX_PER_UNIT = 3;
+/** Rendered width of the map canvas in CSS px. */
+export const MAP_WIDTH_PX = Math.round(VIEWBOX.w * PX_PER_UNIT);
+/** City labels: 8px on screen. */
+export const LABEL_SIZE = 8 / PX_PER_UNIT;
+
+export const PROJECTION = data.projection;
 
 // Names per traced area, matched against the IBGE RMSP reference map Caique provided.
 const NAMES: Record<number, string> = {

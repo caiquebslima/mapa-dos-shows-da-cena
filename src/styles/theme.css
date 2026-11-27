@@ -89,10 +89,6 @@ a {
   -webkit-overflow-scrolling: touch;
 }
 
-.map-viewport .map-canvas {
-  width: var(--map-w, 2000px);
-}
-
 .map-art {
   display: block;
   width: 100%;
@@ -102,13 +98,20 @@ a {
 .map-art .city {
   fill: transparent;
   stroke: var(--ink);
-  stroke-width: 1;
+  stroke-width: 0.7;
   stroke-linejoin: round;
   transform-box: fill-box;
   transform-origin: center;
   /* Each city jiggles on its own, a few frames per second: childish "boiling line" doodle. */
   animation: jiggle 0.72s steps(1, end) infinite;
   animation-delay: calc(var(--i) * -0.17s);
+}
+
+.city-labels text {
+  fill: var(--muted-ink);
+  font-family: var(--font-body), sans-serif;
+  pointer-events: none;
+  user-select: none;
 }
 
 @keyframes jiggle {
@@ -140,8 +143,8 @@ a {
 
 .pin {
   position: absolute;
-  /* --gap: distance to the nearest pin in map units (1 unit = 1/1000 of the map width). */
-  --hit: clamp(24px, calc(var(--gap, 44) * 100cqw / 1000), 44px);
+  /* --gap: distance to the nearest pin in CSS px (set by VenueMap). */
+  --hit: clamp(24px, calc(var(--gap, 44) * 1px), 44px);
   width: var(--hit);
   height: var(--hit);
   transform: translate(-50%, -50%);
@@ -417,11 +420,6 @@ a {
   max-height: none;
   border: 0;
   cursor: grab;
-}
-
-.map-viewport.map-background .map-canvas {
-  /* Large enough that the capital fills the screen; drag (or scroll) to see other cities. */
-  width: max(var(--map-w, 2000px), 150vw);
 }
 
 .site-header {
