@@ -117,6 +117,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"submission_log": {
+                  Row: {
+                    "created_at": string,"id": number,"ip_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"ip_hash": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"ip_hash"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"unmatched_venues": {
                   Row: {
                     "first_seen": string,"name": string,"sample_event": Json | null
@@ -171,7 +185,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "f_unaccent":
+            "band_id_by_name":
+{ Args: { "n": string }; Returns: string
+                           },
+"f_unaccent":
 { Args: { "": string }; Returns: string
                            },
 "is_admin":
@@ -196,7 +213,10 @@ isOneToOne: false
         to: "bands"
         isOneToOne: false
         isSetofReturn: true
-      } }
+      } },
+"venue_id_by_name":
+{ Args: { "n": string }; Returns: string
+                           }
           }
           Enums: {
             [_ in never]: never

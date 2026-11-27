@@ -28,6 +28,7 @@ async function main() {
     ["bands", "id"],
     ["venue_aliases", "alias"],
     ["venues", "id"],
+    ["submission_log", "id"],
   ] as const) {
     const { error } = await db.from(t).delete().not(col, "is", null);
     if (error) throw error;

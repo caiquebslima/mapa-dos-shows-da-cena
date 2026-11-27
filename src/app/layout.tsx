@@ -36,6 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </Link>
           <nav aria-label="Principal" className="site-nav">
             <Link href="/bandas">Bandas</Link>
+            <Link href="/enviar">Enviar show</Link>
           </nav>
           <ThemeToggle />
         </header>

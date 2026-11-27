@@ -92,3 +92,13 @@ describe("public queries", () => {
     expect(index.map((b) => b.slug)).not.toContain(pendingBand.slug);
   });
 });
+
+describe("getBandOptions", () => {
+  it("lists approved bands with ids for the submission form", async () => {
+    const { getBandOptions } = await import("@/lib/db/queries");
+    const opts = await getBandOptions();
+    expect(opts.map((o) => o.name)).toContain("Gürgel");
+    expect(opts.map((o) => o.name)).not.toContain("Pendente");
+    expect(opts[0]).toEqual({ id: expect.any(String), name: expect.any(String) });
+  });
+});

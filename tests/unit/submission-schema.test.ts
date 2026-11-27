@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { submissionSchema } from "@/lib/submissions/schema";
+
+const valid = {
+  venue: { kind: "existing", id: "7b0d3f0e-6a52-4a8a-9d3a-1f1f3c2b1a00" },
+  date: "2026-12-05",
+  time: "21:00",
+  bands: [{ kind: "new", name: "Banda Nova" }],
+  turnstileToken: "token",
+};
+const errorsOf = (input: unknown) => {
+  const r = submissionSchema.safeParse(input);
+  return r.success
+    ? {}
+    : Object.fromEntries(r.error.issues.map((i) => [String(i.path[0]), i.message]));
+};
+
+describe("submissionSchema", () => {
+  it("accepts a minimal valid submission", () => {
+    expect(submissionSchema.safeParse(valid).success).toBe(true);
+  });
+  it("refuses more than 20 bands", () => {
+    const bands = Array.from({ length: 21 }, (_, i) => ({ kind: "new", name: `B${i}` }));
+    expect(errorsOf({ ...valid, bands }).bands).toBe("Máximo de 20 bandas por show");
+  });
+  it("needs at least one band", () => {
+    expect(errorsOf({ ...valid, bands: [] }).bands).toBe("Escolha pelo menos uma banda");
+  });
+  it("refuses min price above max price", () => {
+    expect(errorsOf({ ...valid, price_min: 50, price_max: 20 }).price_max).toBe(
+      "O preço máximo não pode ser menor que o mínimo",
+    );
+  });
+  it("refuses non-http ticket links", () => {
+    expect(errorsOf({ ...valid, ticket_url: "javascript:x" }).ticket_url).toBe("Link inválido");
+  });
+  it("validates date and time formats", () => {
+    expect(errorsOf({ ...valid, date: "5/12" }).date).toBe("Data inválida");
+    expect(errorsOf({ ...valid, time: "25:00" }).time).toBe("Horário inválido");
+  });
+  it("needs a known region for a new venue", () => {
+    expect(
+      errorsOf({ ...valid, venue: { kind: "new", name: "Casa X", region: "marte" } }).venue,
+    ).toBe("Escolha a região");
+  });
+  it("trims and limits names", () => {
+    expect(errorsOf({ ...valid, bands: [{ kind: "new", name: "   " }] }).bands).toBe(
+      "Nome da banda vazio",
+    );
+    expect(errorsOf({ ...valid, bands: [{ kind: "new", name: "x".repeat(81) }] }).bands).toBe(
+      "Nome muito longo (máximo 80)",
+    );
+  });
+});
+
+describe("submissionSchema messages for an empty form", () => {
+  it("asks for the venue", () => {
+    const r = submissionSchema.safeParse({ date: "", time: "", bands: [], turnstileToken: "" });
+    const venue = r.success
+      ? undefined
+      : r.error.issues.find((i) => i.path[0] === "venue")?.message;
+    expect(venue).toBe("Escolha a casa");
+  });
+});

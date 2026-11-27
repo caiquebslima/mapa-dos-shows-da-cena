@@ -168,3 +168,10 @@ export async function getBandIndex(): Promise<{ slug: string; name: string; alia
     aliases: b.band_aliases.map((a) => a.alias),
   }));
 }
+
+/** Approved bands as { id, name } for the submission form's band picker. */
+export async function getBandOptions(): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await createPublicClient().from("bands").select("id, name").order("name");
+  if (error) throw error;
+  return data;
+}
