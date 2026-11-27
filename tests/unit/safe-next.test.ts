@@ -10,5 +10,8 @@ describe("safeNext", () => {
     expect(safeNext("//evil.example")).toBe("/admin");
     expect(safeNext("/\\evil.example")).toBe("/admin");
     expect(safeNext(null)).toBe("/admin");
+    expect(safeNext("/\t/evil.example")).toBe("/admin");
+    expect(safeNext("/\n/evil.example")).toBe("/admin");
+    expect(safeNext(decodeURIComponent("/%09/evil.example"))).toBe("/admin");
   });
 });

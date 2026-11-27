@@ -15,7 +15,24 @@ test.describe("pins", () => {
     expect(Number(await empty.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1);
   });
 
-  test("pins are at least 24px apart and 44px tall", async ({ page }) => {
+  test("crowded pins: a slightly off-center tap still opens the nearest venue", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const a = page.getByRole("button", { name: /^Densa 3,/ });
+    const b = page.getByRole("button", { name: /^Densa 4,/ });
+    await expect(a).toBeVisible();
+    await a.scrollIntoViewIfNeeded();
+    const [ba, bb] = [(await a.boundingBox())!, (await b.boundingBox())!];
+    const [ax, ay, bx] = [ba.x + ba.width / 2, ba.y + ba.height / 2, bb.x + bb.width / 2];
+    // 40% of the way toward the neighbor: closer to Densa 3, so Densa 3 must win.
+    await page.mouse.click(ax + (bx - ax) * 0.4, ay);
+    await expect(
+      page.locator("[data-venue-panel]").getByRole("heading", { name: "Densa 3" }),
+    ).toBeVisible();
+  });
+
+  test("pins are at least 24px apart and their tap areas at least 24px", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("[data-pin]").first()).toBeVisible(); // pins render after hydration
     const boxes = await page.locator("[data-pin]").evaluateAll((els) =>
@@ -26,8 +43,8 @@ test.describe("pins", () => {
     );
     expect(boxes.length).toBeGreaterThan(2);
     for (const a of boxes) {
-      expect(a.h).toBeGreaterThanOrEqual(44);
-      expect(a.w).toBeGreaterThanOrEqual(44);
+      expect(a.h).toBeGreaterThanOrEqual(24);
+      expect(a.w).toBeGreaterThanOrEqual(24);
       for (const b of boxes)
         if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(24);
     }

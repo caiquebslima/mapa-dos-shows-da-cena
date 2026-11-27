@@ -13,6 +13,7 @@ const service = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
 export async function signInAs(context: BrowserContext, email: string, { admin = false } = {}) {
   const password = "e2e-password-123";
   await service.auth.admin.createUser({ email, password, email_confirm: true });
+  await service.from("dev_settings").upsert({ key: "allow_password_admins", value: "true" });
   if (admin) await service.from("admins").upsert({ email });
   else await service.from("admins").delete().eq("email", email);
 

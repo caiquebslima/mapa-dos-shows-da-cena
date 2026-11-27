@@ -143,6 +143,17 @@ describe("admin review", () => {
     expect(await reviewBand(admin, band.id, "approved")).toEqual({ ok: true });
   });
 
+  it("a colliding alias changes nothing: old aliases stay", async () => {
+    const a = await insertBand({ name: "A" });
+    const b = await insertBand({ name: "B" });
+    await updateBand(admin, a.id, { name: "A", aliases: ["A Antigo"] });
+    await updateBand(admin, b.id, { name: "B", aliases: ["Nome Usado"] });
+    const res = await updateBand(admin, a.id, { name: "A", aliases: ["A Antigo", "Nome Usado"] });
+    expect(res.ok).toBe(false);
+    const { data } = await service().from("band_aliases").select("alias").eq("band_id", a.id);
+    expect(data).toEqual([{ alias: "A Antigo" }]);
+  });
+
   it("updates venue details and aliases", async () => {
     const venue = await insertVenue();
     expect(

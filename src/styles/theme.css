@@ -149,12 +149,15 @@ a {
 /* Pins */
 .map-canvas {
   position: relative;
+  container-type: inline-size;
 }
 
 .pin {
   position: absolute;
-  width: 44px;
-  height: 44px;
+  /* --gap: distance to the nearest pin in map units (1 unit = 1/360 of the map width). */
+  --hit: clamp(24px, calc(var(--gap, 44) * 100cqw / 360), 44px);
+  width: var(--hit);
+  height: var(--hit);
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
@@ -179,7 +182,6 @@ a {
 
 .pin[data-active] {
   opacity: 1;
-  z-index: 1;
 }
 
 .pin[data-active] .pin-dot {

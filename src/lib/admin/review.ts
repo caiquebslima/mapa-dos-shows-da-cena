@@ -92,20 +92,8 @@ async function replaceAliases(
   aliases: string[],
 ): Promise<AdminResult> {
   const clean = [...new Set(aliases.map(normalizeName).filter(Boolean))];
-  let error: unknown = null;
-  if (kind === "band") {
-    await db.from("band_aliases").delete().eq("band_id", id);
-    if (clean.length)
-      ({ error } = await db
-        .from("band_aliases")
-        .insert(clean.map((alias) => ({ alias, band_id: id }))));
-  } else {
-    await db.from("venue_aliases").delete().eq("venue_id", id);
-    if (clean.length)
-      ({ error } = await db
-        .from("venue_aliases")
-        .insert(clean.map((alias) => ({ alias, venue_id: id }))));
-  }
+  // One transaction in Postgres: if any alias is taken, nothing changes.
+  const { error } = await db.rpc("replace_aliases", { p_kind: kind, p_id: id, p_aliases: clean });
   return error ? fail(`Apelido já usado por outra ${kind === "band" ? "banda" : "casa"}`) : ok;
 }
 

@@ -82,7 +82,11 @@ async function resolveVenue(
   return { id: data.id, pending: true };
 }
 
-async function resolveBand(db: Db, b: Submission["bands"][number]): Promise<string | null> {
+async function resolveBand(
+  db: Db,
+  b: Submission["bands"][number],
+  isAdmin: boolean,
+): Promise<string | null> {
   if (b.kind === "existing") {
     const { data } = await db
       .from("bands")
@@ -96,7 +100,11 @@ async function resolveBand(db: Db, b: Submission["bands"][number]): Promise<stri
   if (found) return found;
   const { data, error } = await db
     .from("bands")
-    .insert({ name: b.name, slug: await uniqueSlug(db, "bands", b.name), status: "pending" })
+    .insert({
+      name: b.name,
+      slug: await uniqueSlug(db, "bands", b.name),
+      status: isAdmin ? "approved" : "pending",
+    })
     .select("id")
     .single();
   if (error) throw error;
@@ -130,7 +138,7 @@ export async function handleSubmission(
 
   const bandIds: string[] = [];
   for (const b of s.bands) {
-    const id = await resolveBand(db, b);
+    const id = await resolveBand(db, b, ctx.isAdmin);
     if (!id) return fail({ bands: "Banda não encontrada" });
     if (!bandIds.includes(id)) bandIds.push(id);
   }

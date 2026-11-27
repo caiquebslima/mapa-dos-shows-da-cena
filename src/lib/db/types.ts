@@ -71,6 +71,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"dev_settings": {
+                  Row: {
+                    "key": string,"value": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"value": string
+                  }
+                  Update: {
+                    "key"?: string,"value"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"event_bands": {
                   Row: {
                     "band_id": string,"event_id": string,"position": number
@@ -191,8 +205,14 @@ isOneToOne: false
 "f_unaccent":
 { Args: { "": string }; Returns: string
                            },
+"import_event":
+{ Args: { "p_band_ids": (string)[],"p_canceled": boolean,"p_is_free": boolean,"p_price_max": number,"p_price_min": number,"p_raw": Json,"p_source_ref": string,"p_starts_at": string,"p_ticket_url": string,"p_venue_id": string }; Returns: string
+                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"replace_aliases":
+{ Args: { "p_aliases": (string)[],"p_id": string,"p_kind": string }; Returns: undefined
                            },
 "search_bands":
 { Args: { "q": string }; Returns: {

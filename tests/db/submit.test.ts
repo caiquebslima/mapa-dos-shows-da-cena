@@ -135,4 +135,17 @@ describe("handleSubmission", () => {
     expect(data).toEqual({ review_status: "approved", source: "admin" });
     expect(published).toBe(1);
   });
+
+  it("bands an admin types in are created approved, so the published show is visible", async () => {
+    await handleSubmission(
+      { ...base(), bands: [{ kind: "new", name: "Banda do Admin" }] },
+      ctx({ isAdmin: true }),
+    );
+    const { data } = await service()
+      .from("bands")
+      .select("status")
+      .eq("name", "Banda do Admin")
+      .single();
+    expect(data!.status).toBe("approved");
+  });
 });

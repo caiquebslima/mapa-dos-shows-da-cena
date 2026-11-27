@@ -1,5 +1,5 @@
-// Loads venues (CSV + newsletter map) and bands (CSV) into Supabase. Safe to re-run: upserts by slug and
-// never touches fields set later by the admin (map position, status of rejected rows, aliases).
+// Loads venues (CSV + newsletter map) and bands (CSV) into Supabase. Safe to re-run: only inserts slugs
+// that don't exist yet, so admin edits (names, status, map position, aliases) are never overwritten.
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { REGION_LIST } from "../src/lib/regions";
@@ -53,9 +53,11 @@ async function main() {
   const venueRows = uniqueSlugs(venues, report).map((v) => ({ ...v, status: "approved" }));
   const bandRows = uniqueSlugs(bands, report).map((b) => ({ ...b, status: "approved" }));
 
-  const v = await db.from("venues").upsert(venueRows, { onConflict: "slug" });
+  const v = await db
+    .from("venues")
+    .upsert(venueRows, { onConflict: "slug", ignoreDuplicates: true });
   if (v.error) throw v.error;
-  const b = await db.from("bands").upsert(bandRows, { onConflict: "slug" });
+  const b = await db.from("bands").upsert(bandRows, { onConflict: "slug", ignoreDuplicates: true });
   if (b.error) throw b.error;
 
   const slugByName = new Map(venueRows.map((r) => [r.name, r.slug]));

@@ -1,7 +1,7 @@
+import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/db/types";
-import { assignSlugs } from "@/lib/seed/slugs";
-import { searchKey } from "@/lib/text";
+import { searchKey, toSlug } from "@/lib/text";
 import type { ImportRow } from "./events-csv";
 
 type Db = SupabaseClient<Database>;
@@ -11,6 +11,8 @@ export type ImportReport = {
   updated: number;
   newBands: string[];
   unknownVenues: { line: number; name: string; suggestions: string[] }[];
+  /** Upcoming shows imported earlier for the same venues and days that this file no longer has. */
+  missingFromFile: { venue: string; starts_at: string }[];
   applied: boolean;
 };
 
@@ -27,7 +29,12 @@ function distance(a: string, b: string): number {
   return d[a.length][b.length];
 }
 
-/** Imports shows (service-role client). Dry run unless apply; any unknown venue aborts without writing. */
+/** Stable id of a spreadsheet show: the resolved venue (so aliases match) + day + time. */
+const sourceRef = (venueId: string, r: ImportRow) =>
+  "planilha:" + createHash("sha1").update(`${venueId}|${r.date}|${r.time}`).digest("hex");
+
+/** Imports shows with a service-role client. Dry run unless `apply`; any unknown venue aborts without writing.
+ * Each row is written atomically with its lineup (import_event); re-imports keep the show's review status. */
 export async function importEvents(
   db: Db,
   rows: ImportRow[],
@@ -38,12 +45,14 @@ export async function importEvents(
     updated: 0,
     newBands: [],
     unknownVenues: [],
+    missingFromFile: [],
     applied: false,
   };
-  const { data: allVenues } = await db.from("venues").select("name").neq("status", "rejected");
+  const { data: allVenues } = await db.from("venues").select("id, name").neq("status", "rejected");
 
   const venueIds = new Map<string, string>();
   for (const r of rows) {
+    if (venueIds.has(r.casa)) continue;
     const { data: id } = await db.rpc("venue_id_by_name", { n: r.casa });
     if (id) venueIds.set(r.casa, id);
     else {
@@ -66,16 +75,34 @@ export async function importEvents(
       report.newBands.push(name);
   }
 
-  const refs = rows.map((r) => r.source_ref);
-  const { data: existing } = await db
-    .from("events")
-    .select("source_ref")
-    .eq("source", "admin")
-    .in("source_ref", refs);
+  const importable = rows.filter((r) => venueIds.has(r.casa));
+  const refs = importable.map((r) => sourceRef(venueIds.get(r.casa)!, r));
+  const { data: existing } = refs.length
+    ? await db.from("events").select("source_ref").eq("source", "admin").in("source_ref", refs)
+    : { data: [] };
   const known = new Set((existing ?? []).map((e) => e.source_ref));
-  for (const r of rows) {
-    if (known.has(r.source_ref)) report.updated++;
+  for (const ref of refs) {
+    if (known.has(ref)) report.updated++;
     else report.created++;
+  }
+
+  // Earlier imports for the same venues and days that this file no longer lists (e.g. a corrected time).
+  if (importable.length) {
+    const days = importable.map((r) => r.date).sort();
+    const { data: earlier } = await db
+      .from("events")
+      .select("starts_at, source_ref, venues(name)")
+      .eq("source", "admin")
+      .like("source_ref", "planilha:%")
+      .in("venue_id", [...new Set(importable.map((r) => venueIds.get(r.casa)!))])
+      .gte("starts_at", `${days[0]}T00:00:00-03:00`)
+      .lte("starts_at", `${days[days.length - 1]}T23:59:59-03:00`)
+      .gte("starts_at", new Date().toISOString())
+      .is("canceled_at", null);
+    const inFile = new Set(refs);
+    report.missingFromFile = (earlier ?? [])
+      .filter((e) => !inFile.has(e.source_ref ?? ""))
+      .map((e) => ({ venue: e.venues?.name ?? "?", starts_at: e.starts_at }));
   }
 
   if (!apply || report.unknownVenues.length > 0) return report;
@@ -83,46 +110,36 @@ export async function importEvents(
   if (report.newBands.length) {
     const { data: taken } = await db.from("bands").select("slug");
     const used = new Set((taken ?? []).map((t) => t.slug));
-    const slugged = assignSlugs([
-      ...(taken ?? []).map((t) => ({ name: t.slug, existing: true })),
-      ...report.newBands.map((name) => ({ name, existing: false })),
-    ]).filter((b) => !b.existing && !used.has(b.slug));
+    const rowsToInsert = report.newBands.map((name) => {
+      const base = toSlug(name) || "sem-nome";
+      let slug = base;
+      for (let n = 2; used.has(slug); n++) slug = `${base}-${n}`;
+      used.add(slug);
+      return { name, slug, status: "approved" };
+    });
     const { data: inserted, error } = await db
       .from("bands")
-      .insert(slugged.map((b) => ({ name: b.name, slug: b.slug, status: "approved" })))
+      .insert(rowsToInsert)
       .select("id, name");
     if (error) throw error;
     for (const b of inserted) bandIds.set(searchKey(b.name), b.id);
   }
 
-  for (const r of rows) {
-    const { data: ev, error } = await db
-      .from("events")
-      .upsert(
-        {
-          venue_id: venueIds.get(r.casa)!,
-          starts_at: r.starts_at,
-          ticket_url: r.ticket_url,
-          price_min: r.price_min,
-          price_max: r.price_max,
-          is_free: r.is_free,
-          canceled_at: r.canceled ? new Date().toISOString() : null,
-          review_status: "approved",
-          source: "admin",
-          source_ref: r.source_ref,
-          raw: r as unknown as Json,
-        },
-        { onConflict: "source,source_ref" },
-      )
-      .select("id")
-      .single();
-    if (error) throw error;
-    await db.from("event_bands").delete().eq("event_id", ev.id);
-    const ids = [...new Set(r.bands.map((b) => bandIds.get(searchKey(b))!))];
-    const lineup = await db
-      .from("event_bands")
-      .insert(ids.map((band_id, position) => ({ event_id: ev.id, band_id, position })));
-    if (lineup.error) throw lineup.error;
+  for (const r of importable) {
+    const venueId = venueIds.get(r.casa)!;
+    const { error } = await db.rpc("import_event", {
+      p_venue_id: venueId,
+      p_starts_at: r.starts_at,
+      p_ticket_url: r.ticket_url as string, // nulls are fine in SQL; the generated type says string
+      p_price_min: r.price_min as number,
+      p_price_max: r.price_max as number,
+      p_is_free: r.is_free,
+      p_canceled: r.canceled,
+      p_source_ref: sourceRef(venueId, r),
+      p_raw: r as unknown as Json,
+      p_band_ids: [...new Set(r.bands.map((b) => bandIds.get(searchKey(b))!))],
+    });
+    if (error) throw new Error(`linha ${r.line}: ${error.message}`);
   }
   report.applied = true;
   return report;

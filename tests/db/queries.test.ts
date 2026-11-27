@@ -53,23 +53,23 @@ describe("public queries", () => {
     expect(showIds).not.toContain(ids.yesterday);
     expect(showIds).toContain(ids.earlyToday);
     expect(showIds).toContain(ids.canceledFuture);
-    expect(showIds).toContain(ids.future);
     expect(showIds).not.toContain(ids.atPendingVenue);
     expect(showIds).not.toContain(ids.pendingEvent);
     expect(venues.map((v) => v.id)).toEqual([venue.id]);
     expect(shows.map((s) => s.starts_at)).toEqual([...shows.map((s) => s.starts_at)].sort());
   });
 
-  it("lists only approved bands of a show, in lineup order", async () => {
+  it("hides a show while any of its bands is not approved (review focus #4)", async () => {
     const { shows } = await getHomeData(now);
-    const future = shows.find((s) => s.id === ids.future)!;
-    expect(future.bands).toEqual([{ slug: band.slug, name: "Gürgel" }]);
+    expect(shows.map((s) => s.id)).not.toContain(ids.future);
+    const page = await getBandPage(band.slug, now);
+    expect(page!.upcoming.map((s) => s.id)).not.toContain(ids.future);
   });
 
   it("venue page splits upcoming (oldest first) and past (newest first)", async () => {
     const page = await getVenuePage(venue.slug, now);
     expect(page!.venue.name).toBe("Casa Rockambole");
-    expect(page!.upcoming.map((s) => s.id)).toEqual([ids.future, ids.canceledFuture]);
+    expect(page!.upcoming.map((s) => s.id)).toEqual([ids.canceledFuture]);
     expect(page!.past.map((s) => s.id)).toEqual([ids.earlyToday, ids.yesterday, ids.olderPast]);
   });
 
@@ -80,7 +80,7 @@ describe("public queries", () => {
   it("band page lists shows and venues; null for pending bands", async () => {
     const page = await getBandPage(band.slug, now);
     expect(page!.band.name).toBe("Gürgel");
-    expect(page!.upcoming.map((s) => s.id)).toEqual([ids.future]);
+    expect(page!.upcoming.map((s) => s.id)).toEqual([]);
     expect(page!.past.map((s) => s.id)).toEqual([ids.yesterday]);
     expect(page!.venues.map((v) => v.id)).toEqual([venue.id]);
     expect(await getBandPage(pendingBand.slug, now)).toBeNull();

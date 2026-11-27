@@ -51,6 +51,10 @@ type ShowRow = Omit<PublicShow, "bands"> & {
   event_bands: { position: number; bands: { slug: string; name: string } | null }[];
 };
 
+/** A show is public only when its venue (RLS + inner join) and every band are approved (null = hidden by RLS). */
+const fullyApproved = (row: ShowRow) => row.event_bands.every((eb) => eb.bands !== null);
+const publicShows = (rows: unknown) => (rows as ShowRow[]).filter(fullyApproved).map(toShow);
+
 function toShow({ event_bands, ...rest }: ShowRow & { venues?: unknown }): PublicShow {
   delete (rest as { venues?: unknown }).venues;
   return {
@@ -91,7 +95,7 @@ export async function getHomeData(
   if (shows.error) throw shows.error;
   return {
     venues: (venues.data as PublicVenue[]).map(toVenue),
-    shows: (shows.data as unknown as ShowRow[]).map(toShow),
+    shows: publicShows(shows.data),
     today: dayKey(now),
   };
 }
@@ -116,7 +120,7 @@ export async function getVenuePage(
   if (shows.error) throw shows.error;
   return {
     venue: toVenue(venue as PublicVenue),
-    ...split((shows.data as unknown as ShowRow[]).map(toShow), now),
+    ...split(publicShows(shows.data), now),
   };
 }
 
@@ -144,7 +148,7 @@ export async function getBandPage(
     ? await db.from("events").select(SHOW_COLS).in("id", eventIds).order("starts_at")
     : { data: [], error: null };
   if (shows.error) throw shows.error;
-  const all = (shows.data as unknown as ShowRow[]).map(toShow);
+  const all = publicShows(shows.data);
   const { upcoming, past } = split(all, now);
   const venueIds = [...new Set(all.map((s) => s.venue_id))];
   const venues = venueIds.length

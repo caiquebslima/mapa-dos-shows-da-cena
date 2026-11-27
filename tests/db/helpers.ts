@@ -44,6 +44,7 @@ export async function resetTables(db: SupabaseClient = service()) {
 /** A signed-in client for a throwaway user; pass admin=true to allowlist its email. */
 export async function signedIn(email: string, admin = false) {
   const db = service();
+  await db.from("dev_settings").upsert({ key: "allow_password_admins", value: "true" });
   const password = "test-password-123";
   await db.auth.admin.createUser({ email, password, email_confirm: true });
   if (admin) await db.from("admins").upsert({ email });

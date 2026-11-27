@@ -6,6 +6,7 @@ import type { PublicShow, PublicVenue } from "@/lib/db/queries";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
 import dynamic from "next/dynamic";
 import { PEEK_PX } from "@/components/venue/sheet";
+import { VIEWBOX } from "@/components/map/regions";
 import { setQueryParams } from "@/lib/url";
 
 // Loaded on first use: the drawer is ~45 KB gzipped and only needed after a tap (or a ?venue= link).
@@ -61,6 +62,24 @@ export function VenueMap({ venues, shows, highlightedVenueIds = [], children }: 
 
   const highlighted = new Set(highlightedVenueIds);
   const placed = venues.filter((v) => v.map_x !== null && v.map_y !== null);
+  // Tap area = distance to the nearest pin (map units = px on a 360px-wide map), so neighbors' areas meet
+  // halfway and never overlap; CSS clamps it to 24–44px.
+  const nearest = new Map(
+    placed.map((v) => [
+      v.id,
+      Math.min(
+        Infinity,
+        ...placed
+          .filter((o) => o.id !== v.id)
+          .map((o) =>
+            Math.hypot(
+              ((o.map_x! - v.map_x!) / 100) * VIEWBOX.w,
+              ((o.map_y! - v.map_y!) / 100) * VIEWBOX.h,
+            ),
+          ),
+      ),
+    ]),
+  );
 
   return (
     <div className={`venue-map${selected && !isDesktop ? " sheet-open" : ""}`}>
@@ -81,7 +100,13 @@ export function VenueMap({ venues, shows, highlightedVenueIds = [], children }: 
               data-pin
               data-active={active ? "" : undefined}
               data-empty={n === 0 ? "" : undefined}
-              style={{ left: `${v.map_x}%`, top: `${v.map_y}%` }}
+              style={
+                {
+                  left: `${v.map_x}%`,
+                  top: `${v.map_y}%`,
+                  "--gap": Number.isFinite(nearest.get(v.id)) ? nearest.get(v.id) : 44,
+                } as React.CSSProperties
+              }
               aria-label={`${v.name}, ${showsLabel(n)}`}
               aria-pressed={v.id === selected?.id}
               onClick={() => select(v.slug)}

@@ -59,6 +59,49 @@ describe("importEvents", () => {
     ]);
   });
 
+  it("a venue written with its alias updates the same show; a rejected show stays rejected", async () => {
+    await importEvents(service(), file("Casa Rockambole,2026-12-05,21:00,Gürgel,,,,nao,nao,,"), {
+      apply: true,
+    });
+    await service().from("events").update({ review_status: "rejected" }).not("id", "is", null);
+    const report = await importEvents(
+      service(),
+      file("Rockambole,2026-12-05,21:00,Gürgel,,30,,nao,nao,,"),
+      { apply: true },
+    );
+    expect(report).toMatchObject({ created: 0, updated: 1 });
+    expect(await count("events")).toBe(1);
+    const { data } = await service().from("events").select("review_status, price_min").single();
+    expect(data).toEqual({ review_status: "rejected", price_min: 30 });
+  });
+
+  it("lists earlier imported shows that are no longer in the file", async () => {
+    await importEvents(service(), file("Casa Rockambole,2026-12-05,21:00,Gürgel,,,,nao,nao,,"), {
+      apply: true,
+    });
+    const report = await importEvents(
+      service(),
+      file("Casa Rockambole,2026-12-05,22:00,Gürgel,,,,nao,nao,,"),
+      { apply: false },
+    );
+    expect(report.missingFromFile).toEqual([
+      { venue: "Casa Rockambole", starts_at: expect.stringMatching(/^2026-12-06T00:00:00/) },
+    ]);
+  });
+
+  it("new bands get free slugs even when a -2 slug is taken", async () => {
+    await insertBand({ name: "Nova", slug: "nova" });
+    await insertBand({ name: "Nova Dois", slug: "nova-2" });
+    const report = await importEvents(
+      service(),
+      file("Casa Rockambole,2026-12-05,21:00,NOVA!,,,,nao,nao,,"),
+      { apply: true },
+    );
+    expect(report.applied).toBe(true);
+    const { data } = await service().from("bands").select("slug").eq("name", "NOVA!").single();
+    expect(data!.slug).toBe("nova-3");
+  });
+
   it("marks canceled shows", async () => {
     await importEvents(service(), file("Casa Rockambole,2026-12-05,21:00,Gürgel,,,,nao,sim,,"), {
       apply: true,

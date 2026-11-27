@@ -58,6 +58,14 @@ describe("RLS", () => {
     expect((await other.rpc("is_admin")).data).toBe(false);
   });
 
+  it("password sign-ins are never admin unless the local-only dev flag is on", async () => {
+    const admin = await signedIn(`pw-admin-${Date.now()}@example.com`, true);
+    await service().from("dev_settings").delete().eq("key", "allow_password_admins");
+    expect((await admin.rpc("is_admin")).data).toBe(false);
+    await service().from("dev_settings").upsert({ key: "allow_password_admins", value: "true" });
+    expect((await admin.rpc("is_admin")).data).toBe(true);
+  });
+
   it("an admin can read pending rows and update venues", async () => {
     const admin = await signedIn(`admin2-${Date.now()}@example.com`, true);
     const { data } = await admin.from("venues").select("id").eq("id", pendingVenue.id);
