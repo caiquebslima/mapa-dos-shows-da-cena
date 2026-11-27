@@ -4,9 +4,13 @@ import { signInAs } from "./auth";
 import { expectNoA11yViolations } from "./axe";
 
 process.loadEnvFile(".env.local");
-const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  auth: { persistSession: false },
-});
+const db = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  {
+    auth: { persistSession: false },
+  },
+);
 
 test.describe.configure({ mode: "serial" });
 test.skip(({ viewport }) => (viewport?.width ?? 0) < 1024, "admin flows checked on desktop");
@@ -23,10 +27,20 @@ async function openVenue(page: Page, name: string) {
 
 test("the dashboard lists every queue", async ({ page }) => {
   await page.goto("/admin");
-  for (const name of ["Shows pendentes", "Bandas pendentes", "Casas pendentes", "Casas sem posição", "Nomes não reconhecidos"])
+  for (const name of [
+    "Shows pendentes",
+    "Bandas pendentes",
+    "Casas pendentes",
+    "Casas sem posição",
+    "Nomes não reconhecidos",
+  ])
     await expect(page.getByRole("region", { name })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Casas sem posição" })).toContainText("Sem Posição");
-  await expect(page.getByRole("region", { name: "Bandas pendentes" })).toContainText("Banda Pendente");
+  await expect(page.getByRole("region", { name: "Casas sem posição" })).toContainText(
+    "Sem Posição",
+  );
+  await expect(page.getByRole("region", { name: "Bandas pendentes" })).toContainText(
+    "Banda Pendente",
+  );
   await expectNoA11yViolations(page);
 });
 
@@ -46,13 +60,17 @@ test("placing a dot with a click shows the venue on the map", async ({ page }) =
   await expectNoA11yViolations(page);
 });
 
-test("the placement tool works from the keyboard and warns when too close to another pin", async ({ page }) => {
+test("the placement tool works from the keyboard and warns when too close to another pin", async ({
+  page,
+}) => {
   await openVenue(page, "Sem Posição");
   const tool = page.getByRole("application", { name: /Posicionar no mapa/ });
   await tool.focus();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  const x = await tool.locator("[data-preview]").evaluate((el) => parseFloat((el as HTMLElement).style.left));
+  const x = await tool
+    .locator("[data-preview]")
+    .evaluate((el) => parseFloat((el as HTMLElement).style.left));
   expect(x).toBeCloseTo(51, 1);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status").filter({ hasText: "Salvo" })).toBeVisible();
@@ -69,13 +87,22 @@ test("approving a pending show publishes it", async ({ page }) => {
   const starts = new Date(Date.now() + 40 * 3600_000).toISOString();
   const { data: ev } = await db
     .from("events")
-    .insert({ venue_id: venue!.id, starts_at: starts, source: "submission", review_status: "pending", is_free: true })
+    .insert({
+      venue_id: venue!.id,
+      starts_at: starts,
+      source: "submission",
+      review_status: "pending",
+      is_free: true,
+    })
     .select("id")
     .single();
   await db.from("event_bands").insert({ event_id: ev!.id, band_id: band!.id, position: 0 });
 
   await page.goto("/admin");
-  await page.getByRole("region", { name: "Shows pendentes" }).getByRole("link", { name: /Bolor/ }).click();
+  await page
+    .getByRole("region", { name: "Shows pendentes" })
+    .getByRole("link", { name: /Bolor/ })
+    .click();
   await page.getByRole("button", { name: "Aprovar" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Salvo" })).toBeVisible();
   await page.goto("/casas/bolor");

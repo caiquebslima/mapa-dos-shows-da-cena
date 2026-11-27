@@ -39,6 +39,36 @@ npm run dev                     # http://localhost:3000
 
 CI (GitHub Actions) runs lint, typecheck, unit tests and the build on every pull request. Database and browser tests need Docker and a local Supabase stack, so they run locally only for now.
 
+## Importar shows da planilha
+
+Collect shows in a spreadsheet with the columns of [data/events-template.csv](data/events-template.csv) (one row per show; a two-day show is two rows):
+
+| column                    | format                                                        | example           |
+| ------------------------- | ------------------------------------------------------------- | ----------------- |
+| `casa`                    | venue name as in [data/venues-list.csv](data/venues-list.csv) | `Casa Rockambole` |
+| `data`                    | `AAAA-MM-DD`                                                  | `2026-12-05`      |
+| `hora`                    | `HH:MM` (24h)                                                 | `21:00`           |
+| `bandas`                  | separated by `;`, in flyer order                              | `Gürgel; Schlop`  |
+| `ingresso_url`            | link, optional                                                |                   |
+| `preco_min` / `preco_max` | numbers, optional                                             | `20` / `40`       |
+| `gratis` / `cancelado`    | `sim` or `nao`                                                | `nao`             |
+| `fonte_url`               | Instagram post, optional                                      |                   |
+| `obs`                     | anything                                                      |                   |
+
+Export it as CSV into `data/`, then:
+
+```bash
+npm run import:events -- data/eventos.csv
+```
+
+That first run is a dry run: it writes nothing, and it lists errors by line, unknown venues (with suggestions) and new bands to double-check. When it looks right:
+
+```bash
+npm run import:events -- data/eventos.csv --apply
+```
+
+Imported shows are published right away. Re-importing the same file updates the rows (matched by venue + date + time) instead of duplicating them.
+
 ## Project layout
 
 | Path             | Contents                                                     |

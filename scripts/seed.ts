@@ -24,8 +24,9 @@ const db = createClient(
 
 function uniqueSlugs<T extends { name: string }>(items: T[], report: string[]) {
   const out = assignSlugs(items);
-  for (const item of out) if (/-\d+$/.test(item.slug) && item.slug !== toSlug(item.name))
-    report.push(`slug collision: "${item.name}" -> ${item.slug}`);
+  for (const item of out)
+    if (/-\d+$/.test(item.slug) && item.slug !== toSlug(item.name))
+      report.push(`slug collision: "${item.name}" -> ${item.slug}`);
   return out;
 }
 
