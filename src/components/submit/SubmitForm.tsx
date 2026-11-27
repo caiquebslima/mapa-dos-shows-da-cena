@@ -1,32 +1,34 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import Script from "next/script";
+import { CheckIcon, ChevronsUpDownIcon, PlusIcon, XIcon } from "lucide-react";
+import { submitEvent } from "@/app/enviar/actions";
+import { Button } from "@/components/ui/button";
 import {
-  Combobox,
-  ComboboxChip,
-  ComboboxChipRemove,
-  ComboboxChips,
-  ComboboxContent,
-  ComboboxCreate,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxValue,
-} from "@ui-sdk/react/combobox";
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from "@/components/ui/command";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Field, FieldError, FieldLabel } from "@ui-sdk/react/field";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@ui-sdk/react/select";
-import { submitEvent } from "@/app/enviar/actions";
+} from "@/components/ui/select";
 import { REGION_LIST } from "@/lib/regions";
 import { MAX_BANDS } from "@/lib/submissions/schema";
+import { searchKey } from "@/lib/text";
+import { cn } from "@/lib/utils";
 
 type Option = { id: string; name: string };
 type Props = { venues: Option[]; bands: Option[]; today: string; turnstileSiteKey: string };
@@ -47,17 +49,252 @@ declare global {
   }
 }
 
+/** Label + control + error, wired for screen readers. */
+function Field({
+  label,
+  id,
+  error,
+  children,
+  hint,
+}: {
+  label: string;
+  id: string;
+  error?: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id} id={`${id}-label`} className="text-base font-bold">
+        {label}
+      </Label>
+      {children}
+      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-sm font-bold text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Searchable venue list (98+ venues), with a way out when the venue isn't there yet. */
+function VenuePicker({
+  id,
+  venues,
+  value,
+  onChange,
+  invalid,
+}: {
+  id: string;
+  venues: Option[];
+  value: string | null;
+  onChange: (v: string) => void;
+  invalid: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const current =
+    value === NEW_VENUE ? "Minha casa não está na lista" : venues.find((v) => v.id === value)?.name;
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          id={id}
+          type="button"
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          aria-labelledby={`${id}-label`}
+          aria-invalid={invalid}
+          className="w-full justify-between font-normal"
+        >
+          <span className={cn("truncate", !current && "text-muted-foreground")}>
+            {current ?? "Selecione a casa…"}
+          </span>
+          <ChevronsUpDownIcon aria-hidden className="opacity-60" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
+        <Command>
+          <CommandInput placeholder="Buscar casa…" />
+          <CommandList>
+            <CommandEmpty>Nenhuma casa com esse nome.</CommandEmpty>
+            <CommandGroup>
+              {venues.map((v) => (
+                <CommandItem
+                  key={v.id}
+                  value={v.name}
+                  keywords={[searchKey(v.name)]}
+                  onSelect={() => {
+                    onChange(v.id);
+                    setOpen(false);
+                  }}
+                >
+                  <CheckIcon
+                    aria-hidden
+                    className={cn(value === v.id ? "opacity-100" : "opacity-0")}
+                  />
+                  {v.name}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+            <CommandSeparator />
+            <CommandGroup>
+              <CommandItem
+                forceMount
+                value="__nova__"
+                onSelect={() => {
+                  onChange(NEW_VENUE);
+                  setOpen(false);
+                }}
+              >
+                <PlusIcon aria-hidden /> Minha casa não está na lista
+              </CommandItem>
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Picks up to 20 bands: search the known ones, or add a name as a new band (goes to approval). */
+function BandPicker({
+  id,
+  bands,
+  selected,
+  onChange,
+  labelOf,
+  invalid,
+}: {
+  id: string;
+  bands: Option[];
+  selected: string[];
+  onChange: (next: string[]) => void;
+  labelOf: (value: string) => string;
+  invalid: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const full = selected.length >= MAX_BANDS;
+  const typed = query.trim();
+  const exists = bands.some((b) => searchKey(b.name) === searchKey(typed));
+
+  function add(value: string) {
+    if (full || selected.includes(value)) return;
+    onChange([...selected, value]);
+    setQuery("");
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {selected.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label="Bandas escolhidas">
+          {selected.map((v, i) => (
+            <li
+              key={v}
+              className={cn(
+                "flex items-center gap-1 bg-background py-0.5 pr-0.5 pl-3 text-sm",
+                i % 2 ? "doodle" : "doodle-alt",
+              )}
+            >
+              {labelOf(v)}
+              {v.startsWith("new:") && (
+                <span className="text-xs text-muted-foreground">(nova)</span>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                aria-label={`Remover ${labelOf(v)}`}
+                onClick={() => onChange(selected.filter((s) => s !== v))}
+              >
+                <XIcon aria-hidden />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            id={id}
+            type="button"
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            aria-labelledby={`${id}-label`}
+            aria-invalid={invalid}
+            disabled={full}
+            className="w-full justify-between font-normal"
+          >
+            <span className="text-muted-foreground">
+              {full
+                ? "Máximo de 20 bandas"
+                : selected.length
+                  ? "Adicionar outra banda"
+                  : "Adicionar banda"}
+            </span>
+            <PlusIcon aria-hidden className="opacity-60" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
+          <Command>
+            <CommandInput placeholder="Nome da banda…" value={query} onValueChange={setQuery} />
+            <CommandList>
+              <CommandEmpty>Nenhuma banda com esse nome.</CommandEmpty>
+              {typed && !exists && (
+                <CommandGroup>
+                  <CommandItem
+                    forceMount
+                    value={`__new__${typed}`}
+                    onSelect={() => add(`new:${typed}`)}
+                  >
+                    <PlusIcon aria-hidden /> Adicionar &quot;{typed}&quot; como banda nova
+                  </CommandItem>
+                </CommandGroup>
+              )}
+              <CommandGroup>
+                {bands.map((b) => (
+                  <CommandItem
+                    key={b.id}
+                    value={b.name}
+                    keywords={[searchKey(b.name)]}
+                    disabled={selected.includes(bandValue(b))}
+                    onSelect={() => add(bandValue(b))}
+                  >
+                    <CheckIcon
+                      aria-hidden
+                      className={cn(selected.includes(bandValue(b)) ? "opacity-100" : "opacity-0")}
+                    />
+                    {b.name}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+      <p role="status" className="text-sm text-muted-foreground">
+        {full ? "Máximo de 20 bandas por show" : ""}
+      </p>
+    </div>
+  );
+}
+
 export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
+  const ids = useId();
   const [venue, setVenue] = useState<string | null>(null);
+  const [region, setRegion] = useState<string>("");
   const [date, setDate] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
-  const [newBands, setNewBands] = useState<string[]>([]);
   const [isFree, setIsFree] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [done, setDone] = useState(false);
+  const [result, setResult] = useState<"pending" | "approved" | null>(null);
   const [sending, setSending] = useState(false);
-  const [limitNote, setLimitNote] = useState("");
   const token = useRef("");
   const widget = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | undefined>(undefined);
@@ -66,11 +303,6 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
     value.startsWith("new:")
       ? value.slice(4)
       : (bands.find((b) => bandValue(b) === value)?.name ?? value);
-
-  function changeBands(next: string[]) {
-    setSelected(next.slice(0, MAX_BANDS));
-    setLimitNote(next.length >= MAX_BANDS ? "Máximo de 20 bandas por show" : "");
-  }
 
   function renderCaptcha() {
     if (widget.current && window.turnstile && !widgetId.current)
@@ -93,7 +325,7 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
           ? {
               kind: "new",
               name: String(form.get("venue_name") ?? ""),
-              region: String(form.get("venue_region") ?? ""),
+              region,
               instagram: String(form.get("venue_instagram") ?? "") || undefined,
             }
           : venue
@@ -113,75 +345,68 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
       turnstileToken: token.current || String(form.get("cf-turnstile-response") ?? ""),
     };
     setSending(true);
-    const result = await submitEvent(payload);
-    setSending(false);
-    if (result.ok) {
-      setDone(true);
-      return;
+    try {
+      const res = await submitEvent(payload);
+      if (res.ok) return setResult(res.status);
+      setErrors(res.errors);
+    } catch {
+      setErrors({ form: "Não deu para enviar agora. Tente de novo em instantes." });
+    } finally {
+      setSending(false);
     }
-    setErrors(result.errors);
     window.turnstile?.reset(widgetId.current);
     token.current = "";
   }
 
-  if (done)
+  if (result)
     return (
-      <div role="status" className="notice">
-        <p>Recebido! Vai aparecer depois da aprovação.</p>
-        <button type="button" className="text-button" onClick={() => location.reload()}>
+      <div role="status" className="doodle pencil-shadow flex flex-col items-start gap-3 p-5">
+        <p className="text-lg font-bold">
+          {result === "approved"
+            ? "Publicado! Já está no mapa."
+            : "Recebido! Vai aparecer depois da aprovação."}
+        </p>
+        <Button variant="outline" onClick={() => location.reload()}>
           Enviar outro show
-        </button>
+        </Button>
       </div>
     );
 
+  const id = (name: string) => `${ids}-${name}`;
   return (
-    <form onSubmit={onSubmit} noValidate className="submit-form">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         onReady={renderCaptcha}
       />
       {errors.form && (
-        <p role="alert" className="form-error">
+        <p role="alert" className="doodle-alt p-3 font-bold text-destructive">
           {errors.form}
         </p>
       )}
 
-      <Field invalid={!!errors.venue}>
-        <FieldLabel>Casa</FieldLabel>
-        <Select
+      <Field label="Casa" id={id("venue")} error={errors.venue}>
+        <VenuePicker
+          id={id("venue")}
+          venues={venues}
           value={venue}
-          onValueChange={(v) => setVenue(v as string | null)}
-          placeholder="Selecione a casa…"
-        >
-          <SelectTrigger className="select-trigger">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="popup-list">
-            {venues.map((v) => (
-              <SelectItem key={v.id} value={v.id}>
-                {v.name}
-              </SelectItem>
-            ))}
-            <SelectItem value={NEW_VENUE}>Minha casa não está na lista</SelectItem>
-          </SelectContent>
-        </Select>
-        <FieldError match>{errors.venue}</FieldError>
+          onChange={setVenue}
+          invalid={!!errors.venue}
+        />
       </Field>
 
       {venue === NEW_VENUE && (
-        <fieldset className="new-venue">
-          <legend>Casa nova (vai para aprovação)</legend>
-          <Field>
-            <FieldLabel>Nome da casa</FieldLabel>
-            <input name="venue_name" className="text-input" maxLength={80} />
+        <fieldset className="doodle-alt flex flex-col gap-4 p-4">
+          <legend className="px-1 font-bold">Casa nova (vai para aprovação)</legend>
+          <Field label="Nome da casa" id={id("venue-name")}>
+            <Input id={id("venue-name")} name="venue_name" maxLength={80} />
           </Field>
-          <Field>
-            <FieldLabel>Região</FieldLabel>
-            <Select name="venue_region" placeholder="Escolha a região">
-              <SelectTrigger className="select-trigger">
-                <SelectValue />
+          <Field label="Região" id={id("region")}>
+            <Select value={region} onValueChange={setRegion}>
+              <SelectTrigger id={id("region")} className="w-full">
+                <SelectValue placeholder="Escolha a região" />
               </SelectTrigger>
-              <SelectContent className="popup-list">
+              <SelectContent>
                 {REGION_LIST.map((r) => (
                   <SelectItem key={r.id} value={r.id}>
                     {r.label}
@@ -190,150 +415,107 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
               </SelectContent>
             </Select>
           </Field>
-          <Field>
-            <FieldLabel>Instagram da casa</FieldLabel>
-            <input
+          <Field label="Instagram da casa" id={id("venue-ig")}>
+            <Input
+              id={id("venue-ig")}
               name="venue_instagram"
               type="url"
-              className="text-input"
               placeholder="https://instagram.com/…"
             />
           </Field>
         </fieldset>
       )}
 
-      <div data-slot="field" className="flex flex-col gap-1">
-        <span id="field-date" data-slot="field-label">
-          Data
-        </span>
-        <DatePicker
-          aria-labelledby="field-date"
-          aria-invalid={!!errors.date}
-          min={today}
-          value={date}
-          onChange={setDate}
-          className="w-full sm:w-auto"
-        />
-        {errors.date && (
-          <p data-slot="field-error" role="alert">
-            {errors.date}
-          </p>
-        )}
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Data" id={id("date")} error={errors.date}>
+          <DatePicker
+            id={id("date")}
+            aria-labelledby={`${id("date")}-label`}
+            aria-invalid={!!errors.date}
+            min={today}
+            value={date}
+            onChange={setDate}
+            className="w-full"
+          />
+        </Field>
+        <Field label="Horário" id={id("time")} error={errors.time}>
+          {/* Native time field: phones open their own wheel picker. */}
+          <Input
+            id={id("time")}
+            type="time"
+            step={300}
+            value={time ?? ""}
+            onChange={(e) => setTime(e.target.value || null)}
+            aria-invalid={!!errors.time}
+          />
+        </Field>
       </div>
 
-      <div data-slot="field" className="flex flex-col gap-1">
-        <label htmlFor="field-time" data-slot="field-label">
-          Horário
-        </label>
-        {/* Native time field: phones open their own wheel picker. */}
+      <Field
+        label="Bandas"
+        id={id("bands")}
+        error={errors.bands}
+        hint="Na ordem do flyer: a principal primeiro."
+      >
+        <BandPicker
+          id={id("bands")}
+          bands={bands}
+          selected={selected}
+          onChange={setSelected}
+          labelOf={labelOf}
+          invalid={!!errors.bands}
+        />
+      </Field>
+
+      <Field label="Link dos ingressos" id={id("ticket")} error={errors.ticket_url}>
+        <Input
+          id={id("ticket")}
+          name="ticket_url"
+          type="url"
+          placeholder="https://…"
+          aria-invalid={!!errors.ticket_url}
+        />
+      </Field>
+
+      <label className="flex min-h-11 items-center gap-3 font-bold">
         <input
-          id="field-time"
-          type="time"
-          step={300}
-          value={time ?? ""}
-          onChange={(e) => setTime(e.target.value || null)}
-          aria-invalid={!!errors.time}
-          className="doodle h-11 w-full max-w-40 bg-background px-3 text-base"
+          type="checkbox"
+          checked={isFree}
+          onChange={(e) => setIsFree(e.target.checked)}
+          className="size-5 accent-(--active)"
         />
-        {errors.time && (
-          <p data-slot="field-error" role="alert">
-            {errors.time}
-          </p>
-        )}
-      </div>
-
-      <Field invalid={!!errors.bands}>
-        <FieldLabel>Bandas</FieldLabel>
-        <Combobox
-          multiple
-          maxSelected={MAX_BANDS}
-          value={selected}
-          onValueChange={(v) => changeBands(v as string[])}
-          itemToLabel={labelOf}
-        >
-          <ComboboxChips className="chips">
-            <ComboboxValue>
-              {(state) =>
-                (state.value as string[]).map((value, i) => (
-                  <ComboboxChip key={value} value={value} className="chip">
-                    {state.labels[i]}
-                    <ComboboxChipRemove
-                      aria-label={`Remover ${state.labels[i]}`}
-                      className="chip-remove"
-                    >
-                      <span aria-hidden="true">×</span>
-                    </ComboboxChipRemove>
-                  </ComboboxChip>
-                ))
-              }
-            </ComboboxValue>
-            <ComboboxInput className="chips-input" placeholder="Digite o nome da banda" />
-          </ComboboxChips>
-          <ComboboxContent className="popup-list">
-            <ComboboxEmpty>Nenhuma banda com esse nome.</ComboboxEmpty>
-            <ComboboxList>
-              {bands.map((b) => (
-                <ComboboxItem key={b.id} value={bandValue(b)} label={b.name}>
-                  {b.name}
-                </ComboboxItem>
-              ))}
-              {newBands.map((name) => (
-                <ComboboxItem key={`new:${name}`} value={`new:${name}`} label={name}>
-                  {name} (nova)
-                </ComboboxItem>
-              ))}
-              <ComboboxCreate
-                minLength={1}
-                onCreate={(query) => {
-                  const name = query.trim();
-                  if (selected.length >= MAX_BANDS) {
-                    setLimitNote("Máximo de 20 bandas por show");
-                    return;
-                  }
-                  setNewBands((list) => (list.includes(name) ? list : [...list, name]));
-                  changeBands([...selected, `new:${name}`]);
-                }}
-              >
-                {(state) => `Adicionar "${state.query}" como banda nova`}
-              </ComboboxCreate>
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>
-        <p role="status" className="muted">
-          {limitNote}
-        </p>
-        <FieldError match>{errors.bands}</FieldError>
-      </Field>
-
-      <Field invalid={!!errors.ticket_url}>
-        <FieldLabel>Link dos ingressos</FieldLabel>
-        <input name="ticket_url" type="url" className="text-input" placeholder="https://…" />
-        <FieldError match>{errors.ticket_url}</FieldError>
-      </Field>
-
-      <label className="checkbox">
-        <input type="checkbox" checked={isFree} onChange={(e) => setIsFree(e.target.checked)} />{" "}
         Show grátis
       </label>
       {!isFree && (
-        <div className="price-row">
-          <Field invalid={!!errors.price_min}>
-            <FieldLabel>Preço mínimo (R$)</FieldLabel>
-            <input name="price_min" inputMode="decimal" className="text-input" />
-            <FieldError match>{errors.price_min}</FieldError>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Preço mínimo (R$)" id={id("pmin")} error={errors.price_min}>
+            <Input
+              id={id("pmin")}
+              name="price_min"
+              inputMode="decimal"
+              aria-invalid={!!errors.price_min}
+            />
           </Field>
-          <Field invalid={!!errors.price_max}>
-            <FieldLabel>Preço máximo (R$)</FieldLabel>
-            <input name="price_max" inputMode="decimal" className="text-input" />
-            <FieldError match>{errors.price_max}</FieldError>
+          <Field label="Preço máximo (R$)" id={id("pmax")} error={errors.price_max}>
+            <Input
+              id={id("pmax")}
+              name="price_max"
+              inputMode="decimal"
+              aria-invalid={!!errors.price_max}
+            />
           </Field>
         </div>
       )}
 
-      <div ref={widget} className="captcha" />
-      <button type="submit" className="text-button primary" disabled={sending}>
+      <div ref={widget} className="min-h-16" />
+      <Button
+        type="submit"
+        size="lg"
+        disabled={sending}
+        className="doodle-alt pencil-shadow w-full sm:w-auto"
+      >
         {sending ? "Enviando…" : "Enviar show"}
-      </button>
+      </Button>
     </form>
   );
 }
