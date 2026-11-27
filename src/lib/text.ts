@@ -1,0 +1,36 @@
+// Name handling for bands and venues: stored names keep accents; slugs and search keys don't.
+
+const stripMarks = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "");
+
+/** NFC, trimmed, inner whitespace collapsed. Use before storing any name. */
+export function normalizeName(s: string): string {
+  return s.normalize("NFC").trim().replace(/\s+/g, " ");
+}
+
+/** ASCII URL slug: "Zagüaraz" -> "zaguaraz", "A Porta Maldita" -> "a-porta-maldita". */
+export function toSlug(s: string): string {
+  return stripMarks(s)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/** Accent- and case-insensitive key for matching names. Keeps single spaces between words. */
+export function searchKey(s: string): string {
+  return stripMarks(s).toLowerCase().trim().replace(/\s+/g, " ");
+}
+
+const TRACKING = /^(fbclid|igshid|utm_.+)$/i;
+
+/** Returns the URL without tracking params, or null if it isn't an http(s) URL. */
+export function cleanUrl(url: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(url.trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+  for (const key of [...u.searchParams.keys()]) if (TRACKING.test(key)) u.searchParams.delete(key);
+  return u.toString().replace(/\?$/, "");
+}
