@@ -17,6 +17,7 @@ test.describe("pins", () => {
 
   test("pins are at least 24px apart and 44px tall", async ({ page }) => {
     await page.goto("/");
+    await expect(page.locator("[data-pin]").first()).toBeVisible(); // pins render after hydration
     const boxes = await page.locator("[data-pin]").evaluateAll((els) =>
       els.map((el) => {
         const r = el.getBoundingClientRect();
