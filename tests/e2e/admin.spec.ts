@@ -54,13 +54,12 @@ test("the placement tool works from the keyboard and warns when too close to ano
   await page.keyboard.press("ArrowRight");
   const x = await tool.locator("[data-preview]").evaluate((el) => parseFloat((el as HTMLElement).style.left));
   expect(x).toBeCloseTo(51, 1);
-  // Move onto Casa Rockambole (30%, 45%) with clicks, then check the warning.
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "Salvo" })).toBeVisible();
+  // Moving onto Casa Rockambole (30%, 45%) warns; not saved, so other tests keep well-spaced pins.
   const box = (await tool.boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.45 + 2);
   await expect(page.getByText(/Muito perto de Casa Rockambole/)).toBeVisible();
-  await tool.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("status").filter({ hasText: "Salvo" })).toBeVisible();
   await expectNoA11yViolations(page);
 });
 
