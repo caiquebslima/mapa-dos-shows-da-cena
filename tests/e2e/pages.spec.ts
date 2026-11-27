@@ -68,7 +68,9 @@ test.describe("band page", () => {
       await expect(
         page.getByRole("heading", { level: 1, name: "Página não encontrada" }),
       ).toBeVisible();
-      expect(await page.locator('meta[name="robots"][content*="noindex"]').count()).toBeGreaterThan(0);
+      expect(await page.locator('meta[name="robots"][content*="noindex"]').count()).toBeGreaterThan(
+        0,
+      );
     }
   });
 });
