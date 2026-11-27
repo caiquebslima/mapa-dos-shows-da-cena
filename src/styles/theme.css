@@ -832,3 +832,20 @@ a {
   font-size: 1.4rem;
   line-height: 1;
 }
+
+/* Single-page feel: no visible scrollbars (still scrollable by drag, wheel, touch and keyboard). */
+html,
+body,
+.map-viewport,
+.drawer-body,
+.sheet-scroll {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.map-viewport::-webkit-scrollbar,
+.drawer-body::-webkit-scrollbar,
+.sheet-scroll::-webkit-scrollbar {
+  display: none;
+}
