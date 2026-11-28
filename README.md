@@ -73,13 +73,13 @@ Imported shows are published right away. Re-importing the same file updates the 
 
 ### Against production
 
-The data scripts (`seed`, `import:events`, `scripts/place-venues.ts`) read `.env.local`, the local Supabase. To run one against the cloud project, keep its settings in `.env.production.local` (git-ignored) and name the file:
+The data scripts (`seed`, `import:events`, `scripts/place-venues.ts`) read `.env.local`, the local Supabase. To run one against the cloud project, keep its settings in `.env.prod` (git-ignored) and name the file. Don't call it `.env.production.local`: Next.js loads that name in every production build, so `npm run build` and the e2e tests would point at the cloud database.
 
 ```bash
-ENV_FILE=.env.production.local npm run import:events -- data/eventos.csv
+ENV_FILE=.env.prod npm run import:events -- data/eventos.csv
 ```
 
-Every run starts by printing the database it writes to (`Banco: …`). `.env.production.local` needs `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (the cloud **secret** key), `REVALIDATE_URL` (`https://<site>/api/revalidate`) and `REVALIDATE_SECRET` (the value set on Vercel).
+Every run starts by printing the database it writes to (`Banco: …`). `.env.prod` needs `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (the cloud **secret** key), `REVALIDATE_URL` (`https://<site>/api/revalidate`) and `REVALIDATE_SECRET` (the value set on Vercel).
 
 ## Project layout
 
