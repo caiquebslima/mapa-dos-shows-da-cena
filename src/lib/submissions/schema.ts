@@ -10,11 +10,20 @@ const name = (empty: string) =>
     .transform(normalizeName)
     .pipe(z.string().min(1, empty).max(80, "Nome muito longo (máximo 80)"));
 
-const url = z.string().transform((u, ctx) => {
-  const clean = cleanUrl(u);
-  if (!clean) ctx.addIssue({ code: "custom", message: "Link inválido" });
-  return clean ?? "";
-});
+const url = z
+  .string()
+  .max(2000, "Link muito longo")
+  .transform((u, ctx) => {
+    const clean = cleanUrl(u);
+    if (!clean) ctx.addIssue({ code: "custom", message: "Link inválido" });
+    return clean ?? "";
+  });
+
+/** "YYYY-MM-DD" that exists on the calendar (no 31 February). */
+const isRealDate = (d: string) => {
+  const date = new Date(`${d}T12:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === d;
+};
 
 const price = z.number().min(0, "Preço inválido").max(100_000, "Preço inválido");
 
@@ -41,7 +50,10 @@ const venue = z.discriminatedUnion(
 export const submissionSchema = z
   .object({
     venue,
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
+    date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida")
+      .refine(isRealDate, "Data inválida"),
     time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido"),
     bands: z
       .array(band)

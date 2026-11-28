@@ -183,3 +183,16 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Alternatives:** an `<img>` per tile (can't follow the theme's CSS colors); dropping the Suspense fallback (still two copies, and no map until JavaScript runs).
 - **Trade-off:** the interior appears a moment after you pan or zoom to it. Venues and their cities stay correct anywhere, because active cities are always in the page.
 - **Revisit when:** many cities outside Greater SP become active (the inline part grows with them).
+
+### 28. Hardening the public form and the responses before the first deploy (2026-11-28)
+
+- **Decision:** public submissions store only validated fields (`raw` no longer keeps the captcha token or extra client fields) and never price (only admins set it, even if a crafted request sends one); links are capped at 2000 characters and dates must exist. The database enforces http(s) links of at most 2000 characters on every link column (migration 20261128000001), so writes that skip the app can't store a `javascript:` link. Every response carries `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `X-Frame-Options: DENY`, `nosniff`, a strict referrer policy and a Permissions-Policy.
+- **Alternatives:** a full nonce-based CSP that also restricts scripts.
+- **Trade-off:** a nonce CSP needs per-request rendering, which would break the 24h static cache; XSS protection relies on React's escaping, http(s)-only links and the JSON-LD `<` escape instead. `form-action` is left out because the Google login redirects from a server action.
+- **Revisit when:** a page starts rendering user-provided HTML, or pages stop being static.
+
+### 29. No scheduled event fetching for the first deploy (2026-11-28)
+
+- **Decision:** the optional GitHub Actions sheet sync (plan Task 15, decision 14) is not built. Events come from the spreadsheet import (`npm run import:events`), public submissions and admin. Caique is looking for a better way to fetch events.
+- **Trade-off:** no automatic source; new shows depend on imports and submissions.
+- **Revisit when:** a better event source is chosen.

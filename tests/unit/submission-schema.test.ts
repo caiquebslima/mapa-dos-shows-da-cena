@@ -34,6 +34,14 @@ describe("submissionSchema", () => {
   it("refuses non-http ticket links", () => {
     expect(errorsOf({ ...valid, ticket_url: "javascript:x" }).ticket_url).toBe("Link inválido");
   });
+  it("refuses links longer than 2000 characters", () => {
+    const long = `https://example.com/${"a".repeat(2000)}`;
+    expect(errorsOf({ ...valid, ticket_url: long }).ticket_url).toBe("Link muito longo");
+  });
+  it("refuses dates that don't exist", () => {
+    expect(errorsOf({ ...valid, date: "2026-02-31" }).date).toBe("Data inválida");
+    expect(errorsOf({ ...valid, date: "2026-13-01" }).date).toBe("Data inválida");
+  });
   it("validates date and time formats", () => {
     expect(errorsOf({ ...valid, date: "5/12" }).date).toBe("Data inválida");
     expect(errorsOf({ ...valid, time: "25:00" }).time).toBe("Horário inválido");

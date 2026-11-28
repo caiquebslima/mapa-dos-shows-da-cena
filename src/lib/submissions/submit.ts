@@ -111,6 +111,29 @@ async function resolveBand(
   return data.id;
 }
 
+/** The events row for a submission. Price is only taken from admins (the public form doesn't ask for
+ * it, and a crafted request can't add it). `raw` keeps the validated fields only: never the captcha
+ * token or anything extra a client sends. */
+export function eventRow(s: Submission, venueId: string, isAdmin: boolean) {
+  const { venue, date, time, bands, ticket_url } = s;
+  const price = isAdmin
+    ? {
+        price_min: s.price_min ?? null,
+        price_max: s.price_max ?? null,
+        is_free: s.is_free ?? false,
+      }
+    : { price_min: null, price_max: null, is_free: false };
+  return {
+    venue_id: venueId,
+    starts_at: `${date}T${time}:00-03:00`,
+    ticket_url: ticket_url || null,
+    ...price,
+    source: isAdmin ? ("admin" as const) : ("submission" as const),
+    review_status: isAdmin ? ("approved" as const) : ("pending" as const),
+    raw: { venue, date, time, bands, ticket_url, ...(isAdmin ? price : {}) } as Json,
+  };
+}
+
 /** Validates and stores a show from the public form. Admin submissions are published immediately. */
 export async function handleSubmission(
   input: unknown,
@@ -143,22 +166,8 @@ export async function handleSubmission(
     if (!bandIds.includes(id)) bandIds.push(id);
   }
 
-  const status = ctx.isAdmin ? "approved" : "pending";
-  const { data: event, error } = await db
-    .from("events")
-    .insert({
-      venue_id: venue.id,
-      starts_at: `${s.date}T${s.time}:00-03:00`,
-      ticket_url: s.ticket_url || null,
-      price_min: s.price_min ?? null,
-      price_max: s.price_max ?? null,
-      is_free: s.is_free ?? false,
-      source: ctx.isAdmin ? "admin" : "submission",
-      review_status: status,
-      raw: input as Json,
-    })
-    .select("id")
-    .single();
+  const row = eventRow(s, venue.id, ctx.isAdmin);
+  const { data: event, error } = await db.from("events").insert(row).select("id").single();
   if (error) throw error;
   const lineup = await db
     .from("event_bands")
@@ -166,5 +175,5 @@ export async function handleSubmission(
   if (lineup.error) throw lineup.error;
 
   if (ctx.isAdmin) ctx.onPublished();
-  return { ok: true, status };
+  return { ok: true, status: row.review_status };
 }
