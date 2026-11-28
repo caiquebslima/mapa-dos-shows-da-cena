@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronRightIcon, TicketIcon } from "lucide-react";
 import { CopyLink } from "@/components/shows/CopyLink";
 import { Button } from "@/components/ui/button";
-import { homePath, ufOfState } from "@/lib/states";
+import { homePath, STATES, ufOfState } from "@/lib/states";
 import { cn } from "@/lib/utils";
 import { showDateParts } from "@/lib/dates";
 import { priceLabel } from "@/lib/format";
@@ -17,7 +17,9 @@ export function ShowList({
 }: {
   shows: PublicShow[];
   /** When set, each show also names its venue, linking to it on the map. */
-  venueOf?: (s: PublicShow) => { slug: string; name: string; state: string } | undefined;
+  venueOf?: (
+    s: PublicShow,
+  ) => { slug: string; name: string; state: string; city: string | null } | undefined;
   /** Show only the time in the stamp (the list is already grouped by day). */
   timeOnly?: boolean;
 }) {
@@ -64,12 +66,18 @@ export function ShowList({
 
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               {venue && (
-                <a
-                  href={`${homePath(ufOfState(venue.state))}?venue=${venue.slug}`}
-                  className="relative z-10 inline-flex min-h-6 w-fit items-center text-sm font-bold underline-offset-4 hover:underline sm:text-base"
-                >
-                  {venue.name}
-                </a>
+                <p className="flex flex-wrap items-baseline gap-x-2">
+                  <a
+                    href={`${homePath(ufOfState(venue.state))}?venue=${venue.slug}`}
+                    className="relative z-10 inline-flex min-h-6 w-fit items-center text-sm font-bold underline-offset-4 hover:underline sm:text-base"
+                  >
+                    {venue.name}
+                  </a>
+                  {/* The city, quieter: the agenda mixes São Paulo with Sorocaba, Santos… */}
+                  <span className="text-sm text-muted-foreground">
+                    {venue.city ?? STATES[ufOfState(venue.state)].capital}
+                  </span>
+                </p>
               )}
               {s.title && <p className="text-sm italic">{s.title}</p>}
               {/* 24px lines keep the band links at least 24px tall (WCAG 2.5.8). */}
