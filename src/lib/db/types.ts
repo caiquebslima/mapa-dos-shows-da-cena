@@ -59,14 +59,14 @@ isOneToOne: false
                   ]
                 },"band_suggestions": {
                   Row: {
-                    "band_id": string,"created_at": string,"field": string,"id": string,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"value": string
+                    "band_id": string,"created_at": string,"field": string | null,"fields": (string)[],"id": string,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"value": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "band_id": string,"created_at"?: string,"field": string,"id"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"value": string
+                    "band_id": string,"created_at"?: string,"field"?: string | null,"fields"?: (string)[],"id"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"value": string
                   }
                   Update: {
-                    "band_id"?: string,"created_at"?: string,"field"?: string,"id"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"value"?: string
+                    "band_id"?: string,"created_at"?: string,"field"?: string | null,"fields"?: (string)[],"id"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"value"?: string
                   }
                   Relationships: [
                     {

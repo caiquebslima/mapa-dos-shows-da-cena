@@ -271,12 +271,14 @@ export async function reviewSuggestion(
 ): Promise<AdminResult> {
   const { data: s } = await db
     .from("band_suggestions")
-    .select("band_id, field, value, status")
+    .select("band_id, field, fields, value, status")
     .eq("id", id)
     .maybeSingle();
   if (!s) return notFound;
   if (s.status !== "pending") return fail("Essa sugestão já foi revisada");
-  if (decision === "approved") {
+  // Older suggestions named one field and are applied here; newer ones are free text (topics in
+  // `fields`), applied by the admin in the band's form, so approving just marks them done.
+  if (decision === "approved" && s.field) {
     const change =
       s.field === "name"
         ? { name: normalizeName(s.value) }

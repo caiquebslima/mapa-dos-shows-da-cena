@@ -1,14 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { Req } from "@/components/forms/required";
 import Script from "next/script";
 import { useRef, useState } from "react";
 import { PencilIcon } from "lucide-react";
 import { suggestBandFix } from "@/app/bandas/actions";
+import { Req, RequiredNote } from "@/components/forms/required";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import type { SuggestionField } from "@/lib/submissions/band-suggestion";
+import {
+  SUGGESTION_FIELDS,
+  SUGGESTION_LABEL,
+  type SuggestionField,
+} from "@/lib/submissions/band-suggestion";
 
 type Band = {
   slug: string;
@@ -20,54 +24,29 @@ type Band = {
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
-/** What can be corrected. `current` is shown so people see what they're correcting. */
-function fieldsOf(b: Band) {
-  const spotify = b.listen_url?.includes("spotify") ? b.listen_url : null;
-  return [
-    { field: "name", button: "Nome", label: "Nome certo da banda", current: b.name },
-    {
-      field: "instagram",
-      button: "Instagram",
-      label: "Link do Instagram",
-      current: b.instagram,
-      placeholder: "https://www.instagram.com/…",
-    },
-    {
-      field: "spotify",
-      button: "Spotify",
-      label: "Link do Spotify",
-      current: spotify,
-      placeholder: "https://open.spotify.com/artist/…",
-    },
-    {
-      field: "founded_year",
-      button: "Ano de início",
-      label: "Ano em que a banda começou",
-      current: b.founded_year ? String(b.founded_year) : null,
-      placeholder: "2019",
-    },
-  ] as const satisfies {
-    field: SuggestionField;
-    button: string;
-    label: string;
-    current: string | null;
-    placeholder?: string;
-  }[];
+/** What the site shows today for each topic, next to its checkbox. */
+function currentOf(b: Band): Record<SuggestionField, string | null> {
+  return {
+    name: b.name,
+    instagram: b.instagram,
+    spotify: b.listen_url?.includes("spotify") ? b.listen_url : null,
+    founded_year: b.founded_year ? String(b.founded_year) : null,
+    other: null,
+  };
 }
 
-/** "Sugerir correção", like a wiki's edit link: one button, then a form where you pick what's wrong
- * and write the right value in one text area. Suggestions go to the admin for review. */
+/** "Sugerir correção", like a wiki's edit link: one button, then a form where you tick what's wrong
+ * (any number of things) and say what's right in your own words. An admin reviews and applies it. */
 export function BandSuggest({ band }: { band: Band }) {
-  const fields = fieldsOf(band);
+  const current = currentOf(band);
   const [isOpen, setIsOpen] = useState(false);
-  const [open, setOpen] = useState<SuggestionField>("name");
+  const [picked, setPicked] = useState<SuggestionField[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
   const token = useRef("");
   const widgetEl = useRef<HTMLDivElement | null>(null);
   const widgetId = useRef<string | undefined>(undefined);
-  const current = fields.find((f) => f.field === open);
 
   function renderCaptcha() {
     if (widgetEl.current && window.turnstile && !widgetId.current)
@@ -84,10 +63,13 @@ export function BandSuggest({ band }: { band: Band }) {
     widgetEl.current = null;
     token.current = "";
     setIsOpen(false);
-    setOpen("name");
+    setPicked([]);
     setErrors({});
     setDone(false);
   }
+
+  const toggle = (f: SuggestionField, on: boolean) =>
+    setPicked((p) => (on ? [...p, f] : p.filter((x) => x !== f)));
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -96,7 +78,7 @@ export function BandSuggest({ band }: { band: Band }) {
     try {
       const res = await suggestBandFix({
         band: band.slug,
-        field: open,
+        fields: picked,
         value,
         turnstileToken: token.current,
       });
@@ -131,108 +113,113 @@ export function BandSuggest({ band }: { band: Band }) {
 
       <Dialog open={isOpen} onOpenChange={(o) => !o && close()}>
         <DialogContent showCloseButton={false} className="doodle gap-4 bg-background">
-          {current && (
+          <DialogTitle className="text-lg font-bold">Sugerir correção: {band.name}</DialogTitle>
+          {done ? (
             <>
-              <DialogTitle className="text-lg font-bold">Sugerir correção: {band.name}</DialogTitle>
-              {done ? (
-                <>
-                  <p role="status" className="font-bold">
-                    Recebido! Vamos revisar antes de publicar. Obrigado.
-                  </p>
-                  <Button className="justify-self-start" onClick={close}>
-                    Fechar
-                  </Button>
-                </>
-              ) : (
-                <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
-                  <fieldset className="flex flex-col gap-1">
-                    <legend className="mb-1 font-bold">
-                      O que está errado ou faltando? <Req />
-                    </legend>
-                    <div className="flex flex-wrap gap-x-4">
-                      {fields.map((f) => (
-                        <label key={f.field} className="inline-flex min-h-11 items-center gap-2">
-                          <input
-                            type="radio"
-                            name="field"
-                            value={f.field}
-                            checked={open === f.field}
-                            onChange={() => {
-                              setOpen(f.field);
-                              setErrors({});
-                            }}
-                            className="size-4 accent-current"
-                          />
-                          {f.button}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <DialogDescription>
-                    {current.current
-                      ? `Hoje está: ${current.current}`
-                      : "Ainda não temos essa informação."}
-                  </DialogDescription>
-                  {errors.form && (
-                    <p role="alert" className="font-bold text-destructive">
-                      {errors.form}
-                    </p>
-                  )}
-                  <label className="flex flex-col gap-1 font-bold">
-                    <span>
-                      {current.label} <Req />
-                    </span>
-                    {/* One text area for every field; the server checks it per field
-                        (parseBandSuggestion) and it's only ever shown as escaped text. */}
-                    <textarea
-                      key={current.field}
-                      name="value"
-                      rows={current.field === "name" ? 2 : 3}
-                      maxLength={current.field === "founded_year" ? 4 : 500}
-                      defaultValue={current.field === "name" ? band.name : ""}
-                      placeholder={"placeholder" in current ? current.placeholder : undefined}
-                      inputMode={current.field === "founded_year" ? "numeric" : undefined}
-                      aria-invalid={!!errors.value}
-                      aria-describedby={errors.value ? "sugestao-erro" : undefined}
-                      autoComplete="off"
-                      spellCheck={current.field === "name"}
-                      required
-                      className="text-input resize-y font-normal"
-                    />
-                  </label>
-                  {errors.value && (
-                    <p
-                      id="sugestao-erro"
-                      role="alert"
-                      className="text-sm font-bold text-destructive"
-                    >
-                      {errors.value}
-                    </p>
-                  )}
-                  <div
-                    ref={(el) => {
-                      widgetEl.current = el;
-                      renderCaptcha();
-                    }}
-                    className="min-h-16"
-                  />
-                  <div className="flex flex-wrap gap-2">
-                    <Button type="submit" disabled={sending}>
-                      {sending ? "Enviando…" : "Enviar sugestão"}
-                    </Button>
-                    <Button type="button" variant="outline" onClick={close}>
-                      Cancelar
-                    </Button>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    Não pedimos nome nem e-mail.{" "}
-                    <Link href="/sobre#privacidade" className="underline underline-offset-4">
-                      O que guardamos
-                    </Link>
-                  </p>
-                </form>
-              )}
+              <p role="status" className="font-bold">
+                Recebido! Vamos revisar antes de publicar. Obrigado.
+              </p>
+              <Button className="justify-self-start" onClick={close}>
+                Fechar
+              </Button>
             </>
+          ) : (
+            <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+              <DialogDescription>
+                Conte o que está errado ou faltando nesta página. A gente confere antes de mudar.
+              </DialogDescription>
+              <RequiredNote />
+              {errors.form && (
+                <p role="alert" className="font-bold text-destructive">
+                  {errors.form}
+                </p>
+              )}
+              <fieldset
+                className="flex flex-col gap-1"
+                aria-describedby={errors.fields ? "sugestao-topicos-erro" : undefined}
+              >
+                <legend className="mb-1 font-bold">
+                  O que está errado ou faltando? <Req />
+                </legend>
+                {SUGGESTION_FIELDS.map((f) => (
+                  <label key={f} className="flex min-h-11 items-center gap-3">
+                    <input
+                      type="checkbox"
+                      name="fields"
+                      value={f}
+                      checked={picked.includes(f)}
+                      onChange={(e) => toggle(f, e.target.checked)}
+                      className="size-5 shrink-0 accent-current"
+                    />
+                    <span className="flex min-w-0 flex-col">
+                      {SUGGESTION_LABEL[f]}
+                      {f !== "other" && (
+                        <span className="truncate text-sm text-muted-foreground">
+                          {current[f] ? `Hoje: ${current[f]}` : "Ainda não temos"}
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                ))}
+                {errors.fields && (
+                  <p
+                    id="sugestao-topicos-erro"
+                    role="alert"
+                    className="text-sm font-bold text-destructive"
+                  >
+                    {errors.fields}
+                  </p>
+                )}
+              </fieldset>
+              <label className="flex flex-col gap-1 font-bold">
+                <span>
+                  O que está certo? <Req />
+                </span>
+                <span id="sugestao-dica" className="text-sm font-normal text-muted-foreground">
+                  Do seu jeito. Mande links do Instagram e do Spotify, a localização no Google Maps,
+                  o nome escrito certo, o ano em que a banda começou…
+                </span>
+                {/* Free text: the server checks it (parseBandSuggestion) and it's only ever shown
+                    as escaped text, links included. */}
+                <textarea
+                  name="value"
+                  rows={5}
+                  maxLength={1500}
+                  placeholder="Ex.: o Instagram é https://www.instagram.com/… e a banda começou em 2019."
+                  aria-invalid={!!errors.value}
+                  aria-describedby={errors.value ? "sugestao-dica sugestao-erro" : "sugestao-dica"}
+                  autoComplete="off"
+                  required
+                  className="text-input resize-y font-normal"
+                />
+              </label>
+              {errors.value && (
+                <p id="sugestao-erro" role="alert" className="text-sm font-bold text-destructive">
+                  {errors.value}
+                </p>
+              )}
+              <div
+                ref={(el) => {
+                  widgetEl.current = el;
+                  renderCaptcha();
+                }}
+                className="min-h-16"
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" disabled={sending}>
+                  {sending ? "Enviando…" : "Enviar sugestão"}
+                </Button>
+                <Button type="button" variant="outline" onClick={close}>
+                  Cancelar
+                </Button>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Não pedimos nome nem e-mail.{" "}
+                <Link href="/sobre#privacidade" className="underline underline-offset-4">
+                  O que guardamos
+                </Link>
+              </p>
+            </form>
           )}
         </DialogContent>
       </Dialog>

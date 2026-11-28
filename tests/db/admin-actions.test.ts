@@ -256,6 +256,26 @@ describe("admin review", () => {
     expect(count).toBe(1);
   });
 
+  it("a free-text suggestion is marked done on approval; the admin changes the band by hand", async () => {
+    const band = await insertBand({ name: "Gurgel", instagram: null });
+    const { data: row } = await service()
+      .from("band_suggestions")
+      .insert({
+        band_id: band.id,
+        fields: ["instagram", "other"],
+        value: "Insta: https://www.instagram.com/gurgel/",
+      })
+      .select("id")
+      .single();
+    expect(await reviewSuggestion(admin, ADMIN, row!.id, "approved")).toEqual({ ok: true });
+    const [{ data: s }, { data: b }] = await Promise.all([
+      service().from("band_suggestions").select("status").eq("id", row!.id).single(),
+      service().from("bands").select("instagram").eq("id", band.id).single(),
+    ]);
+    expect(s!.status).toBe("approved");
+    expect(b!.instagram).toBeNull();
+  });
+
   it("approving a band suggestion applies it; rejecting leaves the band as it was", async () => {
     const band = await insertBand({ name: "Gurgel" });
     const { data: rows } = await service()

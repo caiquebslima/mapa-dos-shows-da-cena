@@ -217,6 +217,7 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Trade-off:** every correction waits for an admin. OpenStreetMap's neighborhood borders don't always match local usage (Mamãe bar was "Santa Cecília", set to "Barra Funda" by hand).
 - **Revisit when:** suggestions pile up, or more fields need correcting (venues).
 - **Update (2026-11-28):** the buttons became one "Sugerir correção" button (like a wiki's edit link). Its form asks what's wrong and has a single text area, checked per field on the server: capped at 1,000 characters, stripped of control, zero-width and direction-override characters, names refused with `<`, `>` or links.
+- **Update 2 (2026-11-28):** the form now takes any number of topics (Nome, Instagram, Spotify, Ano de início, Outra coisa) and one free text area ("mande links do Instagram e do Spotify, a localização no Google Maps…"). Free text can't be applied automatically, so approving a new suggestion marks it done after the admin changes the band in its form; older single-field suggestions still apply on approval. Migration 20261128000006 adds `band_suggestions.fields` and makes `field` optional. The text is plain: capped at 1,500 characters, invisible characters stripped, `<` and `>` refused, shown escaped and never as clickable links.
 
 ### 33. "Adicionar à agenda" picks Apple or Google by device (2026-11-28)
 

@@ -1,5 +1,4 @@
 import "server-only";
-import { dayKey } from "@/lib/dates";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseBandSuggestion } from "./band-suggestion";
 import { underRateLimit } from "./submit";
@@ -16,7 +15,7 @@ export async function handleBandSuggestion(
   input: unknown,
   ctx: Context,
 ): Promise<SuggestionResult> {
-  const parsed = parseBandSuggestion(input, dayKey(new Date()).slice(0, 4));
+  const parsed = parseBandSuggestion(input);
   if (!parsed.ok) return parsed;
   const token = (input as { turnstileToken?: unknown }).turnstileToken;
   if (!(await ctx.verifyCaptcha(typeof token === "string" ? token : "", ctx.ip)))
@@ -39,7 +38,7 @@ export async function handleBandSuggestion(
   if (!band) return { ok: false, errors: { form: "Banda não encontrada" } };
   const { error } = await db
     .from("band_suggestions")
-    .insert({ band_id: band.id, field: parsed.data.field, value: parsed.data.value });
+    .insert({ band_id: band.id, fields: parsed.data.fields, value: parsed.data.value });
   if (error) throw error;
   return { ok: true };
 }

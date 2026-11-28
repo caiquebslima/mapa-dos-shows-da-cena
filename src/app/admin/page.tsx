@@ -17,7 +17,7 @@ const DONE: Record<string, { text: string; approved: boolean }> = {
   "venue-approved": { text: "Casa aprovada.", approved: true },
   "venue-rejected": { text: "Casa rejeitada.", approved: false },
   "venue-deleted": { text: "Casa excluída, com os shows dela.", approved: false },
-  "suggestion-approved": { text: "Sugestão aplicada na banda.", approved: true },
+  "suggestion-approved": { text: "Sugestão marcada como feita.", approved: true },
   "suggestion-rejected": { text: "Sugestão rejeitada.", approved: false },
 };
 
@@ -107,7 +107,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
     db.from("venues").select("id, name, city, status, map_x").order("name"),
     db
       .from("band_suggestions")
-      .select("id, band_id, field, value, bands(name)")
+      .select("id, band_id, field, fields, value, bands(name)")
       .eq("status", "pending")
       .order("created_at"),
   ]);
@@ -269,7 +269,9 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
                   href={`/admin/bandas/${sg.band_id}#sugestoes`}
                   kind="Sugestão"
                   title={sg.bands?.name ?? "?"}
-                  detail={`${SUGGESTION_LABEL[sg.field as SuggestionField]}: ${sg.value}`}
+                  detail={`${((sg.field ? [sg.field] : sg.fields) as SuggestionField[])
+                    .map((t) => SUGGESTION_LABEL[t] ?? t)
+                    .join(", ")}: ${sg.value}`}
                 />
               </li>
             ))}

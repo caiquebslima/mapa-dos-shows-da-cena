@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Fragment } from "react";
 import { AdminForm, DecisionButtons } from "@/components/admin/AdminForm";
 import { AdminPageHeader, AdminSection, type Status } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
@@ -15,18 +16,19 @@ export default async function AdminBand({ params }: PageProps<"/admin/bandas/[id
     db.from("bands").select("*, band_aliases(alias)").eq("id", id).maybeSingle(),
     db
       .from("band_suggestions")
-      .select("id, field, value, created_at")
+      .select("id, field, fields, value, created_at")
       .eq("band_id", id)
       .eq("status", "pending")
       .order("created_at"),
   ]);
   if (!b) notFound();
-  // What each suggested field replaces today (Spotify goes into the "Ouvir" link).
+  // What each topic is today (Spotify is the "Ouvir" link), shown next to the suggestion.
   const currentOf: Record<SuggestionField, string | null> = {
     name: b.name,
     instagram: b.instagram,
     spotify: b.listen_url,
     founded_year: b.founded_year ? String(b.founded_year) : null,
+    other: null,
   };
   return (
     <>
@@ -44,16 +46,31 @@ export default async function AdminBand({ params }: PageProps<"/admin/bandas/[id
             <AdminSection title="Sugestões" id="sugestoes">
               <ul className="flex flex-col gap-5">
                 {suggestions.map((sg) => {
-                  const field = sg.field as SuggestionField;
+                  // Older suggestions have one `field`; newer ones list topics in `fields`.
+                  const topics = (sg.field ? [sg.field] : sg.fields) as SuggestionField[];
                   return (
                     <li key={sg.id} className="flex flex-col gap-2">
-                      <p className="font-bold">{SUGGESTION_LABEL[field]}</p>
+                      <p className="font-bold">
+                        {topics.map((t) => SUGGESTION_LABEL[t] ?? t).join(", ")}
+                      </p>
                       <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-sm">
-                        <dt className="text-muted-foreground">Hoje</dt>
-                        <dd className="break-all">{currentOf[field] ?? "—"}</dd>
+                        {topics
+                          .filter((t) => t !== "other")
+                          .map((t) => (
+                            <Fragment key={t}>
+                              <dt className="text-muted-foreground">{SUGGESTION_LABEL[t]} hoje</dt>
+                              <dd className="break-all">{currentOf[t] ?? "—"}</dd>
+                            </Fragment>
+                          ))}
                         <dt className="text-muted-foreground">Sugerido</dt>
-                        <dd className="font-bold break-all">{sg.value}</dd>
+                        {/* Plain text: React escapes it, and links stay unclickable on purpose. */}
+                        <dd className="font-bold break-words whitespace-pre-wrap">{sg.value}</dd>
                       </dl>
+                      {!sg.field && (
+                        <p className="text-sm text-muted-foreground">
+                          Aplique a correção no formulário “Editar” e aprove para marcar como feita.
+                        </p>
+                      )}
                       <DecisionButtons op="suggestion.review" id={sg.id} />
                     </li>
                   );
