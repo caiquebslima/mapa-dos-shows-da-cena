@@ -61,7 +61,9 @@ Export it as CSV into `data/`, then:
 npm run import:events -- data/eventos.csv
 ```
 
-That first run is a dry run: it writes nothing, and it lists errors by line, unknown venues (with suggestions) and new bands to double-check. When it looks right:
+**Bands:** always separate them with `;`. Commas only work when no band name has one ("Querida, Faça as Malas!" would be cut in two), and "e" is never a separator, because real names contain it ("Bella e o Olmo da Bruxa").
+
+That first run is a dry run: it writes nothing, and it lists errors by line, unknown venues (with suggestions) and new bands to double-check, one per line. New bands that look like two acts ("X e Y", "X & Y", "X + Y") are flagged; fix those rows with `;` before `--apply`. When it looks right:
 
 ```bash
 npm run import:events -- data/eventos.csv --apply

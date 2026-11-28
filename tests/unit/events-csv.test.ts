@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseEventsCsv } from "@/lib/import/events-csv";
+import { looksLikeSeveralBands, parseEventsCsv } from "@/lib/import/events-csv";
 
 const header =
   "casa,data,hora,bandas,ingresso_url,preco_min,preco_max,gratis,cancelado,fonte_url,obs";
@@ -115,5 +115,24 @@ describe("parseEventsCsv", () => {
     expect(errors).toEqual([]);
     expect(rows).toHaveLength(1);
     expect(rows[0].casa).toBe("74club");
+  });
+});
+
+describe("looksLikeSeveralBands", () => {
+  it("flags names joined by e, &, +, /, x or feat.", () => {
+    for (const name of [
+      "planoreal e saginata",
+      "Farme & Hixizine",
+      "Paura + Statues on fire",
+      "Ultimato / Malvina",
+      "Banda x Outra",
+      "Lauiz feat. Lorena Moura",
+    ])
+      expect(looksLikeSeveralBands(name), name).toBe(true);
+  });
+
+  it("leaves ordinary names alone", () => {
+    for (const name of ["Querida, Faça as Malas!", "Gürgel", "Xadrez", "Exército", "Desgraça"])
+      expect(looksLikeSeveralBands(name), name).toBe(false);
   });
 });

@@ -158,3 +158,10 @@ export function parseEventsCsv(
   });
   return { rows, errors };
 }
+
+/** True when a band name looks like two acts joined by "e", "&", "+", "/", "x" or "feat." (e.g. a lineup
+ * typed with "e" instead of ";"). Real names can match too ("Bella e o Olmo da Bruxa"); it's a hint for
+ * the dry run, never a rule. */
+export function looksLikeSeveralBands(name: string): boolean {
+  return /\s(e|x|&|\+|\/|feat\.?|ft\.?)\s/i.test(` ${name} `.replace(/\s*([&+/])\s*/g, " $1 "));
+}

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/db/types";
 import { importEvents } from "../src/lib/import/apply";
-import { parseEventsCsv } from "../src/lib/import/events-csv";
+import { looksLikeSeveralBands, parseEventsCsv } from "../src/lib/import/events-csv";
 
 try {
   process.loadEnvFile(".env.local");
@@ -33,8 +33,16 @@ async function main() {
     console.log(
       `✗ linha ${v.line}: casa desconhecida "${v.name}"${v.suggestions.length ? ` (você quis dizer: ${v.suggestions.join(", ")}?)` : ""}`,
     );
-  if (report.newBands.length)
-    console.log(`bandas novas (confira a grafia): ${report.newBands.join(", ")}`);
+  // One per line: a name can contain commas ("Querida, Faça as Malas!").
+  if (report.newBands.length) {
+    console.log("bandas novas (confira a grafia):");
+    for (const name of report.newBands)
+      console.log(
+        looksLikeSeveralBands(name)
+          ? `  - ${name}   ← parecem duas bandas? Separe com ";" na planilha`
+          : `  - ${name}`,
+      );
+  }
   console.log(
     `${rows.length} linhas válidas: ${report.created} shows novos, ${report.updated} atualizados.`,
   );
