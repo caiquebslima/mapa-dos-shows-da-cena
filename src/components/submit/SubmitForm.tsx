@@ -291,7 +291,6 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
   const [date, setDate] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
-  const [isFree, setIsFree] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<"pending" | "approved" | null>(null);
   const [sending, setSending] = useState(false);
@@ -315,10 +314,6 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    const num = (key: string) => {
-      const v = String(form.get(key) ?? "").trim();
-      return v === "" ? undefined : Number(v.replace(",", "."));
-    };
     const payload = {
       venue:
         venue === NEW_VENUE
@@ -339,9 +334,6 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
           : { kind: "existing", id: v.slice(3) },
       ),
       ticket_url: String(form.get("ticket_url") ?? "") || undefined,
-      price_min: isFree ? undefined : num("price_min"),
-      price_max: isFree ? undefined : num("price_max"),
-      is_free: isFree,
       turnstileToken: token.current || String(form.get("cf-turnstile-response") ?? ""),
     };
     setSending(true);
@@ -477,36 +469,7 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
         />
       </Field>
 
-      <label className="flex min-h-11 items-center gap-3 font-bold">
-        <input
-          type="checkbox"
-          checked={isFree}
-          onChange={(e) => setIsFree(e.target.checked)}
-          className="size-5 accent-(--active)"
-        />
-        Show grátis
-      </label>
-      {!isFree && (
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Preço mínimo (R$)" id={id("pmin")} error={errors.price_min}>
-            <Input
-              id={id("pmin")}
-              name="price_min"
-              inputMode="decimal"
-              aria-invalid={!!errors.price_min}
-            />
-          </Field>
-          <Field label="Preço máximo (R$)" id={id("pmax")} error={errors.price_max}>
-            <Input
-              id={id("pmax")}
-              name="price_max"
-              inputMode="decimal"
-              aria-invalid={!!errors.price_max}
-            />
-          </Field>
-        </div>
-      )}
-
+      {/* Price (price_min, price_max, is_free) stays in the schema but isn't asked for yet. */}
       <div ref={widget} className="min-h-16" />
       <Button
         type="submit"
