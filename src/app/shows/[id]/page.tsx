@@ -128,7 +128,7 @@ async function ShowContent({ id }: { id: Promise<string> }) {
           />
         )}
         {/* Any show, past or canceled too: the link opens this page directly. */}
-        <CopyLink url={`${SITE_URL}/shows/${show.id}`} />
+        <CopyLink path={`/shows/${show.id}`} />
       </header>
 
       <Section title="Bandas">

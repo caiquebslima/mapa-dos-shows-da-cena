@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronRightIcon, TicketIcon } from "lucide-react";
+import { CopyLink } from "@/components/shows/CopyLink";
 import { Button } from "@/components/ui/button";
 import { homePath, ufOfState } from "@/lib/states";
 import { cn } from "@/lib/utils";
@@ -92,18 +93,26 @@ export function ShowList({
                   </span>
                 )}
                 {cost && !canceled && <span className="text-sm font-bold">{cost}</span>}
-                {s.ticket_url && !canceled && (
-                  <Button asChild size="sm" variant="outline" className="relative z-10 ml-auto">
-                    <a
-                      href={s.ticket_url}
-                      target="_blank"
-                      rel="noopener"
-                      aria-label={`Ingressos para ${lineup || "o show"}`}
-                    >
-                      <TicketIcon aria-hidden /> Ingressos
-                    </a>
-                  </Button>
-                )}
+                <span className="ml-auto flex flex-wrap items-center justify-end gap-1">
+                  {s.ticket_url && !canceled && (
+                    <Button asChild size="sm" variant="outline" className="relative z-10">
+                      <a
+                        href={s.ticket_url}
+                        target="_blank"
+                        rel="noopener"
+                        aria-label={`Ingressos para ${lineup || "o show"}`}
+                      >
+                        <TicketIcon aria-hidden /> Ingressos
+                      </a>
+                    </Button>
+                  )}
+                  {/* Copies the show page's link (it opens straight on this show). */}
+                  <CopyLink
+                    compact
+                    path={`/shows/${s.id}`}
+                    label={`Copiar link do show${lineup ? `: ${lineup}` : ""}`}
+                  />
+                </span>
               </div>
             </div>
             <ChevronRightIcon aria-hidden className="size-5 shrink-0 self-center opacity-60" />
