@@ -443,12 +443,7 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
         </Field>
       </div>
 
-      <Field
-        label="Bandas"
-        id={id("bands")}
-        error={errors.bands}
-        hint="Na ordem do flyer: a principal primeiro."
-      >
+      <Field label="Bandas" id={id("bands")} error={errors.bands}>
         <BandPicker
           id={id("bands")}
           bands={bands}

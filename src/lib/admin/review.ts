@@ -71,7 +71,7 @@ async function freeBandSlug(db: Db, name: string): Promise<string> {
   return `${base}-${n}`;
 }
 
-/** Replace a show's lineup (headliner first). New names reuse a band with the same name (accents and
+/** Replace a show's lineup (flyer order). New names reuse a band with the same name (accents and
  * case ignored) or create it, approved, since an admin typed it. One transaction (replace_lineup). */
 export async function updateLineup(
   db: Db,

@@ -10,7 +10,7 @@ type Band = { id: string; name: string };
 /** A lineup row: an existing band (id) or a name to create on save. */
 type Row = { key: string; name: string; id?: string };
 
-/** The show's lineup, headliner first: reorder, remove, or add bands (existing ones are suggested as
+/** The show's lineup, in flyer order: reorder, remove, or add bands (existing ones are suggested as
  * you type; any other name becomes a new band when saved). Saves through adminAction (event.lineup). */
 export function LineupEditor({
   eventId,
@@ -122,7 +122,7 @@ export function LineupEditor({
         </Button>
       </div>
       <p className="text-sm text-muted-foreground">
-        A primeira é a principal. Nomes que não estão na lista viram bandas novas, já aprovadas.
+        Nomes que não estão na lista viram bandas novas, já aprovadas.
       </p>
       <Button type="submit" className="self-start" disabled={rows.length === 0}>
         Salvar bandas

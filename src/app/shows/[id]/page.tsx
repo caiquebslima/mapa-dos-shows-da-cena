@@ -121,7 +121,7 @@ async function ShowContent({ id }: { id: Promise<string> }) {
 
       <Section title="Bandas">
         <ul className="flex flex-col gap-3">
-          {bands.map((b, i) => {
+          {bands.map((b) => {
             const links = [
               b.instagram && { href: b.instagram, label: "Instagram" },
               b.listen_url && { href: b.listen_url, label: "Ouvir" },
@@ -138,9 +138,6 @@ async function ShowContent({ id }: { id: Promise<string> }) {
                 >
                   {b.name}
                 </Link>
-                {i === 0 && bands.length > 1 && (
-                  <span className="text-sm text-muted-foreground">principal</span>
-                )}
                 {b.founded_year && (
                   <span className="text-sm text-muted-foreground">desde {b.founded_year}</span>
                 )}

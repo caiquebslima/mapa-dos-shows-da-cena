@@ -20,7 +20,7 @@ const lineup = z
   .min(1, "Escolha pelo menos uma banda")
   .max(MAX_BANDS, "Máximo de 20 bandas por show");
 
-/** Parses the editor's JSON (headliner first). Repeated bands keep their first position. */
+/** Parses the editor's JSON (flyer order). Repeated bands keep their first position. */
 export function parseLineup(
   json: string,
 ): { ok: true; lineup: LineupEntry[] } | { ok: false; error: string } {
