@@ -22,6 +22,10 @@ export const REGION_LIST: { id: string; label: string; city: string }[] = [
   { id: "poa", label: "Poá", city: "Poá" },
   { id: "suzano", label: "Suzano", city: "Suzano" },
   { id: "mogi-das-cruzes", label: "Mogi das Cruzes", city: "Mogi das Cruzes" },
+  { id: "sorocaba", label: "Sorocaba", city: "Sorocaba" },
+  { id: "sao-carlos", label: "São Carlos", city: "São Carlos" },
+  { id: "santos", label: "Santos", city: "Santos" },
+  { id: "bauru", label: "Bauru", city: "Bauru" },
 ];
 
 export const REGION_IDS = REGION_LIST.map((r) => r.id);

@@ -48,5 +48,25 @@
   "address": "Rua Itobi, 325",
   "lat": -23.654979,
   "lng": -46.541473
+ },
+ "asteroid": {
+  "address": "Rua Aparecida, 737",
+  "lat": -23.4875293,
+  "lng": -47.4521631
+ },
+ "mess": {
+  "address": "Avenida São Carlos, 2493",
+  "lat": -22.0169251,
+  "lng": -47.8906889
+ },
+ "a-casa-200": {
+  "address": "Rua 15 de Novembro, 200",
+  "lat": -23.9335125,
+  "lng": -46.3314422
+ },
+ "biruta-bar": {
+  "address": "Avenida Getúlio Vargas, 12-26",
+  "lat": -22.3430186,
+  "lng": -49.0591378
  }
 }
