@@ -235,6 +235,17 @@ export async function updateVenue(
   return replaceAliases(db, "venue", id, f.aliases ?? []);
 }
 
+/** Removes a venue that no longer exists, with its shows (past and upcoming) and its aliases.
+ * Bands stay. Shows first: the database won't delete a venue that still has shows. */
+export async function deleteVenue(db: Db, id: string): Promise<AdminResult> {
+  const { data: venue } = await db.from("venues").select("id").eq("id", id).maybeSingle();
+  if (!venue) return notFound;
+  const { error } = await db.from("events").delete().eq("venue_id", id);
+  if (error) return fail("Não deu para apagar os shows da casa");
+  const { data } = await db.from("venues").delete().eq("id", id).select("id");
+  return data?.length ? ok : notFound;
+}
+
 /** A sheet name we didn't recognize belongs to an existing venue: remember it as an alias. */
 export async function resolveUnmatchedVenue(
   db: Db,

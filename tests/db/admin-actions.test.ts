@@ -10,6 +10,7 @@ import {
   updateEvent,
   updateLineup,
   updateVenue,
+  deleteVenue,
 } from "@/lib/admin/review";
 import { insertBand, insertEvent, insertVenue, resetTables, service, signedIn } from "./helpers";
 
@@ -184,6 +185,27 @@ describe("admin review", () => {
       region: "zona-oeste",
       lat: -23.5,
       venue_aliases: [{ alias: "Rockambole" }],
+    });
+  });
+
+  it("deletes a venue that closed, with its shows and aliases; bands stay", async () => {
+    const venue = await insertVenue();
+    const band = await insertBand();
+    const ev = await insertEvent(venue.id);
+    await service().from("event_bands").insert({ event_id: ev.id, band_id: band.id, position: 0 });
+    await service().from("venue_aliases").insert({ alias: "Antigo nome", venue_id: venue.id });
+    expect(await deleteVenue(admin, venue.id)).toEqual({ ok: true });
+    const [v, e, a, b] = await Promise.all([
+      service().from("venues").select("id").eq("id", venue.id),
+      service().from("events").select("id").eq("id", ev.id),
+      service().from("venue_aliases").select("alias").eq("venue_id", venue.id),
+      service().from("bands").select("id").eq("id", band.id),
+    ]);
+    expect([v.data, e.data, a.data]).toEqual([[], [], []]);
+    expect(b.data).toHaveLength(1);
+    expect(await deleteVenue(admin, venue.id)).toEqual({
+      ok: false,
+      error: "Não encontrado (ou sem permissão)",
     });
   });
 

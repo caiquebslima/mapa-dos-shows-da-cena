@@ -16,6 +16,7 @@ const DONE: Record<string, { text: string; approved: boolean }> = {
   "band-rejected": { text: "Banda rejeitada.", approved: false },
   "venue-approved": { text: "Casa aprovada.", approved: true },
   "venue-rejected": { text: "Casa rejeitada.", approved: false },
+  "venue-deleted": { text: "Casa excluída, com os shows dela.", approved: false },
   "suggestion-approved": { text: "Sugestão aplicada na banda.", approved: true },
   "suggestion-rejected": { text: "Sugestão rejeitada.", approved: false },
 };

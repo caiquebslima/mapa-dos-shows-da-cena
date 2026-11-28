@@ -12,6 +12,7 @@ import {
   updateEvent,
   updateLineup,
   updateVenue,
+  deleteVenue,
   type AdminResult,
 } from "@/lib/admin/review";
 import { parseLineup } from "@/lib/admin/lineup";
@@ -100,6 +101,9 @@ export async function adminAction(
         aliases: list(form, "aliases"),
       });
       break;
+    case "venue.delete":
+      result = await deleteVenue(db, id);
+      break;
     case "unmatched.resolve":
       result = await resolveUnmatchedVenue(db, str(form, "name"), str(form, "venue_id"));
       break;
@@ -110,5 +114,7 @@ export async function adminAction(
   // A decision (approve/reject) is done with that item: back to the dashboard, which says what happened.
   const op = str(form, "op");
   if (result.ok && op.endsWith(".review")) redirect(`/admin?feito=${op.split(".")[0]}-${decision}`);
+  // A deleted venue has no page left to stay on.
+  if (result.ok && op === "venue.delete") redirect("/admin?feito=venue-deleted");
   return result.ok ? { ok: true, message: "Salvo" } : { ok: false, message: result.error };
 }

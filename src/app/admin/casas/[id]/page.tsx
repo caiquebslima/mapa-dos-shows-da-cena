@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AdminForm, DecisionButtons } from "@/components/admin/AdminForm";
+import { DeleteVenue } from "@/components/admin/DeleteVenue";
 import { AdminPageHeader, AdminSection, type Status } from "@/components/admin/ui";
 import { Req, RequiredNote } from "@/components/forms/required";
 import { Button } from "@/components/ui/button";
@@ -11,11 +12,10 @@ export default async function AdminVenue({ params }: PageProps<"/admin/casas/[id
   await requireAdmin();
   const { id } = await params;
   const db = await createServerClient();
-  const { data: v } = await db
-    .from("venues")
-    .select("*, venue_aliases(alias)")
-    .eq("id", id)
-    .maybeSingle();
+  const [{ data: v }, { count: shows }] = await Promise.all([
+    db.from("venues").select("*, venue_aliases(alias)").eq("id", id).maybeSingle(),
+    db.from("events").select("id", { count: "exact", head: true }).eq("venue_id", id),
+  ]);
   if (!v) notFound();
 
   return (
@@ -110,6 +110,10 @@ export default async function AdminVenue({ params }: PageProps<"/admin/casas/[id
               Salvar alterações
             </Button>
           </AdminForm>
+          {/* Its own form (forms can't nest), at the end of the edit section. */}
+          <div className="mt-6 border-t border-dashed border-muted-foreground/40 pt-4">
+            <DeleteVenue id={v.id} name={v.name} shows={shows ?? 0} />
+          </div>
         </AdminSection>
       </div>
     </>
