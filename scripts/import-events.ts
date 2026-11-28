@@ -1,17 +1,12 @@
 // Imports Caique's event spreadsheet (CSV). Dry run by default; pass --apply to write.
 //   npm run import:events -- data/eventos.csv          (dry run)
 //   npm run import:events -- data/eventos.csv --apply
+import "./env";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/db/types";
 import { importEvents } from "../src/lib/import/apply";
 import { looksLikeSeveralBands, parseEventsCsv } from "../src/lib/import/events-csv";
-
-try {
-  process.loadEnvFile(".env.local");
-} catch {
-  // No .env.local: use the environment.
-}
 
 async function main() {
   const file = process.argv.find((a) => a.endsWith(".csv"));

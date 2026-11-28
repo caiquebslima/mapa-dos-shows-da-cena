@@ -1,5 +1,6 @@
-// Loads venues (CSV + newsletter map) and bands (CSV) into Supabase. Safe to re-run: only inserts slugs
+// Loads venues (CSV + newsletter map + data/extra-venues.json) and bands (CSV) into Supabase. Safe to re-run: only inserts slugs
 // that don't exist yet, so admin edits (names, status, map position, aliases) are never overwritten.
+import "./env";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { REGION_LIST } from "../src/lib/regions";
@@ -7,12 +8,6 @@ import { mergeVenueSeeds } from "../src/lib/seed/merge";
 import { assignSlugs } from "../src/lib/seed/slugs";
 import { parseNovaCena, type VenueSeed } from "../src/lib/seed/nova-cena";
 import { normalizeName, toSlug } from "../src/lib/text";
-
-try {
-  process.loadEnvFile(".env.local");
-} catch {
-  // No .env.local: rely on the environment (CI, prod run).
-}
 
 const db = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -47,8 +42,20 @@ async function main() {
       state: "SP",
       instagram: null,
     }));
-  const venues = mergeVenueSeeds(csvVenues, newsletter);
-  const added = venues.slice(csvVenues.length).map((v) => v.name);
+  const merged = mergeVenueSeeds(csvVenues, newsletter);
+  const added = merged.slice(csvVenues.length).map((v) => v.name);
+  // Venues in neither source (outside Greater SP, added by hand): name and region, the city follows.
+  const extraRaw: { name: string; region: string }[] = JSON.parse(
+    readFileSync("data/extra-venues.json", "utf8"),
+  );
+  const extra: VenueSeed[] = extraRaw.map((v) => ({
+    name: normalizeName(v.name),
+    region: v.region,
+    city: REGION_LIST.find((r) => r.id === v.region)?.city ?? null,
+    state: "SP",
+    instagram: null,
+  }));
+  const venues = mergeVenueSeeds(merged, extra);
 
   const venueRows = uniqueSlugs(venues, report).map((v) => ({ ...v, status: "approved" }));
   const bandRows = uniqueSlugs(bands, report).map((b) => ({ ...b, status: "approved" }));
@@ -75,7 +82,7 @@ async function main() {
   }
 
   console.log(
-    `venues: ${venueRows.length} (${csvVenues.length} from CSV, ${added.length} only on the newsletter map)`,
+    `venues: ${venueRows.length} (${csvVenues.length} from CSV, ${added.length} only on the newsletter map, ${venues.length - merged.length} from extra-venues.json)`,
   );
   console.log(`bands: ${bandRows.length}`);
   if (added.length)

@@ -2,16 +2,11 @@
 // address and coordinates and sets map_x/map_y with the map's own projection, nudging dots that would
 // overlap just far enough apart. Re-run after editing the file.
 //   npx tsx scripts/place-venues.ts
+import "./env";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { MAP_WIDTH_PX, PX_PER_UNIT, VIEWBOX } from "../src/components/map/cities";
 import { latLngToMap } from "../src/lib/geo";
-
-try {
-  process.loadEnvFile(".env.local");
-} catch {
-  // use the environment
-}
 
 const MAP_HEIGHT_PX = VIEWBOX.h * PX_PER_UNIT;
 const MIN_GAP_PX = 30;
