@@ -607,3 +607,23 @@ body::-webkit-scrollbar,
 body:has([data-nonmodal][data-state="open"]) {
   pointer-events: auto !important;
 }
+
+/* Footer on content pages; the home map fills the screen, so there it's hidden (the agenda links it). */
+.site-footer {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2.5rem;
+  border-top: 1px dashed var(--muted-ink);
+  font-size: 0.875rem;
+}
+
+.site-footer a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  text-underline-offset: 4px;
+}
+
+main.home + .site-footer {
+  display: none;
+}

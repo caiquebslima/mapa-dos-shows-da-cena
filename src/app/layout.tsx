@@ -59,6 +59,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <HeaderHeight />
         </header>
         {children}
+        {/* Content pages only: the home map fills the screen (hidden by CSS there; the agenda links it). */}
+        <footer className="site-footer">
+          <Link href="/sobre">Sobre, créditos e privacidade</Link>
+        </footer>
       </body>
     </html>
   );

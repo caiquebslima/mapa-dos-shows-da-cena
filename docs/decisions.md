@@ -223,3 +223,10 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Alternatives:** two buttons for everyone (never wrong, more clutter); choosing on the server from the User-Agent header (makes every show page dynamic).
 - **Trade-off:** the guess can be wrong (an iPhone user on Google Calendar), so the other option is one tap away; until the page loads, everyone sees the menu.
 - **Revisit when:** shows get end times, or the button is wanted on the show cards too.
+
+### 34. About page with credits, privacy and a public contact; 24-hour IP-hash retention (2026-11-28)
+
+- **Decision:** `/sobre` credits the data sources (A Newsletter da Música, the "Nova cena BR - SP" sheet, IBGE, OpenStreetMap under ODbL, the community), says plainly what the site stores (no accounts, ads or analytics; theme in the browser; Turnstile; hashed IP for the rate limit; hosting logs) and gives the owner's email as the public contact. It's linked from a footer on every page except the map (where it sits at the end of the agenda drawer) and from a "Não pedimos nome nem e-mail" note under both public forms. Rate-limit entries older than 24 hours are deleted on each new submission, so no scheduled job is needed.
+- **Alternatives:** a cron job to clear the log (another moving part for a table that only grows when someone submits); a contact form (needs its own captcha and storage).
+- **Trade-off:** without submissions, old hashes stay until the next one arrives; they can't be reversed to an IP without the server secret. The contact email is public and may get spam.
+- **Revisit when:** the site adds analytics, accounts or anything else the privacy section would need to mention.

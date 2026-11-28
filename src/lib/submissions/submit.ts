@@ -32,7 +32,8 @@ async function uniqueSlug(db: Db, table: "bands" | "venues", name: string): Prom
   return `${base}-${n}`;
 }
 
-/** At most RATE_LIMIT public submissions (shows and band suggestions) per IP per hour; records this one. */
+/** At most RATE_LIMIT public submissions (shows and band suggestions) per IP per hour; records this one
+ * and deletes entries older than 24 hours. */
 export async function underRateLimit(db: Db, ip: string | null): Promise<boolean> {
   const ipHash = createHash("sha256")
     .update(`${ip ?? "unknown"}${process.env.REVALIDATE_SECRET}`)
@@ -45,6 +46,9 @@ export async function underRateLimit(db: Db, ip: string | null): Promise<boolean
     .gte("created_at", since);
   if ((count ?? 0) >= RATE_LIMIT) return false;
   await db.from("submission_log").insert({ ip_hash: ipHash });
+  // Hashed IPs are only needed for the last hour; keep none older than a day (see /sobre#privacidade).
+  const dayAgo = new Date(Date.now() - 24 * 3600_000).toISOString();
+  await db.from("submission_log").delete().lt("created_at", dayAgo);
   return true;
 }
 

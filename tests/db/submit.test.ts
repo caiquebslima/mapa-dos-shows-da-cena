@@ -124,6 +124,22 @@ describe("handleSubmission", () => {
     });
   });
 
+  it("deletes rate-limit entries older than 24 hours when a new submission comes in", async () => {
+    const old = new Date(Date.now() - 25 * 3600_000).toISOString();
+    const recent = new Date(Date.now() - 2 * 3600_000).toISOString();
+    await service()
+      .from("submission_log")
+      .insert([
+        { ip_hash: "old", created_at: old },
+        { ip_hash: "recent", created_at: recent },
+      ]);
+    expect((await handleSubmission(base(), ctx({ ip: "10.0.0.1" }))).ok).toBe(true);
+    const { data } = await service().from("submission_log").select("ip_hash");
+    const hashes = data!.map((r) => r.ip_hash);
+    expect(hashes).not.toContain("old");
+    expect(hashes).toContain("recent");
+  });
+
   it("admin submissions are published right away, skip captcha, and trigger revalidation", async () => {
     let published = 0;
     const res = await handleSubmission(

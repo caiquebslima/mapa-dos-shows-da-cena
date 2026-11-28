@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { CalendarDaysIcon, ChevronRightIcon } from "lucide-react";
@@ -126,6 +127,14 @@ export function HomeView({ venues, shows, today: serverToday, children }: Props)
               Agenda
             </DrawerTitle>
             <Agenda shows={shows} venues={venues} today={today} date={date} />
+            <p className="mt-8 text-sm">
+              <Link
+                href="/sobre"
+                className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+              >
+                Sobre, créditos e privacidade
+              </Link>
+            </p>
           </div>
         </DrawerContent>
       </Drawer>

@@ -201,6 +201,12 @@ export function BandSuggest({ band }: { band: Band }) {
                       Cancelar
                     </Button>
                   </div>
+                  <p className="text-sm text-muted-foreground">
+                    Não pedimos nome nem e-mail.{" "}
+                    <a href="/sobre#privacidade" className="underline underline-offset-4">
+                      O que guardamos
+                    </a>
+                  </p>
                 </form>
               )}
             </>
