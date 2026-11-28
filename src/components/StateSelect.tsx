@@ -14,11 +14,16 @@ import { DEFAULT_UF, homePath, isUf, MAPS, UFS, type Uf } from "@/components/map
  * /pr ("/" is São Paulo). Other pages show São Paulo and switch to the chosen state's map. */
 export function StateSelect() {
   const router = useRouter();
-  const first = usePathname().split("/")[1];
+  const path = usePathname();
+  const first = path.split("/")[1];
+  // On a venue list (/casas, /rj/casas), switching state opens that state's list; elsewhere its map.
+  const onVenues = path === "/casas" || /^\/[a-z]{2}\/casas$/.test(path);
+  const target = (uf: Uf) =>
+    onVenues ? (uf === DEFAULT_UF ? "/casas" : `/${uf}/casas`) : homePath(uf);
   return (
     <StateSelectView
       current={isUf(first) ? first : DEFAULT_UF}
-      onPick={(uf) => router.push(homePath(uf))}
+      onPick={(uf) => router.push(target(uf))}
     />
   );
 }
