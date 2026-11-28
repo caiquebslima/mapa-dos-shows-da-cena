@@ -13,6 +13,7 @@ const venue = {
   address: "Rua Aparecida, 737",
   neighborhood: "Vila Santana",
   city: "Sorocaba",
+  state: "SP",
 };
 const ev = calendarEvent(show, venue, "https://mapa.example");
 

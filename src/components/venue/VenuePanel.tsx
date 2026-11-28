@@ -21,6 +21,9 @@ type Props = {
   shows: PublicShow[];
   onClose: () => void;
   returnFocusTo: () => HTMLElement | null;
+  /** Desktop: show the card in the agenda drawer (#venue-slot) of the full-page map ("/", /sp, /rj,
+   * /pr) instead of where it's rendered. */
+  inDrawer?: boolean;
   /** Phones: the nearest venues before and after this one ("‹ ›"), and how to go to one. */
   steps?: { prev: string | null; next: string | null; go: (dir: 1 | -1) => void };
 };
@@ -56,26 +59,24 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 }
 
 /** The selected venue's card: in the right drawer on desktop, in a two-height bottom sheet on mobile. */
-export function VenuePanel({ venue, shows, onClose, returnFocusTo, steps }: Props) {
+export function VenuePanel({ venue, shows, onClose, returnFocusTo, inDrawer, steps }: Props) {
   const isDesktop = useIsDesktop();
   const [snap, setSnap] = useState<number | string | null>(PEEK);
   const now = new Date();
   const upcoming = shows.filter((s) => new Date(s.starts_at) >= now);
   const nextShow = upcoming.find((s) => !s.canceled_at);
 
-  // Home page: wait for the drawer's slot to exist (the drawer mounts its content when it opens).
+  // In the drawer: wait for its slot to exist (the drawer mounts its content when it opens). It used to
+  // check for the path "/", so on /rj and /pr the card was drawn over the map instead.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  const [onHome] = useState(
-    () => typeof window !== "undefined" && window.location.pathname === "/",
-  );
   useEffect(() => {
-    if (!isDesktop || !onHome) return;
+    if (!isDesktop || !inDrawer) return;
     const find = () => setSlot(document.getElementById("venue-slot"));
     find();
     const watch = new MutationObserver(find);
     watch.observe(document.body, { childList: true, subtree: true });
     return () => watch.disconnect();
-  }, [isDesktop, onHome]);
+  }, [isDesktop, inDrawer]);
 
   // Desktop: Esc closes the card from anywhere on the page, like closing a place in Google Maps.
   useEffect(() => {
@@ -114,8 +115,8 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo, steps }: Prop
         </Card>
       </>
     );
-    // On the home page the card lives in the right drawer (which may mount a moment later); elsewhere in place.
-    if (onHome) return slot ? createPortal(card, slot) : null;
+    // On a full-page map the card lives in the right drawer (which may mount a moment later).
+    if (inDrawer) return slot ? createPortal(card, slot) : null;
     return card;
   }
 

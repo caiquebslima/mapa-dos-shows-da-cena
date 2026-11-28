@@ -13,6 +13,8 @@ export const DEFAULT_UF: Uf = "sp";
 type StateInfo = {
   /** "São Paulo", "Rio de Janeiro", "Paraná". */
   name: string;
+  /** The capital's name, for addresses with no city ("Curitiba"). */
+  capital: string;
   /** The map draws only the capital (plus a few neighbors), not the whole state. */
   capitalOnly: boolean;
   /** "Perto de mim" on the map. Off on capital-only maps, where almost everyone is "outside". */
@@ -20,9 +22,9 @@ type StateInfo = {
 };
 
 export const STATES: Record<Uf, StateInfo> = {
-  sp: { name: "São Paulo", capitalOnly: false, locate: true },
-  rj: { name: "Rio de Janeiro", capitalOnly: true, locate: false },
-  pr: { name: "Paraná", capitalOnly: true, locate: false },
+  sp: { name: "São Paulo", capital: "São Paulo", capitalOnly: false, locate: true },
+  rj: { name: "Rio de Janeiro", capital: "Rio de Janeiro", capitalOnly: true, locate: false },
+  pr: { name: "Paraná", capital: "Curitiba", capitalOnly: true, locate: false },
 };
 
 /** The codes venues store in their `state` column ("SP", "RJ", "PR"). */

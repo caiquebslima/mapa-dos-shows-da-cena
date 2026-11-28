@@ -321,6 +321,7 @@ export function VenueMap({
           shows={shows.filter((s) => s.venue_id === selected.id)}
           onClose={closePanel}
           returnFocusTo={() => pinRefs.current.get(selected.id) ?? null}
+          inDrawer={background}
           steps={{
             prev: nameOf(stepTour(tour, selected.slug, -1)),
             next: nameOf(stepTour(tour, selected.slug, 1)),

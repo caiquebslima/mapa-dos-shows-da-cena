@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Next's dev badge sat on top of the map's zoom buttons (bottom left); dev only.
+  devIndicators: { position: "bottom-right" },
   partialPrefetching: true,
   cacheLife: {
     // Public data: refreshed once a day (the midnight cron) or on demand via cacheTag("content").

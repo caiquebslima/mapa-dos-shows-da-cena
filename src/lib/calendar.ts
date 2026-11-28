@@ -18,6 +18,7 @@ type Venue = {
   address: string | null;
   neighborhood: string | null;
   city: string | null;
+  state: string;
 };
 
 export type CalendarEvent = {
