@@ -128,7 +128,9 @@ async function ShowContent({ id }: { id: Promise<string> }) {
           />
         )}
         {/* Any show, past or canceled too: the link opens this page directly. */}
-        <CopyLink path={`/shows/${show.id}`} />
+        <div className="-ml-2 flex flex-wrap items-center">
+          <CopyLink path={`/shows/${show.id}`} />
+        </div>
       </header>
 
       <Section title="Bandas">

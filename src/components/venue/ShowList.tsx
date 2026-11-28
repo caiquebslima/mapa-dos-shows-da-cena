@@ -108,7 +108,6 @@ export function ShowList({
                   )}
                   {/* Copies the show page's link (it opens straight on this show). */}
                   <CopyLink
-                    compact
                     path={`/shows/${s.id}`}
                     label={`Copiar link do show${lineup ? `: ${lineup}` : ""}`}
                   />
