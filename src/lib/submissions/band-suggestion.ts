@@ -1,7 +1,15 @@
-import { cleanUrl, normalizeName } from "@/lib/text";
+import { cleanUrl, normalizeName, stripInvisible } from "@/lib/text";
 
 // Corrections visitors suggest on a band page. Validation only: storing them (with captcha and rate
 // limit) is in ./suggest.ts, applying them is the admin's review (src/lib/admin/review.ts).
+//
+// The value comes from a free text area, so it's treated as plain text all the way: capped in length,
+// stripped of invisible characters, and each field accepts only its own shape (a name without markup
+// or links, a link on that one site, four digits). It's stored through parameterized queries and
+// rendered by React, which escapes it; it's never put into HTML, a URL or a query by hand.
+
+/** Longest text accepted before any cleaning (a name is 80, a link a few hundred). */
+const MAX_RAW = 1000;
 
 export const SUGGESTION_FIELDS = ["name", "instagram", "spotify", "founded_year"] as const;
 export type SuggestionField = (typeof SUGGESTION_FIELDS)[number];
@@ -21,7 +29,9 @@ function urlOn(value: string, hosts: string[]): string | null {
 export function parseBandSuggestion(input: unknown, year: string): Result {
   const i = (input ?? {}) as Record<string, unknown>;
   const band = typeof i.band === "string" ? i.band.trim() : "";
-  const raw = typeof i.value === "string" ? i.value : "";
+  const typed = typeof i.value === "string" ? i.value : "";
+  if (typed.length > MAX_RAW) return { ok: false, errors: { value: "Texto longo demais" } };
+  const raw = stripInvisible(typed);
   const field = i.field as SuggestionField;
   if (!band || band.length > 200) return { ok: false, errors: { form: "Banda não encontrada" } };
   if (!SUGGESTION_FIELDS.includes(field))
@@ -31,6 +41,8 @@ export function parseBandSuggestion(input: unknown, year: string): Result {
   let error = "";
   switch (field) {
     case "name":
+      if (/[<>]|:\/\/|www\./i.test(raw))
+        return { ok: false, errors: { value: "Escreva só o nome, sem links nem símbolos < >" } };
       value = normalizeName(raw);
       if (!value || value.length > 80) [value, error] = [null, "Escreva o nome (até 80 letras)"];
       break;

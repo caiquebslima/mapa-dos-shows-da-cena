@@ -73,12 +73,12 @@ export function ShowList({
                 {s.bands.map((b, j) => (
                   <span key={b.slug}>
                     {j > 0 && " + "}
-                    <a
+                    <Link
                       href={`/bandas/${b.slug}`}
                       className="relative z-10 underline decoration-1 underline-offset-2"
                     >
                       {b.name}
-                    </a>
+                    </Link>
                   </span>
                 ))}
               </p>

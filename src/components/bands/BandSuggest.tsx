@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Req } from "@/components/forms/required";
 import Script from "next/script";
 import { useRef, useState } from "react";
 import { PencilIcon } from "lucide-react";
@@ -19,28 +20,28 @@ type Band = {
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
-/** What each button asks for. `current` is shown so people see what they're correcting. */
+/** What can be corrected. `current` is shown so people see what they're correcting. */
 function fieldsOf(b: Band) {
   const spotify = b.listen_url?.includes("spotify") ? b.listen_url : null;
   return [
-    { field: "name", button: "Corrigir nome", label: "Nome certo da banda", current: b.name },
+    { field: "name", button: "Nome", label: "Nome certo da banda", current: b.name },
     {
       field: "instagram",
-      button: b.instagram ? "Corrigir Instagram" : "Adicionar Instagram",
+      button: "Instagram",
       label: "Link do Instagram",
       current: b.instagram,
       placeholder: "https://www.instagram.com/…",
     },
     {
       field: "spotify",
-      button: spotify ? "Corrigir Spotify" : "Adicionar Spotify",
+      button: "Spotify",
       label: "Link do Spotify",
       current: spotify,
       placeholder: "https://open.spotify.com/artist/…",
     },
     {
       field: "founded_year",
-      button: b.founded_year ? "Corrigir ano de início" : "Informar ano de início",
+      button: "Ano de início",
       label: "Ano em que a banda começou",
       current: b.founded_year ? String(b.founded_year) : null,
       placeholder: "2019",
@@ -54,10 +55,12 @@ function fieldsOf(b: Band) {
   }[];
 }
 
-/** "Viu algo errado?": buttons that open a one-field form. Suggestions go to the admin for review. */
+/** "Sugerir correção", like a wiki's edit link: one button, then a form where you pick what's wrong
+ * and write the right value in one text area. Suggestions go to the admin for review. */
 export function BandSuggest({ band }: { band: Band }) {
   const fields = fieldsOf(band);
-  const [open, setOpen] = useState<SuggestionField | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [open, setOpen] = useState<SuggestionField>("name");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
@@ -80,14 +83,14 @@ export function BandSuggest({ band }: { band: Band }) {
     widgetId.current = undefined;
     widgetEl.current = null;
     token.current = "";
-    setOpen(null);
+    setIsOpen(false);
+    setOpen("name");
     setErrors({});
     setDone(false);
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!open) return;
     const value = String(new FormData(e.currentTarget).get("value") ?? "");
     setSending(true);
     try {
@@ -114,27 +117,23 @@ export function BandSuggest({ band }: { band: Band }) {
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         onReady={renderCaptcha}
       />
-      <h2 id="sugerir" className="text-lg font-bold">
-        Viu algo errado?
+      <h2 id="sugerir" className="sr-only">
+        Sugerir correção
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Sugira uma correção. Ela passa por revisão antes de aparecer no site.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {fields.map((f) => (
-          <Button key={f.field} variant="outline" onClick={() => setOpen(f.field)}>
-            <PencilIcon aria-hidden /> {f.button}
-          </Button>
-        ))}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Button variant="outline" onClick={() => setIsOpen(true)}>
+          <PencilIcon aria-hidden /> Sugerir correção
+        </Button>
+        <span className="text-sm text-muted-foreground">
+          Passa por revisão antes de aparecer no site.
+        </span>
       </div>
 
-      <Dialog open={open !== null} onOpenChange={(o) => !o && close()}>
+      <Dialog open={isOpen} onOpenChange={(o) => !o && close()}>
         <DialogContent showCloseButton={false} className="doodle gap-4 bg-background">
           {current && (
             <>
-              <DialogTitle className="text-lg font-bold">
-                {current.button}: {band.name}
-              </DialogTitle>
+              <DialogTitle className="text-lg font-bold">Sugerir correção: {band.name}</DialogTitle>
               {done ? (
                 <>
                   <p role="status" className="font-bold">
@@ -146,6 +145,29 @@ export function BandSuggest({ band }: { band: Band }) {
                 </>
               ) : (
                 <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+                  <fieldset className="flex flex-col gap-1">
+                    <legend className="mb-1 font-bold">
+                      O que está errado ou faltando? <Req />
+                    </legend>
+                    <div className="flex flex-wrap gap-x-4">
+                      {fields.map((f) => (
+                        <label key={f.field} className="inline-flex min-h-11 items-center gap-2">
+                          <input
+                            type="radio"
+                            name="field"
+                            value={f.field}
+                            checked={open === f.field}
+                            onChange={() => {
+                              setOpen(f.field);
+                              setErrors({});
+                            }}
+                            className="size-4 accent-current"
+                          />
+                          {f.button}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                   <DialogDescription>
                     {current.current
                       ? `Hoje está: ${current.current}`
@@ -157,25 +179,25 @@ export function BandSuggest({ band }: { band: Band }) {
                     </p>
                   )}
                   <label className="flex flex-col gap-1 font-bold">
-                    {current.label}
-                    <input
+                    <span>
+                      {current.label} <Req />
+                    </span>
+                    {/* One text area for every field; the server checks it per field
+                        (parseBandSuggestion) and it's only ever shown as escaped text. */}
+                    <textarea
+                      key={current.field}
                       name="value"
-                      type={
-                        current.field === "name"
-                          ? "text"
-                          : current.field === "founded_year"
-                            ? "text"
-                            : "url"
-                      }
-                      inputMode={current.field === "founded_year" ? "numeric" : undefined}
+                      rows={current.field === "name" ? 2 : 3}
                       maxLength={current.field === "founded_year" ? 4 : 500}
                       defaultValue={current.field === "name" ? band.name : ""}
                       placeholder={"placeholder" in current ? current.placeholder : undefined}
+                      inputMode={current.field === "founded_year" ? "numeric" : undefined}
                       aria-invalid={!!errors.value}
                       aria-describedby={errors.value ? "sugestao-erro" : undefined}
                       autoComplete="off"
+                      spellCheck={current.field === "name"}
                       required
-                      className="text-input font-normal"
+                      className="text-input resize-y font-normal"
                     />
                   </label>
                   {errors.value && (

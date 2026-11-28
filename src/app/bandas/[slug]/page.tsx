@@ -3,10 +3,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BandSuggest } from "@/components/bands/BandSuggest";
 import { JsonLd } from "@/components/JsonLd";
-import { ufOfState, type Uf } from "@/components/map/cities";
-import { activeCityIds } from "@/components/map/geometry";
-import { MapArt } from "@/components/map/MapArt";
-import { VenueMap } from "@/components/map/VenueMap";
 import { ShowList } from "@/components/venue/ShowList";
 import { cachedBandIndex, cachedBandPage } from "@/lib/db/cached";
 import { musicEventJsonLd } from "@/lib/seo";
@@ -49,15 +45,6 @@ async function BandContent({ slug }: { slug: Promise<string> }) {
   if (!data) notFound();
   const { band, upcoming, past, venues } = data;
   const venueById = new Map(venues.map((v) => [v.id, v]));
-  // One map per state: show the state where most of the upcoming shows are.
-  const perState = new Map<Uf, number>();
-  for (const s of upcoming) {
-    const uf = ufOfState(venueById.get(s.venue_id)?.state);
-    perState.set(uf, (perState.get(uf) ?? 0) + 1);
-  }
-  const uf = [...perState].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "sp";
-  const mapShows = upcoming.filter((s) => ufOfState(venueById.get(s.venue_id)?.state) === uf);
-  const mapVenues = venues.filter((v) => mapShows.some((s) => s.venue_id === v.id));
 
   return (
     <main className="page">
@@ -85,23 +72,6 @@ async function BandContent({ slug }: { slug: Promise<string> }) {
         <h2 id="upcoming-title">Próximos shows</h2>
         <ShowList shows={upcoming} venueOf={(s) => venueById.get(s.venue_id)} />
       </section>
-
-      {mapShows.length > 0 && (
-        <section aria-label="Onde a banda vai tocar">
-          <Suspense
-            fallback={<MapArt uf={uf} activeCityIds={activeCityIds(uf, mapVenues, mapShows)} />}
-          >
-            <VenueMap
-              uf={uf}
-              venues={mapVenues}
-              shows={mapShows}
-              highlightedVenueIds={mapVenues.map((v) => v.id)}
-            >
-              <MapArt uf={uf} activeCityIds={activeCityIds(uf, mapVenues, mapShows)} />
-            </VenueMap>
-          </Suspense>
-        </section>
-      )}
 
       <section data-past aria-labelledby="past-title">
         <h2 id="past-title">Shows passados</h2>

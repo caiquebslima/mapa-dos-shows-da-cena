@@ -15,6 +15,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { Req, RequiredNote } from "@/components/forms/required";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
@@ -60,17 +61,21 @@ function Field({
   error,
   children,
   hint,
+  required,
 }: {
   label: string;
   id: string;
   error?: string;
   hint?: string;
+  /** Shows the "*" (the control itself says required to screen readers). */
+  required?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id} id={`${id}-label`} className="text-base font-bold">
         {label}
+        {required && <Req />}
       </Label>
       {children}
       {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
@@ -114,6 +119,7 @@ function VenuePicker({
           aria-expanded={open}
           aria-labelledby={`${id}-label`}
           aria-invalid={invalid}
+          aria-required
           className="w-full justify-between font-normal"
         >
           <span className={cn("truncate", !current && "text-muted-foreground")}>
@@ -243,6 +249,7 @@ function BandPicker({
             aria-expanded={open}
             aria-labelledby={`${id}-label`}
             aria-invalid={invalid}
+            aria-required
             disabled={full}
             className="w-full justify-between font-normal"
           >
@@ -352,6 +359,7 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
               instagram: String(form.get("venue_instagram") ?? "") || undefined,
               address: String(form.get("venue_address") ?? "") || undefined,
               state: newVenueState.toUpperCase(),
+              city: String(form.get("venue_city") ?? "") || undefined,
             }
           : venue
             ? { kind: "existing", id: venue }
@@ -401,13 +409,14 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         onReady={renderCaptcha}
       />
+      <RequiredNote />
       {errors.form && (
         <p role="alert" className="doodle-alt p-3 font-bold text-destructive">
           {errors.form}
         </p>
       )}
 
-      <Field label="Casa" id={id("venue")} error={errors.venue}>
+      <Field label="Casa" id={id("venue")} error={errors.venue} required>
         <VenuePicker
           id={id("venue")}
           venues={venues}
@@ -423,16 +432,17 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
       {venue === NEW_VENUE && (
         <fieldset className="doodle-alt flex flex-col gap-4 p-4">
           <legend className="px-1 font-bold">Casa nova (vai para aprovação)</legend>
-          <Field label="Nome da casa" id={id("venue-name")}>
+          <Field label="Nome da casa" id={id("venue-name")} required>
             <Input
               id={id("venue-name")}
               name="venue_name"
+              required
               maxLength={80}
               value={newVenueName}
               onChange={(e) => setNewVenueName(e.target.value)}
             />
           </Field>
-          <Field label="Estado" id={id("venue-state")}>
+          <Field label="Estado" id={id("venue-state")} required>
             <Select value={newVenueState} onValueChange={(uf) => setNewVenueState(uf as Uf)}>
               <SelectTrigger id={id("venue-state")} className="w-full">
                 <SelectValue />
@@ -445,6 +455,15 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
                 ))}
               </SelectContent>
             </Select>
+          </Field>
+          <Field label="Cidade" id={id("venue-city")}>
+            <Input
+              id={id("venue-city")}
+              name="venue_city"
+              maxLength={80}
+              autoComplete="off"
+              placeholder={MAPS[newVenueState].capital.name}
+            />
           </Field>
           <Field label="Endereço" id={id("venue-address")} hint="Rua e número, se souber.">
             <Input
@@ -467,7 +486,7 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
       )}
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Data" id={id("date")} error={errors.date}>
+        <Field label="Data" id={id("date")} error={errors.date} required>
           <DatePicker
             id={id("date")}
             aria-labelledby={`${id("date")}-label`}
@@ -478,12 +497,13 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
             className="w-full"
           />
         </Field>
-        <Field label="Horário" id={id("time")} error={errors.time} hint="Ex.: 19 ou 19:30">
+        <Field label="Horário" id={id("time")} error={errors.time} hint="Ex.: 19 ou 19:30" required>
           {/* Text, not type="time": that one shows AM/PM on 12-hour devices. */}
           <Input
             id={id("time")}
             inputMode="numeric"
             autoComplete="off"
+            required
             maxLength={5}
             placeholder="21:00"
             value={time}
@@ -494,7 +514,7 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
         </Field>
       </div>
 
-      <Field label="Bandas" id={id("bands")} error={errors.bands}>
+      <Field label="Bandas" id={id("bands")} error={errors.bands} required>
         <BandPicker
           id={id("bands")}
           bands={bands}

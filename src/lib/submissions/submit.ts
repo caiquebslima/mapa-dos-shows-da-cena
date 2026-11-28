@@ -71,7 +71,7 @@ async function resolveVenue(
     return { id: found, pending: data?.status !== "approved" };
   }
   const region = REGION_LIST.find((r) => r.id === v.region);
-  const city = region?.city ?? null;
+  const city = region?.city ?? v.city ?? null;
   const { data, error } = await db
     .from("venues")
     .insert({

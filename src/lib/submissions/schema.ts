@@ -49,6 +49,12 @@ const venue = z.discriminatedUnion(
         .pipe(z.string().max(200, "Endereço muito longo (máximo 200)"))
         .transform((a) => a || undefined)
         .optional(),
+      city: z
+        .string()
+        .transform(normalizeName)
+        .pipe(z.string().max(80, "Cidade muito longa (máximo 80)"))
+        .transform((c) => c || undefined)
+        .optional(),
       // Which state's map the venue goes on ("SP", "RJ", "PR"); older clients send none.
       state: z
         .enum(UFS.map((u) => u.toUpperCase()) as [string, ...string[]], "Escolha o estado")

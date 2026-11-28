@@ -97,7 +97,7 @@ describe("handleSubmission", () => {
 
   it("puts a new venue on the state the submitter chose", async () => {
     const res = await handleSubmission(
-      { ...base(), venue: { kind: "new", name: "Circo Novo", state: "RJ" } },
+      { ...base(), venue: { kind: "new", name: "Circo Novo", state: "RJ", city: "Niterói" } },
       ctx(),
     );
     expect(res.ok).toBe(true);

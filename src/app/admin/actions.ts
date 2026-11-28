@@ -8,7 +8,6 @@ import {
   reviewEvent,
   reviewSuggestion,
   reviewVenue,
-  setVenuePosition,
   updateBand,
   updateEvent,
   updateLineup,
@@ -95,15 +94,11 @@ export async function adminAction(
         neighborhood: str(form, "neighborhood"),
         region: str(form, "region") || null,
         address: str(form, "address"),
-        lat: num(form, "lat"),
-        lng: num(form, "lng"),
+        coordinates: str(form, "coordinates"),
         instagram: str(form, "instagram"),
         website: str(form, "website"),
         aliases: list(form, "aliases"),
       });
-      break;
-    case "venue.position":
-      result = await setVenuePosition(db, id, Number(str(form, "x")), Number(str(form, "y")));
       break;
     case "unmatched.resolve":
       result = await resolveUnmatchedVenue(db, str(form, "name"), str(form, "venue_id"));

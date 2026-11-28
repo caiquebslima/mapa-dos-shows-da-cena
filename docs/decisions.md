@@ -244,3 +244,10 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Alternatives:** one map with all three states (far apart, mostly empty land between them, and a much heavier page); the state in a query parameter (`/?uf=rj`; the user asked for `/rj`).
 - **Trade-off:** the public form doesn't ask for a state, so a new venue submitted for Rio arrives as São Paulo's until an admin sets its region. "Perto de mim" on a capital-only map treats anywhere outside the capital as outside.
 - **Revisit when:** a state gets shows outside its capital (rebuild its map without `--capital-only`), or more states join.
+
+### 37. Venue positions come from pasted Google Maps coordinates (2026-11-28)
+
+- **Decision:** the admin venue form has one required "Coordenadas" field, the "lat, lng" Google Maps copies; saving sets lat/lng and computes the dot (map_x/map_y) on the venue's state map. The click-to-place map on that page is gone. A venue can't be approved without coordinates. Supersedes placing dots by hand.
+- **Why:** the placement map was heavy (the whole state's art in the admin) and imprecise; coordinates are exact and quick to copy.
+- **Trade-off:** dots aren't nudged apart when two venues are very close (scripts/place-venues.ts still does that for data/venue-locations.json).
+- **Revisit when:** close venues end up overlapping.

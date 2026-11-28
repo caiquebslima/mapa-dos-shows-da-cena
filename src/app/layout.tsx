@@ -6,11 +6,12 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import "./globals.css";
 import "@/styles/theme.css";
 import { cn } from "@/lib/utils";
-import { MusicIcon } from "lucide-react";
+import { MusicIcon, SpeakerIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HeaderHeight } from "@/components/HeaderHeight";
 import { Suspense } from "react";
 import { StateSelect, StateSelectView } from "@/components/StateSelect";
+import { NavProgress } from "@/components/NavProgress";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SubmitLink, SubmitLinkView } from "@/components/SubmitLink";
 
@@ -54,6 +55,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <span className="sr-only sm:not-sr-only">Bandas</span>
               </Link>
             </Button>
+            <Button asChild variant="outline" size="sm" className="size-11 px-0 sm:w-auto sm:px-3">
+              <Link href="/casas" aria-label="Casas">
+                <SpeakerIcon aria-hidden />
+                <span className="sr-only sm:not-sr-only">Casas</span>
+              </Link>
+            </Button>
             <Suspense fallback={<SubmitLinkView />}>
               <SubmitLink />
             </Suspense>
@@ -64,6 +71,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         <Suspense>
           <SiteFooter />
+        </Suspense>
+        <Suspense>
+          <NavProgress />
         </Suspense>
       </body>
     </html>

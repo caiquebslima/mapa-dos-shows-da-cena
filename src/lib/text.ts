@@ -30,6 +30,16 @@ const NO_FRAGMENT_HOSTS = ["instagram.com", "spotify.com", "spotify.link"];
 const onHost = (host: string, list: string[]) =>
   list.some((h) => host === h || host.endsWith(`.${h}`));
 
+/** Drops characters nobody types on purpose: control characters (except tab and line breaks, which
+ * normalizeName collapses), zero-width ones, and the invisible marks that flip text direction (used
+ * to disguise text). For free text from visitors, before any other check. */
+export function stripInvisible(text: string): string {
+  return text.replace(
+    /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g,
+    "",
+  );
+}
+
 /** Returns the URL without tracking params (and, on Instagram/Spotify, without #fragment), or null
  * if it isn't an http(s) URL. */
 export function cleanUrl(url: string): string | null {

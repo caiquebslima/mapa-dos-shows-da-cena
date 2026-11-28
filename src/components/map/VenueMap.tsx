@@ -432,8 +432,10 @@ export function VenueMap({
                   {
                     left: `${v.map_x}%`,
                     top: `${v.map_y}%`,
+                    // Whole px: Math.hypot's last digits differ between the server and the
+                    // browser, and the unrounded number made React report a hydration mismatch.
                     "--gap": Number.isFinite(nearest.get(v.id))
-                      ? nearest.get(v.id)! * PX_PER_UNIT * zoom
+                      ? Math.round(nearest.get(v.id)! * PX_PER_UNIT * zoom)
                       : 44,
                   } as React.CSSProperties
                 }

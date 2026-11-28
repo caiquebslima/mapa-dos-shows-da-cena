@@ -143,8 +143,9 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
     id: v.id,
     href: `/admin/casas/${v.id}`,
     status: v.status as Status,
-    cells: [v.name, v.city ?? "—", v.map_x === null ? "Sem posição" : "No mapa"],
-    search: `${v.name} ${v.city ?? ""}`,
+    cells: [v.name, v.city ?? "—", v.map_x === null ? "Sem coordenadas" : "No mapa"],
+    // Typing "sem coordenadas" in the table's search lists the venues still off the map.
+    search: `${v.name} ${v.city ?? ""} ${v.map_x === null ? "sem coordenadas" : ""}`,
   }));
 
   const pendingTotal =
@@ -240,7 +241,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           />
 
           <Queue
-            title="Casas sem posição"
+            title="Casas sem coordenadas"
             empty="Todas as casas estão no mapa."
             items={(unplaced.data ?? []).map((v) => (
               <li key={v.id}>
@@ -249,7 +250,9 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
                   kind="Mapa"
                   title={v.name}
                   detail={
-                    v.city ? `${v.city} · falta posicionar no mapa` : "Falta posicionar no mapa"
+                    v.city
+                      ? `${v.city} · faltam as coordenadas (Google Maps) para aparecer no mapa`
+                      : "Faltam as coordenadas (Google Maps) para aparecer no mapa"
                   }
                 />
               </li>

@@ -6,7 +6,6 @@ import {
   reviewEvent,
   reviewSuggestion,
   reviewVenue,
-  setVenuePosition,
   updateBand,
   updateEvent,
   updateLineup,
@@ -100,23 +99,27 @@ describe("admin review", () => {
     });
   });
 
-  it("venues need a position before approval; positions are validated and rounded", async () => {
-    const venue = await insertVenue({ status: "pending" });
+  it("venues need coordinates before approval; they place the dot on the state's map", async () => {
+    const venue = await insertVenue({ status: "pending", map_x: null, map_y: null });
     expect(await reviewVenue(admin, venue.id, "approved")).toEqual({
       ok: false,
-      error: "Posicione a casa no mapa antes de aprovar",
+      error: "Cole as coordenadas da casa antes de aprovar",
     });
-    expect(await setVenuePosition(admin, venue.id, 120, 5)).toEqual({
+    const fields = { name: venue.name, coordinates: "48.85, 2.35" };
+    expect(await updateVenue(admin, venue.id, fields)).toEqual({
       ok: false,
-      error: "Posição fora do mapa",
+      error: "Coordenadas inválidas: cole as do Google Maps (ex.: -23.5580, -46.6868)",
     });
-    expect(await setVenuePosition(admin, venue.id, 25.1234, 50.5678)).toEqual({ ok: true });
+    expect(
+      await updateVenue(admin, venue.id, { ...fields, coordinates: "-23.558048, -46.686836" }),
+    ).toEqual({ ok: true });
     const { data } = await service()
       .from("venues")
-      .select("map_x, map_y")
+      .select("lat, lng, map_x, map_y")
       .eq("id", venue.id)
       .single();
-    expect([Number(data!.map_x), Number(data!.map_y)]).toEqual([25.12, 50.57]);
+    expect(data).toMatchObject({ lat: -23.558048, lng: -46.686836 });
+    expect(Number(data!.map_x)).toBeGreaterThan(0);
     expect(await reviewVenue(admin, venue.id, "approved")).toEqual({ ok: true });
   });
 
@@ -164,8 +167,7 @@ describe("admin review", () => {
         neighborhood: "Pinheiros",
         region: "zona-oeste",
         address: "Rua X, 1",
-        lat: -23.5,
-        lng: -46.6,
+        coordinates: "-23.5, -46.6",
         instagram: "",
         website: "",
         aliases: ["Rockambole"],

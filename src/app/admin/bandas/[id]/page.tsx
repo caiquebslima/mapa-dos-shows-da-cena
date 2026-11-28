@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { AdminForm, DecisionButtons } from "@/components/admin/AdminForm";
 import { AdminPageHeader, AdminSection, type Status } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
+import { Req, RequiredNote } from "@/components/forms/required";
 import { requireAdmin } from "@/lib/auth/admin";
 import { SUGGESTION_LABEL, type SuggestionField } from "@/lib/submissions/band-suggestion";
 import { createServerClient } from "@/lib/supabase/server";
@@ -63,8 +64,12 @@ export default async function AdminBand({ params }: PageProps<"/admin/bandas/[id
         </div>
         <AdminSection title="Editar" id="editar">
           <AdminForm op="band.update" id={b.id}>
+            <RequiredNote />
             <label>
-              Nome <input name="name" defaultValue={b.name} required className="text-input" />
+              <span>
+                Nome <Req />
+              </span>
+              <input name="name" defaultValue={b.name} required className="text-input" />
             </label>
             <label>
               Instagram{" "}

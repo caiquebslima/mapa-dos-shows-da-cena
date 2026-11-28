@@ -3,6 +3,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/lib/db/types";
+import { MAPS, ufOfState } from "@/components/map/cities";
+import { latLngToMap, parseCoordinates } from "@/lib/geo";
 import { REGION_LIST } from "@/lib/regions";
 import { cleanUrl, normalizeName, searchKey, toSlug } from "@/lib/text";
 import type { LineupEntry } from "./lineup";
@@ -173,31 +175,14 @@ export async function updateBand(
   return replaceAliases(db, "band", id, f.aliases ?? []);
 }
 
-/** Approve or reject a venue. A venue can't go live without a dot on the map. */
+/** Approve or reject a venue. A venue can't go live without a dot on the map (its coordinates). */
 export async function reviewVenue(db: Db, id: string, decision: Decision): Promise<AdminResult> {
   if (decision === "approved") {
     const { data } = await db.from("venues").select("map_x").eq("id", id).single();
     if (!data) return notFound;
-    if (data.map_x === null) return fail("Posicione a casa no mapa antes de aprovar");
+    if (data.map_x === null) return fail("Cole as coordenadas da casa antes de aprovar");
   }
   const { data } = await db.from("venues").update({ status: decision }).eq("id", id).select("id");
-  return data?.length ? ok : notFound;
-}
-
-export async function setVenuePosition(
-  db: Db,
-  id: string,
-  x: number,
-  y: number,
-): Promise<AdminResult> {
-  if (![x, y].every((n) => Number.isFinite(n) && n >= 0 && n <= 100))
-    return fail("Posição fora do mapa");
-  const round = (n: number) => Math.round(n * 100) / 100;
-  const { data } = await db
-    .from("venues")
-    .update({ map_x: round(x), map_y: round(y) })
-    .eq("id", id)
-    .select("id");
   return data?.length ? ok : notFound;
 }
 
@@ -209,8 +194,8 @@ export async function updateVenue(
     neighborhood?: string;
     region?: string | null;
     address?: string;
-    lat?: number | null;
-    lng?: number | null;
+    /** "lat, lng" copied from Google Maps: sets lat/lng and the dot on the venue's state map. */
+    coordinates: string;
     instagram?: string;
     website?: string;
     aliases?: string[];
@@ -218,7 +203,16 @@ export async function updateVenue(
 ): Promise<AdminResult> {
   const name = normalizeName(f.name);
   if (!name) return fail("Nome vazio");
+  const point = parseCoordinates(f.coordinates);
+  if (!point)
+    return fail("Coordenadas inválidas: cole as do Google Maps (ex.: -23.5580, -46.6868)");
   const region = REGION_LIST.find((r) => r.id === f.region);
+  // The region picks the state; with no region the venue keeps the state it had.
+  const state =
+    region?.state ??
+    (await db.from("venues").select("state").eq("id", id).maybeSingle()).data?.state;
+  if (!state) return notFound;
+  const { x, y } = latLngToMap(point.lat, point.lng, MAPS[ufOfState(state)]);
   const { data } = await db
     .from("venues")
     .update({
@@ -226,11 +220,12 @@ export async function updateVenue(
       neighborhood: f.neighborhood ? normalizeName(f.neighborhood) : null,
       region: region?.id ?? null,
       city: region?.city ?? null,
-      // The region picks the map (state); with no region the venue keeps the state it had.
-      ...(region ? { state: region.state } : {}),
+      state,
       address: f.address ? normalizeName(f.address) : null,
-      lat: f.lat ?? null,
-      lng: f.lng ?? null,
+      lat: point.lat,
+      lng: point.lng,
+      map_x: x,
+      map_y: y,
       instagram: urlOrNull(f.instagram),
       website: urlOrNull(f.website),
     })

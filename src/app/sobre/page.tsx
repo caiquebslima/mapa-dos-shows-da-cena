@@ -117,7 +117,7 @@ export default function AboutPage() {
           <a href={`mailto:${CONTACT}`} className="font-bold underline underline-offset-4">
             {CONTACT}
           </a>
-          . Para corrigir dados de uma banda, também dá para usar o botão “Viu algo errado?” na
+          . Para corrigir dados de uma banda, também dá para usar o botão “Sugerir correção” na
           página dela.
         </p>
       </Section>

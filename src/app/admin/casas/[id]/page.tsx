@@ -1,10 +1,8 @@
 import { notFound } from "next/navigation";
 import { AdminForm, DecisionButtons } from "@/components/admin/AdminForm";
 import { AdminPageHeader, AdminSection, type Status } from "@/components/admin/ui";
+import { Req, RequiredNote } from "@/components/forms/required";
 import { Button } from "@/components/ui/button";
-import { PlacementTool } from "@/components/admin/PlacementTool";
-import { ufOfState } from "@/components/map/cities";
-import { MapArt } from "@/components/map/MapArt";
 import { requireAdmin } from "@/lib/auth/admin";
 import { REGION_LIST } from "@/lib/regions";
 import { createServerClient } from "@/lib/supabase/server";
@@ -13,25 +11,12 @@ export default async function AdminVenue({ params }: PageProps<"/admin/casas/[id
   await requireAdmin();
   const { id } = await params;
   const db = await createServerClient();
-  const [{ data: v }, { data: placed }] = await Promise.all([
-    db.from("venues").select("*, venue_aliases(alias)").eq("id", id).maybeSingle(),
-    db
-      .from("venues")
-      .select("id, name, map_x, map_y, state")
-      .neq("id", id)
-      .not("map_x", "is", null)
-      .neq("status", "rejected"),
-  ]);
+  const { data: v } = await db
+    .from("venues")
+    .select("*, venue_aliases(alias)")
+    .eq("id", id)
+    .maybeSingle();
   if (!v) notFound();
-  // Each state has its own map; only that state's venues share this one.
-  const uf = ufOfState(v.state);
-  const others = (placed ?? [])
-    .filter((o) => o.state === v.state)
-    .map((o) => ({
-      name: o.name,
-      x: Number(o.map_x),
-      y: Number(o.map_y),
-    }));
 
   return (
     <>
@@ -47,8 +32,12 @@ export default async function AdminVenue({ params }: PageProps<"/admin/casas/[id
 
         <AdminSection title="Editar" id="editar">
           <AdminForm op="venue.update" id={v.id}>
+            <RequiredNote />
             <label>
-              Nome <input name="name" defaultValue={v.name} required className="text-input" />
+              <span>
+                Nome <Req />
+              </span>
+              <input name="name" defaultValue={v.name} required className="text-input" />
             </label>
             <label>
               Bairro{" "}
@@ -74,22 +63,21 @@ export default async function AdminVenue({ params }: PageProps<"/admin/casas/[id
               <input name="address" defaultValue={v.address ?? ""} className="text-input" />
             </label>
             <label>
-              Latitude{" "}
+              <span>
+                Coordenadas <Req />
+              </span>
               <input
-                name="lat"
+                name="coordinates"
+                required
                 inputMode="decimal"
-                defaultValue={v.lat ?? ""}
+                placeholder="-23.5580, -46.6868"
+                defaultValue={v.lat !== null && v.lng !== null ? `${v.lat}, ${v.lng}` : ""}
                 className="text-input"
               />
-            </label>
-            <label>
-              Longitude{" "}
-              <input
-                name="lng"
-                inputMode="decimal"
-                defaultValue={v.lng ?? ""}
-                className="text-input"
-              />
+              <span className="text-xs text-muted-foreground">
+                No Google Maps, clique com o botão direito no local e clique nos números para
+                copiá-los. Eles colocam a casa no mapa.
+              </span>
             </label>
             <label>
               Instagram{" "}
@@ -124,18 +112,6 @@ export default async function AdminVenue({ params }: PageProps<"/admin/casas/[id
           </AdminForm>
         </AdminSection>
       </div>
-      <AdminSection title="Posição no mapa" id="posicao" className="mt-6">
-        <PlacementTool
-          uf={uf}
-          venueId={v.id}
-          initial={
-            v.map_x === null ? null : { name: v.name, x: Number(v.map_x), y: Number(v.map_y) }
-          }
-          others={others}
-        >
-          <MapArt uf={uf} />
-        </PlacementTool>
-      </AdminSection>
     </>
   );
 }

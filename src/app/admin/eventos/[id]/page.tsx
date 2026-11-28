@@ -4,6 +4,7 @@ import { AdminForm, DecisionButtons } from "@/components/admin/AdminForm";
 import { LineupEditor } from "@/components/admin/LineupEditor";
 import { AdminPageHeader, AdminSection, type Status } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
+import { Req, RequiredNote } from "@/components/forms/required";
 import { dayKey, formatShowDateTime, formatShowTime } from "@/lib/dates";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createServerClient } from "@/lib/supabase/server";
@@ -87,12 +88,24 @@ export default async function AdminEvent({ params }: PageProps<"/admin/eventos/[
 
         <AdminSection title="Editar" id="editar">
           <AdminForm op="event.update" id={e.id}>
+            <RequiredNote />
             <label>
-              Data{" "}
-              <input name="date" type="date" defaultValue={dayKey(start)} className="text-input" />
+              <span>
+                Data <Req />
+              </span>
+              <input
+                name="date"
+                type="date"
+                required
+                defaultValue={dayKey(start)}
+                className="text-input"
+              />
             </label>
             <label>
-              Horário <input name="time" type="time" defaultValue={hhmm} className="text-input" />
+              <span>
+                Horário <Req />
+              </span>
+              <input name="time" type="time" required defaultValue={hhmm} className="text-input" />
             </label>
             <label>
               Link dos ingressos{" "}

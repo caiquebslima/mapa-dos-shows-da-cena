@@ -101,6 +101,11 @@ body {
 }
 
 .icon-button {
+  /* Flex, so an SVG icon sits in the middle of the circle (inline it sat on the text baseline). */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   min-width: 44px;
   min-height: 44px;
   border: 2px solid var(--ink);
@@ -254,8 +259,10 @@ body {
   transition: transform 120ms ease-out;
 }
 
-.pin[data-empty] {
-  opacity: 0.45;
+/* Venues with no upcoming show stay on the map, greyed out; blue ones have shows coming up. */
+.pin[data-empty] .pin-dot {
+  background: var(--muted-ink);
+  opacity: 0.7;
 }
 
 .pin[data-active] {
@@ -660,4 +667,37 @@ body:has([data-nonmodal][data-state="open"]) {
   min-height: 44px;
   align-items: center;
   text-underline-offset: 4px;
+}
+
+/* Page loading (NavProgress): a thin ink bar sweeping along the top edge. */
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.nav-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  background: var(--ink);
+  animation: nav-progress 1.1s ease-in-out infinite;
+}
+@keyframes nav-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress::after {
+    width: 100%;
+    opacity: 0.5;
+    animation: none;
+  }
 }

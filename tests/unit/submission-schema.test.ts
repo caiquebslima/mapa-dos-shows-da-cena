@@ -62,6 +62,14 @@ describe("submissionSchema", () => {
     expect(none.success && none.data.venue).toMatchObject({ state: "SP" });
     expect(errorsOf({ ...valid, venue: { ...venue, state: "MG" } }).venue).toBe("Escolha o estado");
   });
+  it("takes an optional, trimmed city for a new venue", () => {
+    const venue = { kind: "new", name: "Casa X" };
+    const ok = submissionSchema.safeParse({ ...valid, venue: { ...venue, city: "  Piracicaba " } });
+    expect(ok.success && ok.data.venue).toMatchObject({ city: "Piracicaba" });
+    expect(errorsOf({ ...valid, venue: { ...venue, city: "x".repeat(81) } }).venue).toBe(
+      "Cidade muito longa (máximo 80)",
+    );
+  });
   it("takes an optional, trimmed address for a new venue", () => {
     const venue = { kind: "new", name: "Casa X", region: "centro" };
     const ok = submissionSchema.safeParse({

@@ -34,4 +34,27 @@ describe("parseBandSuggestion", () => {
     expect(parse("name", "   ")).toMatchObject({ ok: false });
     expect(parse("listen_url", "x")).toMatchObject({ ok: false });
   });
+
+  it("treats the text area as plain text: no markup, no hidden characters, no floods", () => {
+    // Invisible direction overrides and zero-width/control characters are dropped.
+    expect(parse("name", "Gür\u202Egel\u200B\u0007")).toMatchObject({
+      ok: true,
+      data: { value: "Gürgel" },
+    });
+    // Line breaks typed in the text area collapse to one space in a name.
+    expect(parse("name", "Gürgel\n\nEmo")).toMatchObject({ data: { value: "Gürgel Emo" } });
+    for (const markup of ["<script>alert(1)</script>", "Banda <b>x</b>", "https://x.com/banda"])
+      expect(parse("name", markup), markup).toEqual({
+        ok: false,
+        errors: { value: "Escreva só o nome, sem links nem símbolos < >" },
+      });
+    expect(parse("name", "a".repeat(5000))).toEqual({
+      ok: false,
+      errors: { value: "Texto longo demais" },
+    });
+    // A link pasted with spaces or a line break around it still works.
+    expect(parse("instagram", "\n https://www.instagram.com/gurgel/ \n")).toMatchObject({
+      ok: true,
+    });
+  });
 });
