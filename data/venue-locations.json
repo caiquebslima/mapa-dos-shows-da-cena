@@ -82,5 +82,45 @@
   "neighborhood": "Jardim Amália",
   "lat": -22.3430186,
   "lng": -49.0591378
+ },
+ "camaleao-cultural": {
+  "name": "Camaleão Cultural",
+  "region": "curitiba",
+  "address": "Rua São Francisco, 43",
+  "neighborhood": "Centro",
+  "lat": -25.428141151479448,
+  "lng": -49.26885135915759
+ },
+ "belvedere": {
+  "name": "Belvedere",
+  "region": "curitiba",
+  "address": "Rua Inácio Lustosa, 496",
+  "neighborhood": "São Francisco",
+  "lat": -25.423453279083276,
+  "lng": -49.27426482053688
+ },
+ "fumaconica-brewhouse": {
+  "name": "Fumaçônica Brewhouse",
+  "region": "curitiba",
+  "address": "Rua Mateus Leme, 2148",
+  "neighborhood": "Centro Cívico",
+  "lat": -25.408126947128682,
+  "lng": -49.27159648799446
+ },
+ "janaino-vegan-bar": {
+  "name": "Janaíno Vegan Bar",
+  "region": "curitiba",
+  "address": "Rua São Francisco, 50",
+  "neighborhood": "Centro",
+  "lat": -25.428060645959288,
+  "lng": -49.268838276356085
+ },
+ "royalty-cafe": {
+  "name": "Royalty Café",
+  "region": "curitiba",
+  "address": "Rua São Francisco, 179",
+  "neighborhood": "Centro",
+  "lat": -25.427964061641582,
+  "lng": -49.27007941497702
  }
 }

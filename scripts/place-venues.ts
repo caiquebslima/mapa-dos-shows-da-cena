@@ -1,6 +1,8 @@
 // Places venues on the map from data/venue-locations.json (address, neighborhood, geocoded lat/lng):
 // stores the address, neighborhood and coordinates and sets map_x/map_y with the map's own projection, nudging dots that would
 // overlap just far enough apart to tap one at full zoom. Re-run after editing the file.
+// An entry with "name" and "region" (an id from src/lib/regions.ts) whose slug isn't in the database
+// yet creates that venue, approved: that's how new venues with known coordinates are added.
 //   npx tsx scripts/place-venues.ts
 import "./env";
 import { readFileSync } from "node:fs";
@@ -9,6 +11,7 @@ import { MAPS, PX_PER_UNIT, type StateMap } from "../src/components/map/cities";
 import { ufOfState } from "../src/lib/states";
 import { MAX_ZOOM } from "../src/components/map/zoom";
 import { latLngToMap } from "../src/lib/geo";
+import { REGION_LIST } from "../src/lib/regions";
 
 // Dots stay where they are unless they'd be closer than a fingertip at full zoom (32 screen px). Spacing
 // them for the base zoom pushed close venues far apart (Vila Madalena ones landed in Butantã).
@@ -21,8 +24,16 @@ const db = createClient(
     auth: { persistSession: false },
   },
 );
-const places: Record<string, { address: string; neighborhood?: string; lat: number; lng: number }> =
-  JSON.parse(readFileSync("data/venue-locations.json", "utf8"));
+type Place = {
+  address: string;
+  neighborhood?: string;
+  lat: number;
+  lng: number;
+  /** For venues not in the database yet: created with this name, in this region (city, state). */
+  name?: string;
+  region?: string;
+};
+const places: Record<string, Place> = JSON.parse(readFileSync("data/venue-locations.json", "utf8"));
 
 type Dot = { x: number; y: number };
 
@@ -65,8 +76,27 @@ async function main() {
       .not("slug", "in", `(${slugs.join(",")})`),
   ]);
   const stateOf = new Map((inFile ?? []).map((v) => [v.slug, v.state]));
-  for (const slug of slugs.filter((s) => !stateOf.has(s)))
-    console.log(`? ${slug}: venue not found`);
+  for (const slug of slugs.filter((s) => !stateOf.has(s))) {
+    const p = places[slug];
+    const region = REGION_LIST.find((r) => r.id === p.region);
+    if (!p.name || !region) {
+      console.log(`? ${slug}: venue not found (add "name" and "region" to create it)`);
+      continue;
+    }
+    const { error } = await db.from("venues").insert({
+      slug,
+      name: p.name,
+      region: region.id,
+      city: region.city,
+      state: region.state,
+      status: "approved",
+    });
+    if (error) console.log(`✗ ${slug}: ${error.message}`);
+    else {
+      console.log(`+ ${slug}: created (${region.label})`);
+      stateOf.set(slug, region.state);
+    }
+  }
 
   for (const state of new Set(stateOf.values())) {
     const map = MAPS[ufOfState(state)];
