@@ -196,3 +196,10 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Decision:** the optional GitHub Actions sheet sync (plan Task 15, decision 14) is not built. Events come from the spreadsheet import (`npm run import:events`), public submissions and admin. Caique is looking for a better way to fetch events.
 - **Trade-off:** no automatic source; new shows depend on imports and submissions.
 - **Revisit when:** a better event source is chosen.
+
+### 30. Explicit privileges in migrations (2026-11-28)
+
+- **Decision:** migration 20261128000002 grants each API role only what it uses: `anon` reads the public tables, `authenticated` also writes the admin tables, `service_role` reads and writes everything; functions get execute per role. Row security still decides which rows.
+- **Why:** the first Vercel build failed with "permission denied for table bands". Local Supabase gives every role every privilege on new tables, but the cloud project grants none, so the migrations had worked only locally.
+- **Trade-off:** each new table or function needs its grants written in its migration (rule in CLAUDE.md); in exchange the visitor role can't even attempt writes, and server-only tables are unreachable from the browser key.
+- **Revisit when:** never likely.
