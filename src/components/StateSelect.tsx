@@ -40,7 +40,7 @@ export function StateSelectView({
       <SelectTrigger
         // The visible text (the state's name) must be part of the name (WCAG 2.5.3).
         aria-label={`Estado: ${MAPS[current].name}`}
-        className="bg-transparent text-xl font-bold sm:text-2xl dark:bg-transparent"
+        className="bg-transparent text-lg font-bold sm:text-xl dark:bg-transparent"
       >
         <SelectValue />
       </SelectTrigger>

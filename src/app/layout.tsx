@@ -39,15 +39,18 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         <header className="site-header">
-          {/* Phones: title on top, state right below, left edges lined up. From sm: one line, centered. */}
-          <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-            <Link href="/" className="site-title text-xl leading-tight sm:text-2xl">
+          {/* Phones: two rows (theme.css, .site-header): title and theme on top; state and the page
+              buttons below. From sm: everything on one line. */}
+          <div className="site-brand flex items-center gap-3">
+            <Link href="/" className="site-title text-lg leading-tight sm:text-xl">
               Mapa dos Shows da Cena
             </Link>
-            {/* Both read the path (usePathname), which needs a Suspense boundary to prerender. */}
-            <Suspense fallback={<StateSelectView />}>
-              <StateSelect />
-            </Suspense>
+            <div className="site-state">
+              {/* Both read the path (usePathname), which needs a Suspense boundary to prerender. */}
+              <Suspense fallback={<StateSelectView />}>
+                <StateSelect />
+              </Suspense>
+            </div>
           </div>
           <nav aria-label="Principal" className="site-nav flex items-center gap-2">
             {/* Phones: icon buttons (named for screen readers); text from tablet width up. */}
@@ -64,7 +67,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <SubmitLink />
             </Suspense>
           </nav>
-          <ThemeToggle />
+          <div className="site-theme">
+            <ThemeToggle />
+          </div>
           <HeaderHeight />
         </header>
         {children}
