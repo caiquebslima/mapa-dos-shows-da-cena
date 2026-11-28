@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import { PEEK_FRACTION } from "@/components/venue/sheet";
 import { CAPITAL, MAP_WIDTH_PX, PX_PER_UNIT, VIEWBOX } from "@/components/map/cities";
 import { setQueryParams } from "@/lib/url";
+import { clampZoom, zoomScroll } from "./zoom";
 
 // Loaded on first use: the drawer is ~45 KB gzipped and only needed after a tap (or a ?venue= link).
 const VenuePanel = dynamic(
@@ -113,16 +114,113 @@ export function VenueMap({
   const zoomTo = useCallback((next: number, clientX?: number, clientY?: number) => {
     const vp = viewportRef.current;
     if (!vp) return;
-    const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next));
+    const z = clampZoom(next, MIN_ZOOM, MAX_ZOOM);
     const box = vp.getBoundingClientRect();
-    const ax = (clientX ?? box.left + box.width / 2) - box.left;
-    const ay = (clientY ?? box.top + box.height / 2) - box.top;
-    const ratio = z / zoomRef.current;
-    const [left, top] = [(vp.scrollLeft + ax) * ratio - ax, (vp.scrollTop + ay) * ratio - ay];
+    const anchor = {
+      x: (clientX ?? box.left + box.width / 2) - box.left,
+      y: (clientY ?? box.top + box.height / 2) - box.top,
+    };
+    const scroll = { left: vp.scrollLeft, top: vp.scrollTop };
+    const { left, top } = zoomScroll(scroll, anchor, anchor, z / zoomRef.current);
     zoomRef.current = z;
     setZoom(z);
     requestAnimationFrame(() => vp.scrollTo({ left, top }));
   }, []);
+
+  // Two-finger pinch (phones, tablets). Re-laying out the ~14000px map on every finger move would
+  // stutter on slow phones, so while the fingers move the canvas is only scaled with a CSS transform
+  // (around the point between them, following them as they drag); when they lift, the real zoom is
+  // set and the scroll moved so that point stays under the fingers. CSS touch-action: pan-x pan-y on
+  // the viewport keeps the browser from zooming the whole page instead.
+  const pendingScroll = useRef<{ left: number; top: number } | null>(null);
+  // Set by the touch handlers below: drops the temporary transform and scrolls (see the layout effect).
+  const finishPinch = useRef<((target: { left: number; top: number }) => void) | null>(null);
+  useEffect(() => {
+    const vp = viewportRef.current;
+    const canvas = vp?.firstElementChild as HTMLElement | null;
+    if (!vp || !canvas) return;
+    type Pinch = {
+      dist: number;
+      from: { x: number; y: number };
+      to: { x: number; y: number };
+      scroll: { left: number; top: number };
+      zoom: number;
+      ratio: number;
+    };
+    let pinch: Pinch | null = null;
+    const measure = (t: TouchList) => {
+      const box = vp.getBoundingClientRect();
+      const [a, b] = [t[0], t[1]];
+      return {
+        dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+        mid: {
+          x: (a.clientX + b.clientX) / 2 - box.left,
+          y: (a.clientY + b.clientY) / 2 - box.top,
+        },
+      };
+    };
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length !== 2) return;
+      const { dist, mid } = measure(e.touches);
+      if (!dist) return;
+      const scroll = { left: vp.scrollLeft, top: vp.scrollTop };
+      pinch = { dist, from: mid, to: mid, scroll, zoom: zoomRef.current, ratio: 1 };
+      // Scale around the map point between the fingers (canvas coordinates).
+      canvas.style.transformOrigin = `${scroll.left + mid.x}px ${scroll.top + mid.y}px`;
+      canvas.style.willChange = "transform";
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault(); // the browser would also scroll; the transform already follows the fingers
+      const { dist, mid } = measure(e.touches);
+      pinch.ratio = clampZoom(pinch.zoom * (dist / pinch.dist), MIN_ZOOM, MAX_ZOOM) / pinch.zoom;
+      pinch.to = mid;
+      const [dx, dy] = [mid.x - pinch.from.x, mid.y - pinch.from.y];
+      canvas.style.transform = `translate(${dx}px, ${dy}px) scale(${pinch.ratio})`;
+    };
+    const onEnd = (e: TouchEvent) => {
+      if (!pinch || e.touches.length >= 2) return;
+      const { zoom: z0, ratio, scroll, from, to } = pinch;
+      pinch = null;
+      canvas.style.willChange = "";
+      if (ratio === 1 && from.x === to.x && from.y === to.y) {
+        canvas.style.transform = "";
+        return;
+      }
+      // The transform is removed in the layout effect below, in the same frame as the new size.
+      pendingScroll.current = zoomScroll(scroll, from, to, ratio);
+      zoomRef.current = z0 * ratio;
+      setZoom(z0 * ratio);
+    };
+    finishPinch.current = (target) => {
+      canvas.style.transform = "";
+      vp.scrollTo(target);
+    };
+    // Safari's own pinch events: stop them from zooming the page.
+    const stopGesture = (e: Event) => e.preventDefault();
+    vp.addEventListener("touchstart", onStart, { passive: true });
+    vp.addEventListener("touchmove", onMove, { passive: false });
+    vp.addEventListener("touchend", onEnd);
+    vp.addEventListener("touchcancel", onEnd);
+    vp.addEventListener("gesturestart", stopGesture, { passive: false });
+    vp.addEventListener("gesturechange", stopGesture, { passive: false });
+    return () => {
+      vp.removeEventListener("touchstart", onStart);
+      vp.removeEventListener("touchmove", onMove);
+      vp.removeEventListener("touchend", onEnd);
+      vp.removeEventListener("touchcancel", onEnd);
+      vp.removeEventListener("gesturestart", stopGesture);
+      vp.removeEventListener("gesturechange", stopGesture);
+    };
+  }, []);
+
+  // After a pinch: the canvas now has its new size; drop the temporary transform and scroll, before paint.
+  useLayoutEffect(() => {
+    const target = pendingScroll.current;
+    if (!target) return;
+    pendingScroll.current = null;
+    finishPinch.current?.(target);
+  }, [zoom]);
 
   // Desktop trackpad pinch and Ctrl+scroll arrive as ctrl+wheel: zoom the map instead of the page, so the
   // page (and the drawer) never get pushed off screen. Only for the full-page map.
