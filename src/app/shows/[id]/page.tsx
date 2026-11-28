@@ -6,6 +6,7 @@ import { ArrowLeftIcon, MapIcon, MapPinIcon, TicketIcon } from "lucide-react";
 import { JsonLd } from "@/components/JsonLd";
 import { homePath, ufOfState } from "@/lib/states";
 import { AddToCalendar } from "@/components/shows/AddToCalendar";
+import { CopyLink } from "@/components/shows/CopyLink";
 import { Button } from "@/components/ui/button";
 import { calendarEvent, googleCalendarUrl } from "@/lib/calendar";
 import { cachedHomeData, cachedShowPage } from "@/lib/db/cached";
@@ -126,6 +127,8 @@ async function ShowContent({ id }: { id: Promise<string> }) {
             googleHref={googleCalendarUrl(calendarEvent(show, venue, SITE_URL))}
           />
         )}
+        {/* Any show, past or canceled too: the link opens this page directly. */}
+        <CopyLink url={`${SITE_URL}/shows/${show.id}`} />
       </header>
 
       <Section title="Bandas">
