@@ -37,7 +37,7 @@ npm run dev                     # http://localhost:3000
 | `npm run db:types`  | Regenerate `src/lib/db/types.ts` from the local database                |
 | `npm run seed`      | Load seed venues and bands                                              |
 
-CI (GitHub Actions) runs lint, typecheck, unit tests and the build on every pull request. Database and browser tests need Docker and a local Supabase stack, so they run locally only for now.
+CI (GitHub Actions) runs lint, typecheck and unit tests on every pull request and push to `main`. The build runs on Vercel (it reads Supabase, so it needs the project's keys). Database and browser tests need Docker and a local Supabase stack, so they run locally only for now.
 
 ## Importar shows da planilha
 
