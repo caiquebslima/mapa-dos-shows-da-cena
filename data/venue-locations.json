@@ -122,5 +122,37 @@
   "neighborhood": "Centro",
   "lat": -25.427964061641582,
   "lng": -49.27007941497702
+ },
+ "trauma": {
+  "name": "TRAUMA",
+  "region": "rio-de-janeiro",
+  "address": "Rua do Carmo, 58",
+  "neighborhood": "Centro",
+  "lat": -22.90309984907573,
+  "lng": -43.1762175475989
+ },
+ "escritorio-transfusao-noise-records": {
+  "name": "Escritório Transfusão Noise Records",
+  "region": "rio-de-janeiro",
+  "address": "Rua da Constituição, 64",
+  "neighborhood": "Centro",
+  "lat": -22.90633949930185,
+  "lng": -43.1856497765644
+ },
+ "circo-voador": {
+  "name": "Circo Voador",
+  "region": "rio-de-janeiro",
+  "address": "Rua dos Arcos, s/n",
+  "neighborhood": "Lapa",
+  "lat": -22.91273791532016,
+  "lng": -43.18030205923721
+ },
+ "neu-niteroi": {
+  "name": "NEU Niterói",
+  "region": "niteroi",
+  "address": "Rua Doutor Carlos Halfeld, 230",
+  "neighborhood": "Icaraí",
+  "lat": -22.90849541935441,
+  "lng": -43.10413729814688
  }
 }

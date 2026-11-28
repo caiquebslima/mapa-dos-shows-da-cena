@@ -43,6 +43,7 @@ export const REGION_LIST: { id: string; label: string; city: string; state: stri
   { id: "santos", label: "Santos", city: "Santos", state: "SP" },
   { id: "bauru", label: "Bauru", city: "Bauru", state: "SP" },
   { id: "rio-de-janeiro", label: "Rio de Janeiro (RJ)", city: "Rio de Janeiro", state: "RJ" },
+  { id: "niteroi", label: "Niterói (RJ)", city: "Niterói", state: "RJ" },
   { id: "curitiba", label: "Curitiba (PR)", city: "Curitiba", state: "PR" },
 ];
 
