@@ -36,8 +36,36 @@ describe("searchKey", () => {
 describe("cleanUrl", () => {
   it("removes tracking params", () => {
     expect(cleanUrl("https://linktr.ee/x?fbclid=abc&utm_source=ig")).toBe("https://linktr.ee/x");
+    expect(cleanUrl("https://www.instagram.com/banda/?igsh=MXZ1&utm_source=qr")).toBe(
+      "https://www.instagram.com/banda/",
+    );
+    expect(
+      cleanUrl("https://www.sympla.com.br/evento/x/123?gclid=a&gbraid=b&wbraid=c&ttclid=d"),
+    ).toBe("https://www.sympla.com.br/evento/x/123");
+    expect(cleanUrl("https://site.com/?mc_cid=1&mc_eid=2&_gl=3&_ga=4")).toBe("https://site.com/");
+  });
+  it("removes the share id (si) on Spotify and YouTube only", () => {
     expect(cleanUrl("https://open.spotify.com/artist/1?si=2&igshid=3")).toBe(
-      "https://open.spotify.com/artist/1?si=2",
+      "https://open.spotify.com/artist/1",
+    );
+    expect(cleanUrl("https://youtu.be/abc?si=xyz")).toBe("https://youtu.be/abc");
+    expect(cleanUrl("https://www.youtube.com/watch?v=abc&si=xyz")).toBe(
+      "https://www.youtube.com/watch?v=abc",
+    );
+    expect(cleanUrl("https://ingressos.com/show?si=7")).toBe("https://ingressos.com/show?si=7");
+  });
+  it("drops the #fragment on Instagram and Spotify, keeps it elsewhere", () => {
+    expect(cleanUrl("https://open.spotify.com/artist/1#top")).toBe(
+      "https://open.spotify.com/artist/1",
+    );
+    expect(cleanUrl("https://instagram.com/banda#x")).toBe("https://instagram.com/banda");
+    expect(cleanUrl("https://ingressos.com/show#sessao-2")).toBe(
+      "https://ingressos.com/show#sessao-2",
+    );
+  });
+  it("keeps the params a link needs", () => {
+    expect(cleanUrl("https://shotgun.live/events/x?date=2026-12-04&utm_medium=ig")).toBe(
+      "https://shotgun.live/events/x?date=2026-12-04",
     );
   });
   it("rejects non-http urls", () => {

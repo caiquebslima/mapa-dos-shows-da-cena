@@ -20,9 +20,18 @@ export function searchKey(s: string): string {
   return stripMarks(s).toLowerCase().trim().replace(/\s+/g, " ");
 }
 
-const TRACKING = /^(fbclid|igshid|utm_.+)$/i;
+// Params that only say who shared a link or which ad/email it came from; links work without them.
+// Anything else stays: ticket links can need theirs (event or session ids).
+const TRACKING = /^(fbclid|igshid|igsh|gclid|gbraid|wbraid|ttclid|mc_cid|mc_eid|_gl|_ga|utm_.+)$/i;
+/** Sites where `si` is a share id (on others it may mean something). */
+const SHARE_ID_HOSTS = ["spotify.com", "spotify.link", "youtube.com", "youtu.be"];
+/** Sites where a #fragment never matters for a profile or artist link. */
+const NO_FRAGMENT_HOSTS = ["instagram.com", "spotify.com", "spotify.link"];
+const onHost = (host: string, list: string[]) =>
+  list.some((h) => host === h || host.endsWith(`.${h}`));
 
-/** Returns the URL without tracking params, or null if it isn't an http(s) URL. */
+/** Returns the URL without tracking params (and, on Instagram/Spotify, without #fragment), or null
+ * if it isn't an http(s) URL. */
 export function cleanUrl(url: string): string | null {
   let u: URL;
   try {
@@ -31,8 +40,11 @@ export function cleanUrl(url: string): string | null {
     return null;
   }
   if (u.protocol !== "http:" && u.protocol !== "https:") return null;
-  for (const key of [...u.searchParams.keys()]) if (TRACKING.test(key)) u.searchParams.delete(key);
-  return u.toString().replace(/\?$/, "");
+  const shareId = onHost(u.hostname, SHARE_ID_HOSTS);
+  for (const key of [...u.searchParams.keys()])
+    if (TRACKING.test(key) || (shareId && key === "si")) u.searchParams.delete(key);
+  if (onHost(u.hostname, NO_FRAGMENT_HOSTS)) u.hash = "";
+  return u.toString().replace(/\?$/, "").replace(/\?#/, "#");
 }
 
 /** True when every word of `query` starts a word of `haystack`, ignoring accents and case ("gurgel
