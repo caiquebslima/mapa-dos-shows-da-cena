@@ -33,9 +33,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         <header className="site-header">
-          {/* Inline, so on phones the select follows the last word of the title instead of a new line. */}
-          <div>
-            <Link href="/" className="site-title">
+          {/* Phones: title on top, state right below, left edges lined up. From sm: one line, centered. */}
+          <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+            <Link href="/" className="site-title text-xl leading-tight sm:text-2xl">
               Mapa dos Shows da Cena
             </Link>
             <StateSelect />

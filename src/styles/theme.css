@@ -435,7 +435,6 @@ body {
 /* Header, content pages */
 .site-title {
   font-family: var(--font-display), sans-serif;
-  font-size: 1.25rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -560,17 +559,11 @@ body {
   --header-h: 64px;
 }
 
-/* Fallbacks until HeaderHeight measures the header (title plus state select wrap on phones). */
-@media (max-width: 600px) {
+/* Fallbacks until HeaderHeight measures the header: below sm (640px) the state select sits under
+   the title (layout.tsx). */
+@media (max-width: 639px) {
   :root {
-    --header-h: 108px;
-  }
-}
-
-/* Keep the phone header to two short lines. */
-@media (max-width: 600px) {
-  .site-title {
-    font-size: 1rem;
+    --header-h: 116px;
   }
 }
 

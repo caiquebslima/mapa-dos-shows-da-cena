@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .pin { fill: #fbf8f1; stroke: #000; }
+    .dot { fill: #1d4ed8; }
+    @media (prefers-color-scheme: dark) {
+      .pin { fill: #000; stroke: #fff; }
+      .dot { fill: #3b82f6; }
+    }
+  </style>
+  <path class="pin" stroke-width="2.4" stroke-linejoin="round"
+    d="M16 2.6c-5.9 0-10.6 4.4-10.6 10.1 0 7.2 9.3 15.9 9.8 16.4.5.4 1.2.4 1.6 0 .5-.5 9.8-9.2 9.8-16.4C26.6 7 21.9 2.6 16 2.6z"/>
+  <circle class="dot" cx="16" cy="12.6" r="4.6"/>
+</svg>

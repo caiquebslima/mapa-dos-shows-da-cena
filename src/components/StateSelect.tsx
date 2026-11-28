@@ -17,7 +17,7 @@ export function StateSelect() {
     <Select defaultValue="sp">
       <SelectTrigger
         aria-label="Estado"
-        className="ml-1.5 inline-flex bg-transparent align-middle text-base font-bold sm:text-lg dark:bg-transparent"
+        className="bg-transparent text-xl font-bold sm:text-2xl dark:bg-transparent"
       >
         <SelectValue />
       </SelectTrigger>
