@@ -248,7 +248,8 @@ function BandPicker({
             <CommandList>
               <CommandEmpty>Nenhuma banda com esse nome.</CommandEmpty>
               {typed && !exists && (
-                <CommandGroup>
+                // forceMount on the group too, or cmdk hides it when no band matches.
+                <CommandGroup forceMount>
                   <CommandItem
                     forceMount
                     value={`__new__${typed}`}

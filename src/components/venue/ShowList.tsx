@@ -62,13 +62,13 @@ export function ShowList({
               {venue && (
                 <a
                   href={`/?venue=${venue.slug}`}
-                  className="relative z-10 w-fit font-bold underline-offset-4 hover:underline"
+                  className="relative z-10 w-fit text-sm font-bold underline-offset-4 hover:underline sm:text-base"
                 >
                   {venue.name}
                 </a>
               )}
               {s.title && <p className="text-sm italic">{s.title}</p>}
-              <p className={cn("leading-snug", canceled && "line-through")}>
+              <p className={cn("text-sm leading-snug sm:text-base", canceled && "line-through")}>
                 {s.bands.map((b, j) => (
                   <span key={b.slug}>
                     {j > 0 && " + "}

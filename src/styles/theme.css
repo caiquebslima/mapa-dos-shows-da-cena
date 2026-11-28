@@ -399,7 +399,7 @@ body {
   --drawer-w: min(420px, calc(100vw - 72px));
 }
 
-.side-drawer {
+.side-drawer[data-vaul-drawer-direction="right"] {
   top: var(--header-h, 64px);
   width: var(--drawer-w);
   max-width: none;
@@ -415,6 +415,26 @@ body {
 
 .drawer-tab[data-open] {
   right: calc(var(--drawer-w) + 0.25rem);
+}
+
+/* Below desktop the agenda is a near full-page sheet from the bottom (HomeView): the top 15% shows
+   the map, dimmed, so it reads as a layer above it. A tap there closes it; "Fechar" is inside. */
+@media (max-width: 1023px) {
+  .drawer-tab[data-open] {
+    display: none;
+  }
+}
+
+.side-drawer[data-vaul-drawer-direction="bottom"] {
+  top: 15dvh;
+  width: 100%;
+  max-height: none;
+  margin-top: 0;
+  border-bottom: 0;
+}
+
+[data-slot="drawer-overlay"] {
+  background: rgb(0 0 0 / 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -578,6 +598,19 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
+
+/* "Perto de mim" fallback message, to the left of the buttons. */
+.locate-note {
+  position: absolute;
+  right: calc(100% + 0.5rem);
+  top: 0;
+  width: max-content;
+  max-width: min(16rem, calc(100vw - 6rem));
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--ink);
+  background: var(--bg);
+  font-size: 0.875rem;
 }
 
 .zoom-controls .icon-button {

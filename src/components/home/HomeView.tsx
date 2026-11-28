@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { CalendarDaysIcon, ChevronRightIcon } from "lucide-react";
+import { CalendarDaysIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { Agenda } from "@/components/agenda/Agenda";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
@@ -18,7 +18,8 @@ import { setQueryParams } from "@/lib/url";
 type Props = { venues: PublicVenue[]; shows: PublicShow[]; today: string; children: ReactNode };
 
 /** Home: the map fills the page; the agenda (and, on desktop, the selected venue) lives in a drawer
- * tucked against the right edge. */
+ * tucked against the right edge. Below desktop width it's a near full-page sheet instead, over a
+ * dimmed strip of the map, so it reads as a layer above the map rather than a squeezed column. */
 export function HomeView({ venues, shows, today: serverToday, children }: Props) {
   const params = useSearchParams();
   const isDesktop = useIsDesktop();
@@ -73,16 +74,11 @@ export function HomeView({ venues, shows, today: serverToday, children }: Props)
         background
         // Clicking the map closes the drawer, so the map is the page again.
         onMapClick={() => open && toggle(false)}
-        // From a venue back to the whole agenda: the drawer stays (or comes) open on the agenda.
-        onBackToAgenda={() => {
-          setUserOpen(true);
-          setQueryParams({ view: "agenda", venue: null });
-          requestAnimationFrame(() => headingRef.current?.focus());
-        }}
       >
         {children}
       </VenueMap>
-      {/* The tab stays on the right border; it rides along with the drawer when open. */}
+      {/* The tab stays on the right border; on desktop it rides along with the drawer when open.
+          Below desktop the open sheet covers it, and "Fechar" sits inside the sheet (below). */}
       <Button
         variant="outline"
         className="drawer-tab doodle-alt pencil-shadow"
@@ -92,17 +88,17 @@ export function HomeView({ venues, shows, today: serverToday, children }: Props)
         onClick={() => toggle(!open)}
       >
         {open ? <ChevronRightIcon aria-hidden /> : <CalendarDaysIcon aria-hidden />}
-        {/* Phones: only 72px are left beside the open drawer, so "Fechar" is for screen readers only. */}
-        {open ? <span className="max-sm:sr-only">Fechar</span> : "Agenda"}
+        {open ? "Fechar" : "Agenda"}
       </Button>
       <Drawer
-        direction="right"
-        modal={false}
+        key={String(isDesktop)}
+        direction={isDesktop ? "right" : "bottom"}
+        modal={!isDesktop}
         open={open}
         onOpenChange={(next) => !next && toggle(false)}
       >
         <DrawerContent
-          overlay={false}
+          overlay={!isDesktop}
           id="side-drawer-body"
           aria-label="Agenda e casa selecionada"
           className="side-drawer doodle-alt border-r-0 bg-background"
@@ -119,13 +115,25 @@ export function HomeView({ venues, shows, today: serverToday, children }: Props)
           <div className="drawer-body" data-vaul-no-drag="">
             {/* Desktop: the selected venue's card is rendered here (see VenuePanel). */}
             <div id="venue-slot" />
-            <DrawerTitle
-              ref={headingRef}
-              tabIndex={-1}
-              className="scribble mt-2 text-2xl font-bold outline-none"
-            >
-              Agenda
-            </DrawerTitle>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <DrawerTitle
+                ref={headingRef}
+                tabIndex={-1}
+                className="scribble text-2xl font-bold outline-none"
+              >
+                Agenda
+              </DrawerTitle>
+              {!isDesktop && (
+                <Button
+                  variant="ghost"
+                  className="-mr-2 min-h-11"
+                  aria-controls="side-drawer-body"
+                  onClick={() => toggle(false)}
+                >
+                  <XIcon aria-hidden /> Fechar
+                </Button>
+              )}
+            </div>
             <Agenda shows={shows} venues={venues} today={today} date={date} />
             <p className="mt-8 text-sm">
               <Link

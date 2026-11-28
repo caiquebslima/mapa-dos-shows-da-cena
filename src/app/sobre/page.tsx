@@ -81,6 +81,11 @@ export default function AboutPage() {
             análise ou rastreamento.
           </li>
           <li>
+            O botão “Perto de mim” do mapa pede a sua localização ao navegador só quando você toca
+            nele. Ela é usada no próprio navegador para centralizar o mapa e não é enviada nem
+            guardada.
+          </li>
+          <li>
             A escolha entre tema claro e escuro fica salva só no seu navegador; não vai para a
             gente.
           </li>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeftIcon, MapPinIcon, XIcon } from "lucide-react";
+import { MapPinIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
@@ -21,8 +21,6 @@ type Props = {
   shows: PublicShow[];
   onClose: () => void;
   returnFocusTo: () => HTMLElement | null;
-  /** Home page: closes the venue and shows the whole agenda again. */
-  onBack?: () => void;
 };
 
 /** The address line under the venue name, opening it in Google Maps. */
@@ -41,25 +39,22 @@ function Address({ venue }: { venue: PublicVenue }) {
   );
 }
 
-function BackButton({ onBack }: { onBack: () => void }) {
-  return (
-    <Button variant="ghost" size="sm" className="-ml-2 min-h-11 self-start" onClick={onBack}>
-      <ArrowLeftIcon aria-hidden />
-      Voltar para a agenda
-    </Button>
-  );
-}
-
 function CloseButton({ onClose }: { onClose: () => void }) {
   return (
-    <Button variant="outline" size="icon" onClick={onClose} aria-label="Fechar">
+    <Button
+      variant="ghost"
+      size="icon"
+      className="-mr-2 size-11 shrink-0"
+      onClick={onClose}
+      aria-label="Fechar"
+    >
       <XIcon aria-hidden />
     </Button>
   );
 }
 
 /** The selected venue's card: in the right drawer on desktop, in a two-height bottom sheet on mobile. */
-export function VenuePanel({ venue, shows, onClose, returnFocusTo, onBack }: Props) {
+export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
   const isDesktop = useIsDesktop();
   const [snap, setSnap] = useState<number | string | null>(PEEK);
   const now = new Date();
@@ -93,7 +88,6 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo, onBack }: Pro
   if (isDesktop) {
     const card = (
       <>
-        {onBack && <BackButton onBack={onBack} />}
         <Card data-venue-panel aria-labelledby="venue-panel-title" className="pencil-shadow my-2">
           <CardHeader>
             <CardTitle>
@@ -147,7 +141,6 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo, onBack }: Pro
           returnFocusTo()?.focus();
         }}
       >
-        {onBack && <BackButton onBack={onBack} />}
         <div className="flex items-start justify-between gap-2 pt-2">
           <DrawerTitle
             tabIndex={-1}

@@ -3,6 +3,7 @@
 // Writes:
 //   src/components/map/map-meta.json      size, projection, capital, tile grid (small; client-safe)
 //   src/components/map/state-geometry.json borders and cities (large; read on the server only)
+//   src/components/map/state-outline.json  the state's border alone (loaded by the browser on demand)
 //   public/map/tiles/<col>-<row>.json      borders and names outside Greater SP, loaded on demand
 //
 // How: read the polygons (lat/lng, SIRGAS 2000) and project them to map units at the scale the
@@ -344,6 +345,11 @@ const meta = {
 };
 fs.writeFileSync(path.join(outDir, "map-meta.json"), JSON.stringify(meta, null, 1) + "\n");
 fs.writeFileSync(path.join(outDir, "state-geometry.json"), geometry + "\n");
+// The state's border alone (arcs with a city on one side only), for "Perto de mim" (outline.ts).
+fs.writeFileSync(
+  path.join(outDir, "state-outline.json"),
+  JSON.stringify(outArcs.filter((a) => a.c.length === 1).map((a) => a.p)) + "\n",
+);
 const points = outArcs.reduce((n, a) => n + a.p.length / 2, 0);
 const core = outArcs.filter((a) => a.k).length;
 console.error(

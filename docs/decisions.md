@@ -230,3 +230,10 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Alternatives:** a cron job to clear the log (another moving part for a table that only grows when someone submits); a contact form (needs its own captcha and storage).
 - **Trade-off:** without submissions, old hashes stay until the next one arrives; they can't be reversed to an IP without the server secret. The contact email is public and may get spam.
 - **Revisit when:** the site adds analytics, accounts or anything else the privacy section would need to mention.
+
+### 35. "Perto de mim" centers the map on the visitor, only when tapped (2026-11-28)
+
+- **Decision:** a "Perto de mim" button under the map's zoom buttons asks the browser for the visitor's (approximate) location and centers the map there: zoom 3 in Greater SP, 1 elsewhere in the state. Outside São Paulo state, refused or slower than 5 seconds, the map goes back to the capital with a short note. "Inside the state" is an even-odd ray test against the state's border (`state-outline.json`, the map's one-sided arcs, ~14 KB), loaded only on the first tap. The location never leaves the browser; `/sobre#privacidade` says so.
+- **Alternatives:** asking on page load (the permission prompt before anyone sees the map; many people block it and browsers discourage location requests that don't come from a tap); a bounding box for the state (would accept parts of MG, PR and RJ).
+- **Trade-off:** the map still opens on the capital for everyone; finding yourself takes a tap.
+- **Revisit when:** most visitors come from outside the capital.

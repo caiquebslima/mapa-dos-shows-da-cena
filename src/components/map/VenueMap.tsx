@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import { LocateFixedIcon } from "lucide-react";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
 import dynamic from "next/dynamic";
 import { PEEK_FRACTION } from "@/components/venue/sheet";
 import { CAPITAL, MAP_WIDTH_PX, PX_PER_UNIT, VIEWBOX } from "@/components/map/cities";
 import { setQueryParams } from "@/lib/url";
+import { latLngToMapUnits, type Point } from "./landmarks";
 import { clampZoom, MAX_ZOOM, zoomScroll } from "./zoom";
 
 // Loaded on first use: the drawer is ~45 KB gzipped and only needed after a tap (or a ?venue= link).
@@ -29,13 +31,19 @@ type Props = {
   children: ReactNode;
   /** A click on the map itself (not a pin, not the end of a drag); the selected venue closes too. */
   onMapClick?: () => void;
-  /** Passed to the venue panel: a "back to the agenda" button that closes the venue. */
-  onBackToAgenda?: () => void;
 };
 
 const START_ZOOM = 1.5;
 // The whole state is ~9300px wide at zoom 1, so zooming out far enough shows all of it.
 const MIN_ZOOM = 0.12;
+
+// "Perto de mim": zoom on arrival, closer in Greater SP (venues a few px apart) than in the interior.
+const NEAR_CAPITAL_UNITS = 60;
+const LOCATE_ZOOM = { capital: 3, interior: 1 };
+const LOCATE_NOTE = {
+  outside: "Você está fora de SP: mostrando a capital.",
+  failed: "Não deu para saber onde você está: mostrando a capital.",
+};
 
 const showsLabel = (n: number) => (n === 0 ? "nenhum show" : n === 1 ? "1 show" : `${n} shows`);
 
@@ -47,7 +55,6 @@ export function VenueMap({
   background = false,
   children,
   onMapClick,
-  onBackToAgenda,
 }: Props) {
   const params = useSearchParams();
   const selectedSlug = params.get("venue");
@@ -125,6 +132,56 @@ export function VenueMap({
     setZoom(z);
     requestAnimationFrame(() => vp.scrollTo({ left, top }));
   }, []);
+
+  /** Zooms to `z` with map point `p` (map units) in the middle of the viewport. */
+  const centerOn = useCallback((p: Point, z: number) => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    zoomRef.current = z;
+    setZoom(z);
+    const px = PX_PER_UNIT * z;
+    requestAnimationFrame(() =>
+      vp.scrollTo({ left: p.x * px - vp.clientWidth / 2, top: p.y * px - vp.clientHeight / 2 }),
+    );
+  }, []);
+
+  // "Perto de mim": the browser's location, only when tapped, never sent anywhere. Outside São Paulo
+  // state, refused or too slow: back to the capital. The state's border (~14 KB) loads on the first tap.
+  const [locating, setLocating] = useState(false);
+  const [locateNote, setLocateNote] = useState("");
+  useEffect(() => {
+    if (!locateNote) return;
+    const t = setTimeout(() => setLocateNote(""), 6000);
+    return () => clearTimeout(t);
+  }, [locateNote]);
+  const locate = () => {
+    if (locating) return;
+    const fallback = (note: string) => {
+      setLocateNote(note);
+      centerOn({ x: CAPITAL.cx, y: CAPITAL.cy }, START_ZOOM);
+    };
+    if (!("geolocation" in navigator)) return fallback(LOCATE_NOTE.failed);
+    setLocating(true);
+    setLocateNote("");
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        const [{ insideState }, outline] = await Promise.all([
+          import("./outline"),
+          import("./state-outline.json").then((m) => m.default),
+        ]);
+        setLocating(false);
+        const p = latLngToMapUnits(coords.latitude, coords.longitude);
+        if (!insideState(p, outline)) return fallback(LOCATE_NOTE.outside);
+        const near = Math.hypot(p.x - CAPITAL.cx, p.y - CAPITAL.cy) < NEAR_CAPITAL_UNITS;
+        centerOn(p, near ? LOCATE_ZOOM.capital : LOCATE_ZOOM.interior);
+      },
+      () => {
+        setLocating(false);
+        fallback(LOCATE_NOTE.failed);
+      },
+      { enableHighAccuracy: false, timeout: 5000, maximumAge: 10 * 60_000 },
+    );
+  };
 
   // Two-finger pinch (phones, tablets). Re-laying out the ~14000px map on every finger move would
   // stutter on slow phones, so while the fingers move the canvas is only scaled with a CSS transform
@@ -361,7 +418,22 @@ export function VenueMap({
         </div>
       </div>
       {background && (
-        <div className="zoom-controls" role="group" aria-label="Zoom do mapa">
+        <div className="zoom-controls" role="group" aria-label="Controles do mapa">
+          {locateNote && (
+            <p className="locate-note" role="status">
+              {locateNote}
+            </p>
+          )}
+          <button
+            type="button"
+            className="icon-button"
+            onClick={locate}
+            aria-label="Perto de mim"
+            aria-busy={locating}
+            title="Perto de mim"
+          >
+            <LocateFixedIcon aria-hidden className={locating ? "size-5 animate-pulse" : "size-5"} />
+          </button>
           <button
             type="button"
             className="icon-button"
@@ -387,7 +459,6 @@ export function VenueMap({
           shows={shows.filter((s) => s.venue_id === selected.id)}
           onClose={closePanel}
           returnFocusTo={() => pinRefs.current.get(selected.id) ?? null}
-          onBack={onBackToAgenda}
         />
       )}
     </div>
