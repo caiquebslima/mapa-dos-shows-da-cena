@@ -1,16 +1,18 @@
 import { Suspense } from "react";
 import { HomeView } from "@/components/home/HomeView";
+import { activeCityIds } from "@/components/map/geometry";
 import { MapArt } from "@/components/map/MapArt";
 import { cachedHomeData } from "@/lib/db/cached";
 
 export default async function Home() {
   const { venues, shows, today } = await cachedHomeData();
+  const active = activeCityIds(venues, shows);
   return (
     <main className="home" id="conteudo">
       <h1 className="visually-hidden">Mapa dos Shows da Cena</h1>
-      <Suspense fallback={<MapArt />}>
+      <Suspense fallback={<MapArt activeCityIds={active} />}>
         <HomeView venues={venues} shows={shows} today={today}>
-          <MapArt />
+          <MapArt activeCityIds={active} />
         </HomeView>
       </Suspense>
     </main>

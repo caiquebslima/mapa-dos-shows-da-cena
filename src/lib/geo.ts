@@ -1,7 +1,7 @@
 import { PROJECTION, VIEWBOX } from "@/components/map/cities";
 
 /** Latitude/longitude -> position on the illustrated map, in % of its width/height (venues' map_x/map_y).
- * Same projection the map was built with (scripts/warp-map.mjs): affine fit, then the magnifiers. */
+ * Same projection the map was built with (scripts/build-state-map.mjs): a linear projection (no magnifiers). */
 export function latLngToMap(lat: number, lng: number): { x: number; y: number } {
   const { affine: A, offset: O } = PROJECTION;
   const W = PROJECTION.warp as { cx: number; cy: number; R: number; k: number }[]; // may be empty

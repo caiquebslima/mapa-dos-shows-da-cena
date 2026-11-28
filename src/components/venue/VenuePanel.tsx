@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { MapPinIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, MapPinIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
+import { isPageEscape } from "@/lib/keys";
 import { ShowList } from "./ShowList";
 import { PEEK_FRACTION } from "./sheet";
 
@@ -27,6 +28,8 @@ type Props = {
   shows: PublicShow[];
   onClose: () => void;
   returnFocusTo: () => HTMLElement | null;
+  /** Home page: closes the venue and shows the whole agenda again. */
+  onBack?: () => void;
 };
 
 /** Full address under the venue name, opening it in Google Maps. */
@@ -45,6 +48,15 @@ function Address({ venue }: { venue: PublicVenue }) {
   );
 }
 
+function BackButton({ onBack }: { onBack: () => void }) {
+  return (
+    <Button variant="ghost" size="sm" className="-ml-2 min-h-11 self-start" onClick={onBack}>
+      <ArrowLeftIcon aria-hidden />
+      Voltar para a agenda
+    </Button>
+  );
+}
+
 function CloseButton({ onClose }: { onClose: () => void }) {
   return (
     <Button variant="outline" size="icon" onClick={onClose} aria-label="Fechar">
@@ -54,7 +66,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 }
 
 /** The selected venue's card: in the right drawer on desktop, in a two-height bottom sheet on mobile. */
-export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
+export function VenuePanel({ venue, shows, onClose, returnFocusTo, onBack }: Props) {
   const isDesktop = useIsDesktop();
   const [snap, setSnap] = useState<number | string | null>(PEEK);
   const now = new Date();
@@ -78,7 +90,7 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
   // Desktop: Esc closes the card from anywhere on the page, like closing a place in Google Maps.
   useEffect(() => {
     if (!isDesktop) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => isPageEscape(e) && onClose();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [isDesktop, onClose]);
@@ -87,28 +99,31 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
 
   if (isDesktop) {
     const card = (
-      <Card data-venue-panel aria-labelledby="venue-panel-title" className="pencil-shadow my-2">
-        <CardHeader>
-          <CardTitle>
-            <h2
-              id="venue-panel-title"
-              tabIndex={-1}
-              data-panel-heading
-              ref={(el) => el?.focus()}
-              className="scribble text-2xl leading-tight font-bold outline-none"
-            >
-              {venue.name}
-            </h2>
-          </CardTitle>
-          <CardAction>
-            <CloseButton onClose={onClose} />
-          </CardAction>
-          <Address venue={venue} />
-        </CardHeader>
-        <CardContent>
-          <ShowList shows={upcoming} />
-        </CardContent>
-      </Card>
+      <>
+        {onBack && <BackButton onBack={onBack} />}
+        <Card data-venue-panel aria-labelledby="venue-panel-title" className="pencil-shadow my-2">
+          <CardHeader>
+            <CardTitle>
+              <h2
+                id="venue-panel-title"
+                tabIndex={-1}
+                data-panel-heading
+                ref={(el) => el?.focus()}
+                className="scribble text-2xl leading-tight font-bold outline-none"
+              >
+                {venue.name}
+              </h2>
+            </CardTitle>
+            <CardAction>
+              <CloseButton onClose={onClose} />
+            </CardAction>
+            <Address venue={venue} />
+          </CardHeader>
+          <CardContent>
+            <ShowList shows={upcoming} />
+          </CardContent>
+        </Card>
+      </>
     );
     // On the home page the card lives in the right drawer (which may mount a moment later); elsewhere in place.
     if (onHome) return slot ? createPortal(card, slot) : null;
@@ -139,6 +154,7 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
           returnFocusTo()?.focus();
         }}
       >
+        {onBack && <BackButton onBack={onBack} />}
         <div className="flex items-start justify-between gap-2 pt-2">
           <DrawerTitle
             tabIndex={-1}

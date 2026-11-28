@@ -132,23 +132,54 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Revisit when:** dragging feels clumsy on phones (add pinch-zoom), or names of the "?" areas are confirmed.
 
 ### 20. Enlarged capital, city labels, venues placed from their addresses (2026-11-27)
+
 - **Decision:** scripts/warp-map.mjs fits lat/lng to the drawing (affine, from 14 municipality centroids; residuals ≤ 1.5 map units) and applies two smooth radial magnifiers: the capital (k 1.7) and the Pinheiros / Vila Madalena / Barra Funda hub (k 2.4). Both are monotonic, so borders stay shared and shapes don't fold. Venues get map positions from their geocoded address (OpenStreetMap Nominatim) through the same projection (src/lib/geo.ts, scripts/place-venues.ts), then dots closer than 30px are nudged apart (≤ ~30px off their true spot). City names sit behind the lines at a fixed 8px; the map renders at a fixed 3px per map unit.
 - **Alternatives:** stronger single magnifier (squeezed the neighbors into slivers); placing dots by hand only.
 - **Trade-off:** dots are near, not exactly at, their address in dense areas. Addresses and coordinates now live in data/venue-locations.json and the venues table.
 - **Revisit when:** a new dense hub appears (add a magnifier), or the admin needs auto-placement from an address (reuse latLngToMap).
 
 ### 21. True proportions again; Peralta font (2026-11-27)
+
 - **Decision:** the magnifiers from decision 20 are removed (Caique: the distortion didn't look good). Venues are still placed from their addresses and nudged apart when closer than 30px. Peralta replaces Patrick Hand and Atkinson Hyperlegible everywhere (supersedes decision 17).
 - **Trade-off:** dense areas (Pinheiros) need bigger nudges (up to ~50px from the true spot). Peralta is wide and decorative, so small text is less legible than with Atkinson; check event details on low-end phones.
 - **Revisit when:** many more venues are placed in the same area, or legibility complaints come up.
 
 ### 22. Roboto (2026-11-27)
+
 - **Decision:** Roboto (400 and 700) replaces Peralta everywhere (Caique: Peralta didn't work). Supersedes the font part of decision 21.
 - **Trade-off:** plain and very legible; the hand-drawn feel now comes only from the map lines.
 
 ### 23. shadcn/ui + Tailwind, notebook-doodle styling (2026-11-27)
+
 - **Decision:** Tailwind v4 + shadcn/ui (Radix) replace the UI SDK pieces for the venue card, the mobile bottom sheet and the right drawer (both vaul, non-modal, so the map stays usable), the show list (small Cards), the header (Buttons) and the date picker (Popover + Calendar/react-day-picker, pt-BR). Time uses the native `<input type="time">` (phones show their own wheel picker). The doodle look is a few Tailwind utilities in globals.css: `doodle`/`doodle-alt` (uneven elliptical corners, pen-drawn outline), `pencil-shadow`, `scribble` (wavy underline). shadcn's color tokens are mapped onto our theme variables, so light/dark and the toggle keep working. Supersedes decision 4. The submission form followed (searchable venue list and band picker on Popover + Command, Select for regions, Label/Input), and UI SDK was removed.
 - **Alternatives:** keep plain CSS and native inputs only (lighter, but no draggable sheet snap points).
 - **Trade-off:** two styling systems coexist for now (Tailwind + src/styles/theme.css); more dependencies (radix-ui, vaul, react-day-picker, lucide-react).
 - **Revisit when:** the remaining plain CSS in theme.css (admin, map, header) is moved to Tailwind.
 
+### 24. Zone and neighborhood names inside the capital (2026-11-27)
+
+- **Decision:** the capital, where almost every venue is, gets the five zone names and a few neighborhood names (src/components/map/landmarks.ts, placed from lat/lng through the venue projection). Neighborhood names show only at zoom ≥ 100%. Map labels are sized in screen px (city and neighborhood 11px, zone 15px bold), up from 8px. The "São Paulo" city label is dropped; the zones name the capital.
+- **Alternatives:** drawing the official zone borders (they follow subprefecture lines we haven't traced); the Tietê and Pinheiros rivers as landmarks (tried and removed: Caique found they didn't make sense on the map); the magnifiers from decision 20.
+- **Trade-off:** orientation without distorting proportions, but no lines inside the capital.
+- **Revisit when:** Caique draws the zone borders by hand.
+
+### 25. The whole state from the IBGE shapefile; borders drawn once (2026-11-28)
+
+- **Decision:** the map covers all 645 municipalities of São Paulo state, built by scripts/build-state-map.mjs from the IBGE shapefile (SP_Municipios_2025, SIRGAS 2000 lat/lng). It reads the .shp/.dbf directly (no dependency) and projects them linearly at the previous scale (377 map units per degree of latitude, longitude scaled by cos 23.55°). Borders shared by two cities are found from the quantized polygons and kept as one arc each, so no line is drawn twice. Arcs are simplified (Douglas–Peucker, 0.35 map units near the capital, growing to 5 in the far interior) and smoothed once near the capital (Chaikin); arc ends never move. Output: map-meta.json (size, projection, capital; client-safe) and state-geometry.json (server only). Supersedes decisions 19–21 (Caique's traced drawing and its scripts, removed with their potrace/pngjs dev dependencies). Venues are placed with the same projection (scripts/place-venues.ts).
+- **Motion:** only borders of cities with shows coming up "boil" (three jittered copies with fixed ends, swapped with `steps()`, as the spec first proposed); other borders are still and those cities' names are grey (`--faint-ink`). Active = a venue in that city (by name, `venues.city`) has a non-canceled show from today on.
+- **Alternatives:** rasterizing the shapefile and tracing contours with OpenCV (the article's approach): lossy and needless, since the shapefile is already vector; topojson/mapshaper (new dependencies for what ~300 lines do).
+- **Trade-off:** real geography everywhere and no doubled lines, but the hand-drawn feel now comes only from smoothing and the boil, not from Caique's pen. The inline SVG is ~58 KB gzipped (was < 15 KB) and the canvas is ~14000 px wide at the starting zoom.
+- **Revisit when:** the interior is lazy-loaded (next step), or the map should look hand-drawn again (e.g. a pen-like stroke filter on static borders only).
+
+### 26. Pins blue at rest, green when active (2026-11-28)
+
+- **Decision:** resting pins use `--active` (blue), so they stand out from the ink borders they sit near. Selected or lit-up pins use a new `--selected` green (#15803d light, #22c55e dark), scale 1.7 and keep the ink ring, so the state never relies on color alone.
+- **Trade-off:** blue and green can be close for some color-blind people; size and ring carry the difference.
+
+### 27. Greater SP in the page, the rest of the state in tiles (2026-11-28)
+
+- **Decision:** the page renders only the borders and names that touch Greater SP (a box around the capital), plus the borders and names of active cities anywhere in the state. Everything else is split by scripts/build-state-map.mjs into a 6×4 grid of JSON tiles in public/map/tiles (20 files, ~48 KB gzipped in all), which LazyTiles fetches when that part of the map comes within a screen of the view (IntersectionObserver on invisible tile rects; `?v=` busts the cache when the geometry changes). Tiles hold every non-core border; the page passes the ones it already draws (active cities) so they aren't drawn twice.
+- **Why:** React Server Components send every server-rendered element twice, in the HTML and in the React payload, so a big inline SVG costs double. The inline map went from ~58 KB to ~18 KB gzipped; tiles travel once and are cached.
+- **Alternatives:** an `<img>` per tile (can't follow the theme's CSS colors); dropping the Suspense fallback (still two copies, and no map until JavaScript runs).
+- **Trade-off:** the interior appears a moment after you pan or zoom to it. Venues and their cities stay correct anywhere, because active cities are always in the page.
+- **Revisit when:** many cities outside Greater SP become active (the inline part grows with them).

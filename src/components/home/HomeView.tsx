@@ -11,6 +11,7 @@ import { dayKey } from "@/lib/dates";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
 import { useToday } from "@/lib/hooks/useToday";
+import { isPageEscape } from "@/lib/keys";
 import { setQueryParams } from "@/lib/url";
 
 type Props = { venues: PublicVenue[]; shows: PublicShow[]; today: string; children: ReactNode };
@@ -23,9 +24,18 @@ export function HomeView({ venues, shows, today: serverToday, children }: Props)
   const today = useToday(serverToday);
   const date = params.get("date");
   const venueSelected = Boolean(params.get("venue"));
-  const [userOpen, setUserOpen] = useState(params.get("view") === "agenda");
+  // null until the user toggles: follow the ?view=agenda link. The link only counts after the first
+  // frame: vaul never mounts a drawer that is already open on its first render, so opening on the
+  // first render showed the "Fechar" tab with no drawer.
+  const [userOpen, setUserOpen] = useState<boolean | null>(null);
+  const [painted, setPainted] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setPainted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const linkedOpen = painted && params.get("view") === "agenda";
   // On desktop the selected venue shows inside the drawer, so selecting one opens it.
-  const open = userOpen || (isDesktop === true && venueSelected);
+  const open = (userOpen ?? linkedOpen) || (isDesktop === true && venueSelected);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   function toggle(next: boolean) {
@@ -36,7 +46,7 @@ export function HomeView({ venues, shows, today: serverToday, children }: Props)
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !venueSelected && toggle(false);
+    const onKey = (e: KeyboardEvent) => isPageEscape(e) && !venueSelected && toggle(false);
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   });
@@ -55,7 +65,20 @@ export function HomeView({ venues, shows, today: serverToday, children }: Props)
 
   return (
     <>
-      <VenueMap venues={venues} shows={shows} highlightedVenueIds={highlighted} background>
+      <VenueMap
+        venues={venues}
+        shows={shows}
+        highlightedVenueIds={highlighted}
+        background
+        // Clicking the map closes the drawer, so the map is the page again.
+        onMapClick={() => open && toggle(false)}
+        // From a venue back to the whole agenda: the drawer stays (or comes) open on the agenda.
+        onBackToAgenda={() => {
+          setUserOpen(true);
+          setQueryParams({ view: "agenda", venue: null });
+          requestAnimationFrame(() => headingRef.current?.focus());
+        }}
+      >
         {children}
       </VenueMap>
       {/* The tab stays on the right border; it rides along with the drawer when open. */}
@@ -68,7 +91,8 @@ export function HomeView({ venues, shows, today: serverToday, children }: Props)
         onClick={() => toggle(!open)}
       >
         {open ? <ChevronRightIcon aria-hidden /> : <CalendarDaysIcon aria-hidden />}
-        {open ? "Fechar" : "Agenda"}
+        {/* Phones: only 72px are left beside the open drawer, so "Fechar" is for screen readers only. */}
+        {open ? <span className="max-sm:sr-only">Fechar</span> : "Agenda"}
       </Button>
       <Drawer
         direction="right"
@@ -81,6 +105,11 @@ export function HomeView({ venues, shows, today: serverToday, children }: Props)
           id="side-drawer-body"
           aria-label="Agenda e casa selecionada"
           className="side-drawer doodle-alt border-r-0 bg-background"
+          // A press on the tab counts as "outside" the drawer: it closed it on pointerdown and the
+          // tab's click then reopened it. The tab handles itself.
+          onInteractOutside={(e) => {
+            if ((e.target as Element | null)?.closest(".drawer-tab")) e.preventDefault();
+          }}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             headingRef.current?.focus();

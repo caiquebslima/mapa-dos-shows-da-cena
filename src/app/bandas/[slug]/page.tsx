@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { JsonLd } from "@/components/JsonLd";
+import { activeCityIds } from "@/components/map/geometry";
 import { MapArt } from "@/components/map/MapArt";
 import { VenueMap } from "@/components/map/VenueMap";
 import { ShowList } from "@/components/venue/ShowList";
@@ -76,13 +77,13 @@ async function BandContent({ slug }: { slug: Promise<string> }) {
 
       {upcoming.length > 0 && (
         <section aria-label="Onde a banda vai tocar">
-          <Suspense fallback={<MapArt />}>
+          <Suspense fallback={<MapArt activeCityIds={activeCityIds(venues, upcoming)} />}>
             <VenueMap
               venues={venues.filter((v) => upcoming.some((s) => s.venue_id === v.id))}
               shows={upcoming}
               highlightedVenueIds={[...new Set(upcoming.map((s) => s.venue_id))]}
             >
-              <MapArt />
+              <MapArt activeCityIds={activeCityIds(venues, upcoming)} />
             </VenueMap>
           </Suspense>
         </section>

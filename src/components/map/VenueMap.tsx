@@ -26,10 +26,15 @@ type Props = {
   background?: boolean;
   /** The map art (a server component), drawn under the pins. */
   children: ReactNode;
+  /** A click on the map itself (not a pin, not the end of a drag); the selected venue closes too. */
+  onMapClick?: () => void;
+  /** Passed to the venue panel: a "back to the agenda" button that closes the venue. */
+  onBackToAgenda?: () => void;
 };
 
 const START_ZOOM = 1.5;
-const MIN_ZOOM = 0.5;
+// The whole state is ~9300px wide at zoom 1, so zooming out far enough shows all of it.
+const MIN_ZOOM = 0.12;
 const MAX_ZOOM = 4;
 
 const showsLabel = (n: number) => (n === 0 ? "nenhum show" : n === 1 ? "1 show" : `${n} shows`);
@@ -41,6 +46,8 @@ export function VenueMap({
   highlightedVenueIds = [],
   background = false,
   children,
+  onMapClick,
+  onBackToAgenda,
 }: Props) {
   const params = useSearchParams();
   const selectedSlug = params.get("venue");
@@ -56,6 +63,47 @@ export function VenueMap({
   const select = useCallback((slug: string | null) => setQueryParams({ venue: slug }), []);
 
   const viewportRef = useRef<HTMLDivElement>(null);
+
+  // Mouse drag pans the map (touch already scrolls it natively). A press that moves less than a few
+  // px is still a click, so pins and the map-click below keep working.
+  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const dragged = useRef(false);
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    const vp = e.currentTarget;
+    drag.current = { x: e.clientX, y: e.clientY, left: vp.scrollLeft, top: vp.scrollTop };
+    dragged.current = false;
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = drag.current;
+    if (!start) return;
+    const [dx, dy] = [e.clientX - start.x, e.clientY - start.y];
+    const vp = e.currentTarget;
+    if (!dragged.current) {
+      if (Math.hypot(dx, dy) < 5) return;
+      dragged.current = true;
+      vp.setPointerCapture(e.pointerId);
+      vp.dataset.dragging = "";
+    }
+    vp.scrollLeft = start.left - dx;
+    vp.scrollTop = start.top - dy;
+  };
+  const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    drag.current = null;
+    delete e.currentTarget.dataset.dragging;
+  };
+  const onClickCapture = (e: React.MouseEvent) => {
+    if (!dragged.current) return;
+    // The click that ends a drag selects nothing.
+    dragged.current = false;
+    e.stopPropagation();
+    e.preventDefault();
+  };
+  const onClick = (e: React.MouseEvent) => {
+    if ((e.target as Element).closest("[data-pin]")) return;
+    if (selected) select(null);
+    onMapClick?.();
+  };
 
   // Map zoom (only the map scales; the header and drawer don't). Starts at 150%.
   const [zoom, setZoom] = useState(START_ZOOM);
@@ -98,32 +146,34 @@ export function VenueMap({
     vp.scrollTop = (CAPITAL.cy / VIEWBOX.h) * canvas.offsetHeight - vp.clientHeight / 2;
   }, []);
 
-  // Keep the selected pin in view: inside the map viewport and, on mobile, above the peeking sheet.
+  // Center the selected pin in the part of the map you can see: below the header, above the peeking
+  // sheet (mobile), left of the drawer (desktop home, where the venue card opens in the drawer).
   useEffect(() => {
     const vp = viewportRef.current;
     const pin = selected ? pinRefs.current.get(selected.id) : undefined;
     if (!vp || !pin || isDesktop === null) return;
     const sheet = isDesktop ? 0 : window.innerHeight * PEEK_FRACTION + 16;
+    const drawer = background && isDesktop ? Math.min(420, window.innerWidth - 72) : 0;
+    const header = background ? (document.querySelector(".site-header")?.clientHeight ?? 0) : 0;
     // First bring the viewport itself on screen above the sheet, then the pin inside it.
     const vpRect = vp.getBoundingClientRect();
     const screenBottom = window.innerHeight - sheet;
     if (vpRect.top < 0 || vpRect.top > screenBottom - 120) window.scrollBy({ top: vpRect.top - 8 });
     const box = vp.getBoundingClientRect();
     const visible = {
-      left: box.left + 16,
-      right: box.right - 16,
-      top: box.top + 16,
-      bottom: Math.min(box.bottom, screenBottom) - 16,
+      left: box.left,
+      right: Math.min(box.right, window.innerWidth - drawer),
+      top: Math.max(box.top, header),
+      bottom: Math.min(box.bottom, screenBottom),
     };
     const r = pin.getBoundingClientRect();
-    const cx = r.left + r.width / 2;
-    const cy = r.top + r.height / 2;
-    if (cx < visible.left || cx > visible.right || cy < visible.top || cy > visible.bottom)
-      vp.scrollBy({
-        left: cx - (visible.left + visible.right) / 2,
-        top: cy - (visible.top + visible.bottom) / 2,
-      });
-  }, [selected, isDesktop]);
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    vp.scrollBy({
+      left: r.left + r.width / 2 - (visible.left + visible.right) / 2,
+      top: r.top + r.height / 2 - (visible.top + visible.bottom) / 2,
+      behavior: smooth ? "smooth" : "auto",
+    });
+  }, [selected, isDesktop, background]);
 
   const closePanel = useCallback(() => {
     if (!selected) return;
@@ -154,14 +204,27 @@ export function VenueMap({
 
   return (
     <div className={`venue-map${selected && !isDesktop ? " sheet-open" : ""}`}>
-      <div className={`map-viewport${background ? " map-background" : ""}`} ref={viewportRef}>
+      {/* Pointer handlers only add mouse panning and click-to-close (Esc does that from the keyboard). */}
+      <div
+        className={`map-viewport${background ? " map-background" : ""}`}
+        ref={viewportRef}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClickCapture={onClickCapture}
+        onClick={onClick}
+      >
         <div
           className="map-canvas"
+          // Zoomed out: neighborhood names hide, then (very far) the names of cities with no shows.
+          data-far={zoom < 1 ? "" : undefined}
+          data-very-far={zoom < 0.5 ? "" : undefined}
           style={
             {
               width: MAP_WIDTH_PX * zoom,
-              // City names stay 8px on screen at any zoom (SVG user units are map units).
-              "--label-size": `${8 / (PX_PER_UNIT * zoom)}px`,
+              // One screen px in SVG user units (map units), so map labels keep their size at any zoom.
+              "--u": `${1 / (PX_PER_UNIT * zoom)}px`,
             } as React.CSSProperties
           }
         >
@@ -227,6 +290,7 @@ export function VenueMap({
           shows={shows.filter((s) => s.venue_id === selected.id)}
           onClose={closePanel}
           returnFocusTo={() => pinRefs.current.get(selected.id) ?? null}
+          onBack={onBackToAgenda}
         />
       )}
     </div>

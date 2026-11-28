@@ -7,6 +7,9 @@
   --ink: #000000;
   --muted-ink: #4a4a4a;
   --active: #1d4ed8;
+  --selected: #15803d; /* selected or lit-up pin: ≥ 4.5:1 on the paper */
+  --faint-ink: #6b6b6b; /* names of cities with no shows coming up */
+  --faint-line: #8f8f8f; /* their borders (3:1 on the paper) */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -17,6 +20,9 @@
     --ink: #ffffff;
     --muted-ink: #b5b5b5;
     --active: #3b82f6;
+    --selected: #22c55e;
+    --faint-ink: #8c8c8c;
+    --faint-line: #6e6e6e;
   }
 }
 
@@ -27,6 +33,9 @@
   --ink: #ffffff;
   --muted-ink: #b5b5b5;
   --active: #3b82f6;
+  --selected: #22c55e;
+  --faint-ink: #8c8c8c;
+  --faint-line: #6e6e6e;
 }
 
 *,
@@ -106,44 +115,93 @@ body {
   height: auto;
 }
 
-.map-art .city {
-  fill: transparent;
+/* Borders, each drawn once. Borders of cities with shows coming up "boil": three jittered copies,
+   each visible a third of the time (steps, a few frames per second); the others stay still. */
+.map-art .borders path {
+  fill: none;
   stroke: var(--ink);
   stroke-width: 2px;
   vector-effect: non-scaling-stroke; /* same line width at any zoom */
   stroke-linejoin: round;
-  transform-box: fill-box;
-  transform-origin: center;
-  /* Each city jiggles on its own, a few frames per second: childish "boiling line" doodle. */
-  animation: jiggle 0.72s steps(1, end) infinite;
-  animation-delay: calc(var(--i) * -0.17s);
+  stroke-linecap: round;
 }
 
-.city-labels text {
+/* Still borders (no city with shows on either side) are greyed out. */
+.map-art .borders > path {
+  stroke: var(--faint-line);
+}
+
+.map-art .boil path {
+  opacity: 0;
+  animation: boil 0.6s steps(1, end) infinite;
+}
+
+.map-art .boil .wobble-1 {
+  animation-delay: -0.2s;
+}
+
+.map-art .boil .wobble-2 {
+  animation-delay: -0.4s;
+}
+
+@keyframes boil {
+  0% {
+    opacity: 1;
+  }
+  33.33%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Map labels, sized in screen px: --u is one screen px in map units (set by VenueMap for the zoom;
+   the fallback is 1 / PX_PER_UNIT, for maps drawn without zoom). */
+.map-labels text {
   fill: var(--muted-ink);
   font-family: var(--font-body), sans-serif;
   pointer-events: none;
   user-select: none;
 }
 
-@keyframes jiggle {
-  0% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  25% {
-    transform: translate(0.5px, -0.4px) rotate(0.35deg);
-  }
-  50% {
-    transform: translate(-0.4px, 0.5px) rotate(-0.3deg);
-  }
-  75% {
-    transform: translate(0.3px, 0.3px) rotate(0.2deg);
-  }
+.city-labels text {
+  font-size: calc(var(--u, 0.3333px) * 11);
+  fill: var(--faint-ink);
+}
+
+/* Cities with shows coming up: names in ink. */
+.city-labels text[data-active] {
+  fill: var(--ink);
+  font-weight: 700;
+}
+
+.zone-labels text {
+  font-size: calc(var(--u, 0.3333px) * 15);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hood-labels text {
+  font-size: calc(var(--u, 0.3333px) * 11);
+  font-style: italic;
+}
+
+.map-canvas[data-far] .hood-labels {
+  display: none;
+}
+
+/* Zoomed far out (most of the state on screen): only the active cities keep their names. */
+.map-canvas[data-very-far] .zone-labels,
+.map-canvas[data-very-far] .city-labels text:not([data-active]) {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .map-art .city {
+  .map-art .boil path {
     animation: none;
+  }
+  .map-art .boil .wobble-0 {
+    opacity: 1;
   }
 }
 
@@ -169,11 +227,13 @@ body {
   touch-action: manipulation;
 }
 
+/* Pins are blue at rest (they stand out from the ink outlines); selected or lit-up pins turn green,
+   larger, with an ink ring, so the state never relies on color alone. */
 .pin-dot {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--active);
   transition: transform 120ms ease-out;
 }
 
@@ -186,8 +246,8 @@ body {
 }
 
 .pin[data-active] .pin-dot {
-  background: var(--active);
-  transform: scale(1.5);
+  background: var(--selected);
+  transform: scale(1.7);
   box-shadow:
     0 0 0 2px var(--bg),
     0 0 0 4px var(--ink);
@@ -205,7 +265,7 @@ body {
     transform: scale(1.35) rotate(4deg);
   }
   100% {
-    transform: scale(1.5);
+    transform: scale(1.7);
   }
 }
 
@@ -306,6 +366,11 @@ body {
   cursor: grab;
 }
 
+.map-viewport[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+}
+
 .site-header {
   position: sticky;
   top: 0;
@@ -386,24 +451,6 @@ body {
   background: transparent;
   color: var(--ink);
   font: inherit;
-}
-
-.band-search label {
-  display: block;
-  font-weight: 700;
-  margin-bottom: 0.25rem;
-}
-
-.band-list {
-  list-style: none;
-  padding: 0;
-  columns: 2;
-}
-
-.band-list a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
 }
 
 /* Submission form */
@@ -523,9 +570,10 @@ body {
   --header-h: 64px;
 }
 
+/* Fallbacks until HeaderHeight measures the header (title plus state select wrap on phones). */
 @media (max-width: 600px) {
   :root {
-    --header-h: 76px;
+    --header-h: 108px;
   }
 }
 
@@ -536,9 +584,10 @@ body {
   }
 }
 
+/* Bottom right: the bottom-left corner holds Next's dev badge, which hid the "−" button. */
 .zoom-controls {
   position: fixed;
-  left: 1rem;
+  right: 1rem;
   bottom: 1rem;
   z-index: 15;
   display: flex;
@@ -565,4 +614,11 @@ body::-webkit-scrollbar,
 .map-viewport::-webkit-scrollbar,
 .drawer-body::-webkit-scrollbar {
   display: none;
+}
+
+/* Non-modal drawers (no overlay) leave the page usable. Radix locks the page (pointer-events: none on
+   body) for any open dialog, and vaul only lifts it when the drawer opens through its own trigger, not
+   when we open it with `open`. Without this, the map and the agenda's own "Fechar" tab took no clicks. */
+body:has([data-nonmodal][data-state="open"]) {
+  pointer-events: auto !important;
 }

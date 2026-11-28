@@ -64,15 +64,15 @@ test.describe("venue panel", () => {
     const dotColor = await p
       .locator("[data-dot]")
       .evaluate((el) => getComputedStyle(el).backgroundColor);
-    const active = await page.evaluate(() => {
+    const selected = await page.evaluate(() => {
       const probe = document.createElement("div");
-      probe.style.color = "var(--active)";
+      probe.style.color = "var(--selected)";
       document.body.append(probe);
       const c = getComputedStyle(probe).color;
       probe.remove();
       return c;
     });
-    expect(dotColor).toBe(active);
+    expect(dotColor).toBe(selected);
   });
 
   test("loading ?venue= opens that panel directly", async ({ page }) => {

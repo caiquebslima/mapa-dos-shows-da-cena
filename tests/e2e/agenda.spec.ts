@@ -15,24 +15,24 @@ const longLabel = (days: number) =>
     .replace("-feira", "");
 const agenda = (page: Page) => page.locator("[data-agenda]");
 
-test.describe("mobile tabs", () => {
-  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 1024, "mobile only");
+test("the Agenda button opens the drawer and sets ?view=agenda", async ({ page }) => {
+  await pinClock(page);
+  await page.goto("/");
+  await expect(agenda(page)).toBeHidden();
+  await page.getByRole("button", { name: "Agenda", exact: true }).click();
+  await expect(agenda(page)).toBeVisible();
+  await expect(page).toHaveURL(/view=agenda/);
+});
 
-  test("Mapa and Agenda are full-screen tabs; ?view=agenda opens the agenda", async ({ page }) => {
-    await pinClock(page);
-    await page.goto("/");
-    await expect(page.getByRole("tab", { name: "Mapa" })).toHaveAttribute("aria-selected", "true");
-    await expect(agenda(page)).toBeHidden();
-    await page.getByRole("tab", { name: "Agenda" }).click();
-    await expect(agenda(page)).toBeVisible();
-    await expect(page.locator(".map-art").first()).toBeHidden();
-    await expect(page).toHaveURL(/view=agenda/);
-    await page.goto("/?view=agenda");
-    await expect(page.getByRole("tab", { name: "Agenda" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-  });
+test("a ?view=agenda link opens with the agenda drawer showing", async ({ page }) => {
+  await pinClock(page);
+  await page.goto("/?view=agenda");
+  await expect(agenda(page)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Fechar", exact: true })).toBeVisible();
+});
+
+test.describe("mobile", () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 1024, "mobile only");
 
   test("a date never lights up pins on mobile", async ({ page }) => {
     await pinClock(page);
