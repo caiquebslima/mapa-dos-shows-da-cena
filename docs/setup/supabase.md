@@ -47,7 +47,8 @@ It lists the migrations and asks to confirm. The Table Editor then shows the tab
 ## 3. Auth settings (dashboard)
 
 - **Authentication → Sign In / Providers → Google:** on, with the client ID and secret from [google-oauth.md](google-oauth.md).
-- **Email provider:** turn off "Allow new users to sign up", so strangers can't create accounts. Admins only use Google.
+- **Sign-ups:** "Allow new users to sign up" is project-wide, Google included: a first Google sign-in is a sign-up. With it off, the first login fails with `error_code=signup_disabled` (the login page shows "Não deu para entrar com o Google"). So: turn it **on**, have each admin sign in once (that creates their user), then turn it **off** again. Logins of existing users work with it off. Repeat for each new admin.
+- **Email provider:** turn it off (Sign In / Providers → Email); admins only use Google, so nobody can create a password account.
 - **URL configuration:** Site URL and redirect allowlist get the Vercel address in the deploy step ([vercel.md](vercel.md)).
 
 ## 4. Admins
