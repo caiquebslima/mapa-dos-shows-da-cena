@@ -608,7 +608,7 @@ body:has([data-nonmodal][data-state="open"]) {
   pointer-events: auto !important;
 }
 
-/* Footer on content pages; the home map fills the screen, so there it's hidden (the agenda links it). */
+/* Footer on content pages (SiteFooter; the home map has none). */
 .site-footer {
   max-width: 720px;
   margin: 0 auto;
@@ -622,8 +622,4 @@ body:has([data-nonmodal][data-state="open"]) {
   min-height: 44px;
   align-items: center;
   text-underline-offset: 4px;
-}
-
-main.home + .site-footer {
-  display: none;
 }

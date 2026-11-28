@@ -133,3 +133,13 @@ export function utcStamp(d: Date): string {
     .replace(/[-:]/g, "")
     .replace(/\.\d{3}/, "");
 }
+
+/** A show time as people type it ("19", "19h", "1930", "19:30", "19h30") -> "HH:MM" (24-hour), or
+ * null when it isn't one. */
+export function typedTime(raw: string): string | null {
+  const m = raw.trim().match(/^(\d{1,2})(?:[:h.]?(\d{2}))?h?$/i);
+  if (!m) return null;
+  const [h, min] = [Number(m[1]), Number(m[2] ?? 0)];
+  if (h > 23 || min > 59) return null;
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+}

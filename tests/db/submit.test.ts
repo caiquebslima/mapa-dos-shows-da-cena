@@ -76,6 +76,7 @@ describe("handleSubmission", () => {
           name: "Casa  Nova!",
           region: "centro",
           instagram: "https://instagram.com/casanova?igshid=1",
+          address: "Rua Aparecida, 737",
         },
       },
       ctx(),
@@ -88,6 +89,7 @@ describe("handleSubmission", () => {
       city: "São Paulo",
       region: "centro",
       instagram: "https://instagram.com/casanova",
+      address: "Rua Aparecida, 737",
     });
   });
 

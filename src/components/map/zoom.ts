@@ -1,5 +1,8 @@
 // Map zoom maths, shared by the buttons, the trackpad (ctrl+wheel) and two-finger pinch.
 
+/** Closest the map zooms in (4 × its base size). */
+export const MAX_ZOOM = 4;
+
 export const clampZoom = (z: number, min: number, max: number) => Math.min(max, Math.max(min, z));
 
 type Point = { x: number; y: number };

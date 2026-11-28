@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayKey, dayLabel, eventStatus, formatShowDateTime } from "@/lib/dates";
+import { dayKey, dayLabel, eventStatus, formatShowDateTime, typedTime } from "@/lib/dates";
 
 const d = (iso: string) => new Date(iso);
 
@@ -67,5 +67,25 @@ describe("formatShowTime", () => {
     const { formatShowTime } = await import("@/lib/dates");
     expect(formatShowTime(new Date("2026-11-29T00:30:00-03:00"))).toBe("0h30");
     expect(formatShowTime(new Date("2026-11-29T21:00:00-03:00"))).toBe("21h");
+  });
+});
+
+describe("typedTime", () => {
+  it("reads an hour alone as o'clock", () => {
+    expect(typedTime("19")).toBe("19:00");
+    expect(typedTime("9")).toBe("09:00");
+    expect(typedTime("19h")).toBe("19:00");
+  });
+  it("reads hours and minutes with or without a separator", () => {
+    expect(typedTime("1930")).toBe("19:30");
+    expect(typedTime("930")).toBe("09:30");
+    expect(typedTime("19:30")).toBe("19:30");
+    expect(typedTime("9:05")).toBe("09:05");
+    expect(typedTime("19h30")).toBe("19:30");
+    expect(typedTime(" 19.30 ")).toBe("19:30");
+  });
+  it("gives up on what isn't a time", () => {
+    for (const bad of ["", "24", "19:60", "19:3", "abc", "12345"])
+      expect(typedTime(bad)).toBeNull();
   });
 });

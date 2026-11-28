@@ -76,9 +76,10 @@ async function resolveVenue(
     .insert({
       name: v.name,
       slug: await uniqueSlug(db, "venues", v.name),
-      region: v.region,
+      region: v.region ?? null,
       city,
       instagram: v.instagram ?? null,
+      address: v.address ?? null,
       status: "pending",
     })
     .select("id")

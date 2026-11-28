@@ -8,7 +8,7 @@ import dynamic from "next/dynamic";
 import { PEEK_FRACTION } from "@/components/venue/sheet";
 import { CAPITAL, MAP_WIDTH_PX, PX_PER_UNIT, VIEWBOX } from "@/components/map/cities";
 import { setQueryParams } from "@/lib/url";
-import { clampZoom, zoomScroll } from "./zoom";
+import { clampZoom, MAX_ZOOM, zoomScroll } from "./zoom";
 
 // Loaded on first use: the drawer is ~45 KB gzipped and only needed after a tap (or a ?venue= link).
 const VenuePanel = dynamic(
@@ -36,7 +36,6 @@ type Props = {
 const START_ZOOM = 1.5;
 // The whole state is ~9300px wide at zoom 1, so zooming out far enough shows all of it.
 const MIN_ZOOM = 0.12;
-const MAX_ZOOM = 4;
 
 const showsLabel = (n: number) => (n === 0 ? "nenhum show" : n === 1 ? "1 show" : `${n} shows`);
 

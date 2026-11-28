@@ -39,8 +39,15 @@ const venue = z.discriminatedUnion(
     z.object({
       kind: z.literal("new"),
       name: name("Nome da casa vazio"),
-      region: z.enum(REGION_IDS as [string, ...string[]], "Escolha a região"),
+      // Not asked in the public form (admins set it when approving); kept for the admin's own use.
+      region: z.enum(REGION_IDS as [string, ...string[]], "Escolha a região").optional(),
       instagram: url.optional(),
+      address: z
+        .string()
+        .transform(normalizeName)
+        .pipe(z.string().max(200, "Endereço muito longo (máximo 200)"))
+        .transform((a) => a || undefined)
+        .optional(),
     }),
   ],
   { error: "Escolha a casa" },

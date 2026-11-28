@@ -10,6 +10,7 @@ import { MusicIcon, PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HeaderHeight } from "@/components/HeaderHeight";
 import { StateSelect } from "@/components/StateSelect";
+import { SiteFooter } from "@/components/SiteFooter";
 
 // Roboto for everything (Caique, 2026-11-27).
 const roboto = Roboto({
@@ -59,10 +60,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <HeaderHeight />
         </header>
         {children}
-        {/* Content pages only: the home map fills the screen (hidden by CSS there; the agenda links it). */}
-        <footer className="site-footer">
-          <Link href="/sobre">Sobre, créditos e privacidade</Link>
-        </footer>
+        <SiteFooter />
       </body>
     </html>
   );

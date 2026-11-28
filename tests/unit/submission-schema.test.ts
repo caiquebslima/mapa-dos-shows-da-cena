@@ -46,10 +46,28 @@ describe("submissionSchema", () => {
     expect(errorsOf({ ...valid, date: "5/12" }).date).toBe("Data inválida");
     expect(errorsOf({ ...valid, time: "25:00" }).time).toBe("Horário inválido");
   });
-  it("needs a known region for a new venue", () => {
+  it("takes no region for a new venue (admins set it), but refuses an unknown one", () => {
+    expect(
+      submissionSchema.safeParse({ ...valid, venue: { kind: "new", name: "Casa X" } }).success,
+    ).toBe(true);
     expect(
       errorsOf({ ...valid, venue: { kind: "new", name: "Casa X", region: "marte" } }).venue,
     ).toBe("Escolha a região");
+  });
+  it("takes an optional, trimmed address for a new venue", () => {
+    const venue = { kind: "new", name: "Casa X", region: "centro" };
+    const ok = submissionSchema.safeParse({
+      ...valid,
+      venue: { ...venue, address: "  Rua Aparecida,  737 " },
+    });
+    expect(ok.success && ok.data.venue).toMatchObject({ address: "Rua Aparecida, 737" });
+    const blank = submissionSchema.safeParse({ ...valid, venue: { ...venue, address: "  " } });
+    expect(blank.success && blank.data.venue.kind === "new" && blank.data.venue.address).toBe(
+      undefined,
+    );
+    expect(errorsOf({ ...valid, venue: { ...venue, address: "x".repeat(201) } }).venue).toBe(
+      "Endereço muito longo (máximo 200)",
+    );
   });
   it("trims and limits names", () => {
     expect(errorsOf({ ...valid, bands: [{ kind: "new", name: "   " }] }).bands).toBe(

@@ -1,15 +1,18 @@
 // Places venues on the map from data/venue-locations.json (address, neighborhood, geocoded lat/lng):
 // stores the address, neighborhood and coordinates and sets map_x/map_y with the map's own projection, nudging dots that would
-// overlap just far enough apart. Re-run after editing the file.
+// overlap just far enough apart to tap one at full zoom. Re-run after editing the file.
 //   npx tsx scripts/place-venues.ts
 import "./env";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { MAP_WIDTH_PX, PX_PER_UNIT, VIEWBOX } from "../src/components/map/cities";
+import { MAX_ZOOM } from "../src/components/map/zoom";
 import { latLngToMap } from "../src/lib/geo";
 
 const MAP_HEIGHT_PX = VIEWBOX.h * PX_PER_UNIT;
-const MIN_GAP_PX = 30;
+// Dots stay where they are unless they'd be closer than a fingertip at full zoom (32 screen px). Spacing
+// them for the base zoom pushed close venues far apart (Vila Madalena ones landed in Butantã).
+const MIN_GAP_PX = 32 / MAX_ZOOM;
 
 const db = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,

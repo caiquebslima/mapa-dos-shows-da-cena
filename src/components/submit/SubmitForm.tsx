@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Script from "next/script";
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon, XIcon } from "lucide-react";
 import { submitEvent } from "@/app/enviar/actions";
@@ -18,14 +18,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { REGION_LIST } from "@/lib/regions";
+import { typedTime } from "@/lib/dates";
 import { MAX_BANDS } from "@/lib/submissions/schema";
 import { searchKey } from "@/lib/text";
 import { cn } from "@/lib/utils";
@@ -79,7 +72,8 @@ function Field({
   );
 }
 
-/** Searchable venue list (98+ venues), with a way out when the venue isn't there yet. */
+/** Searchable venue list (98+ venues), with a way out when the venue isn't there yet: the typed
+ * name goes along, to fill in the new venue's form. */
 function VenuePicker({
   id,
   venues,
@@ -90,10 +84,12 @@ function VenuePicker({
   id: string;
   venues: Option[];
   value: string | null;
-  onChange: (v: string) => void;
+  onChange: (v: string, typedName?: string) => void;
   invalid: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const typed = query.trim();
   const current =
     value === NEW_VENUE ? "Minha casa não está na lista" : venues.find((v) => v.id === value)?.name;
   return (
@@ -117,7 +113,7 @@ function VenuePicker({
       </PopoverTrigger>
       <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
         <Command>
-          <CommandInput placeholder="Buscar casa…" />
+          <CommandInput placeholder="Buscar casa…" value={query} onValueChange={setQuery} />
           <CommandList>
             <CommandEmpty>Nenhuma casa com esse nome.</CommandEmpty>
             <CommandGroup>
@@ -139,17 +135,23 @@ function VenuePicker({
                 </CommandItem>
               ))}
             </CommandGroup>
-            <CommandSeparator />
-            <CommandGroup>
+            <CommandSeparator alwaysRender />
+            {/* forceMount on the group too, or cmdk hides it when no venue matches. */}
+            <CommandGroup forceMount>
               <CommandItem
                 forceMount
                 value="__nova__"
                 onSelect={() => {
-                  onChange(NEW_VENUE);
+                  onChange(NEW_VENUE, typed);
                   setOpen(false);
                 }}
               >
-                <PlusIcon aria-hidden /> Minha casa não está na lista
+                <PlusIcon aria-hidden />
+                {typed ? (
+                  <span>Adicionar &quot;{typed}&quot; para aprovação</span>
+                ) : (
+                  "Minha casa não está na lista"
+                )}
               </CommandItem>
             </CommandGroup>
           </CommandList>
@@ -287,9 +289,9 @@ function BandPicker({
 export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
   const ids = useId();
   const [venue, setVenue] = useState<string | null>(null);
-  const [region, setRegion] = useState<string>("");
+  const [newVenueName, setNewVenueName] = useState("");
   const [date, setDate] = useState<string | null>(null);
-  const [time, setTime] = useState<string | null>(null);
+  const [time, setTime] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<"pending" | "approved" | null>(null);
@@ -297,6 +299,13 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
   const token = useRef("");
   const widget = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | undefined>(undefined);
+
+  // Typed times settle into "HH:MM" once the typing pauses ("19" -> "19:00"), not on every key, so
+  // the "1" of "19" isn't turned into "01:00".
+  useEffect(() => {
+    const t = setTimeout(() => setTime((cur) => typedTime(cur) ?? cur), 800);
+    return () => clearTimeout(t);
+  }, [time]);
 
   const labelOf = (value: string) =>
     value.startsWith("new:")
@@ -320,14 +329,14 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
           ? {
               kind: "new",
               name: String(form.get("venue_name") ?? ""),
-              region,
               instagram: String(form.get("venue_instagram") ?? "") || undefined,
+              address: String(form.get("venue_address") ?? "") || undefined,
             }
           : venue
             ? { kind: "existing", id: venue }
             : undefined,
       date: date ?? "",
-      time: time ?? "",
+      time: typedTime(time) ?? time,
       bands: selected.map((v) =>
         v.startsWith("new:")
           ? { kind: "new", name: v.slice(4) }
@@ -382,7 +391,10 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
           id={id("venue")}
           venues={venues}
           value={venue}
-          onChange={setVenue}
+          onChange={(v, typedName) => {
+            setVenue(v);
+            if (v === NEW_VENUE && typedName) setNewVenueName(typedName);
+          }}
           invalid={!!errors.venue}
         />
       </Field>
@@ -391,21 +403,22 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
         <fieldset className="doodle-alt flex flex-col gap-4 p-4">
           <legend className="px-1 font-bold">Casa nova (vai para aprovação)</legend>
           <Field label="Nome da casa" id={id("venue-name")}>
-            <Input id={id("venue-name")} name="venue_name" maxLength={80} />
+            <Input
+              id={id("venue-name")}
+              name="venue_name"
+              maxLength={80}
+              value={newVenueName}
+              onChange={(e) => setNewVenueName(e.target.value)}
+            />
           </Field>
-          <Field label="Região" id={id("region")}>
-            <Select value={region} onValueChange={setRegion}>
-              <SelectTrigger id={id("region")} className="w-full">
-                <SelectValue placeholder="Escolha a região" />
-              </SelectTrigger>
-              <SelectContent>
-                {REGION_LIST.map((r) => (
-                  <SelectItem key={r.id} value={r.id}>
-                    {r.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <Field label="Endereço" id={id("venue-address")} hint="Rua e número, se souber.">
+            <Input
+              id={id("venue-address")}
+              name="venue_address"
+              maxLength={200}
+              autoComplete="off"
+              placeholder="Rua Aparecida, 737"
+            />
           </Field>
           <Field label="Instagram da casa" id={id("venue-ig")}>
             <Input
@@ -430,14 +443,17 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
             className="w-full"
           />
         </Field>
-        <Field label="Horário" id={id("time")} error={errors.time}>
-          {/* Native time field: phones open their own wheel picker. */}
+        <Field label="Horário" id={id("time")} error={errors.time} hint="Ex.: 19 ou 19:30">
+          {/* Text, not type="time": that one shows AM/PM on 12-hour devices. */}
           <Input
             id={id("time")}
-            type="time"
-            step={300}
-            value={time ?? ""}
-            onChange={(e) => setTime(e.target.value || null)}
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={5}
+            placeholder="21:00"
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+            onBlur={() => setTime((cur) => typedTime(cur) ?? cur)}
             aria-invalid={!!errors.time}
           />
         </Field>

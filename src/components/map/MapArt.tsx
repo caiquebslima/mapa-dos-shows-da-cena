@@ -1,6 +1,6 @@
 import { CAPITAL, VIEWBOX } from "./cities";
 import { ARCS, CITIES } from "./geometry";
-import { NEIGHBORHOOD_LABELS, ZONE_LABELS } from "./landmarks";
+import { type Label, ZONE_LABELS } from "./landmarks";
 import { LazyTiles } from "./LazyTiles";
 
 const f = (n: number) => String(Math.round(n * 10) / 10);
@@ -32,6 +32,8 @@ type Props = {
   /** IBGE codes of the cities with shows coming up: their borders wobble and names are in ink.
    * Omitted: everything still, names grey. */
   activeCityIds?: number[];
+  /** Neighborhood names to show when zoomed in (`neighborhoodLabels`). */
+  neighborhoods?: Label[];
 };
 
 /** Decorative hand-drawn map of São Paulo state: names in the background, then each border once.
@@ -40,7 +42,7 @@ type Props = {
  *
  * Only Greater SP and the active cities are rendered into the page; the rest of the state comes in
  * tiles fetched as you pan near it (LazyTiles), which keeps the page small. */
-export function MapArt({ activeCityIds = [] }: Props) {
+export function MapArt({ activeCityIds = [], neighborhoods = [] }: Props) {
   const active = new Set(activeCityIds);
   const isActive = (index: number) => active.has(CITIES[index].id);
   const inline = ARCS.map((arc, i) => ({ arc, i, boil: arc.c.some(isActive) })).filter(
@@ -78,7 +80,7 @@ export function MapArt({ activeCityIds = [] }: Props) {
           ))}
         </g>
         <g className="hood-labels">
-          {NEIGHBORHOOD_LABELS.map((n) => (
+          {neighborhoods.map((n) => (
             <text key={n.name} x={n.x} y={n.y} textAnchor="middle" dominantBaseline="middle">
               {n.name}
             </text>
