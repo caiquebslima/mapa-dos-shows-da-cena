@@ -101,3 +101,27 @@ export function showDateParts(d: Date): {
     time: formatShowTime(d),
   };
 }
+
+const searchDayFmt = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: TZ,
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+/** The São Paulo date written the ways people search for it: "04/12 4/12 04/12/2026 2026-12-04
+ * sexta 4 de dezembro de 2026", plus "hoje" or "amanhã" relative to `now`. */
+export function dateSearchTerms(d: Date, now: Date): string {
+  const key = dayKey(d);
+  const [y, m, day] = key.split("-");
+  const label = dayLabel(d, now);
+  return [
+    `${day}/${m}`,
+    `${Number(day)}/${Number(m)}`,
+    `${day}/${m}/${y}`,
+    key,
+    searchDayFmt.format(d).replace("-feira", ""),
+    label === "Hoje" || label === "Amanhã" ? label.toLowerCase() : "",
+  ].join(" ");
+}

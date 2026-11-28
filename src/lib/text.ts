@@ -34,3 +34,11 @@ export function cleanUrl(url: string): string | null {
   for (const key of [...u.searchParams.keys()]) if (TRACKING.test(key)) u.searchParams.delete(key);
   return u.toString().replace(/\?$/, "");
 }
+
+/** True when every word of `query` starts a word of `haystack`, ignoring accents and case ("gurgel
+ * rock" matches "Casa Rockambole … Gürgel"; "4/12" doesn't match "14/12"). An empty query matches. */
+export function matchesQuery(haystack: string, query: string): boolean {
+  const words = searchKey(query).split(" ").filter(Boolean);
+  const hay = ` ${searchKey(haystack).replace(/[,.;()!?"]/g, " ")}`;
+  return words.every((w) => hay.includes(` ${w}`));
+}
