@@ -101,5 +101,8 @@ export async function adminAction(
       result = { ok: false, error: "Ação desconhecida" };
   }
   if (result.ok) revalidateAll();
+  // A decision (approve/reject) is done with that item: back to the dashboard, which says what happened.
+  const op = str(form, "op");
+  if (result.ok && op.endsWith(".review")) redirect(`/admin?feito=${op.split(".")[0]}-${decision}`);
   return result.ok ? { ok: true, message: "Salvo" } : { ok: false, message: result.error };
 }

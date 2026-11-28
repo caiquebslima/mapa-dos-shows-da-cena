@@ -10,6 +10,11 @@
   --selected: #15803d; /* selected or lit-up pin: ≥ 4.5:1 on the paper */
   --faint-ink: #6b6b6b; /* names of cities with no shows coming up */
   --faint-line: #8f8f8f; /* their borders (3:1 on the paper) */
+  /* Admin decisions: white text on these is ≥ 4.5:1. */
+  --approve: #15803d;
+  --approve-fg: #ffffff;
+  --reject: #c0262d;
+  --reject-fg: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,6 +28,10 @@
     --selected: #22c55e;
     --faint-ink: #8c8c8c;
     --faint-line: #6e6e6e;
+    --approve: #22c55e;
+    --approve-fg: #000000;
+    --reject: #ff8a8a;
+    --reject-fg: #000000;
   }
 }
 
@@ -36,6 +45,10 @@
   --selected: #22c55e;
   --faint-ink: #8c8c8c;
   --faint-line: #6e6e6e;
+  --approve: #22c55e;
+  --approve-fg: #000000;
+  --reject: #ff8a8a;
+  --reject-fg: #000000;
 }
 
 *,
@@ -488,22 +501,10 @@ body {
 }
 
 /* Admin */
-.admin h2 {
-  margin-top: 1.5rem;
-}
-
-.queue-list li {
-  min-height: 44px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
-}
-
 .admin-form {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
 .admin-form label {
@@ -515,17 +516,6 @@ body {
 
 .admin-form label.checkbox {
   flex-direction: row;
-}
-
-.button-row {
-  display: flex;
-  gap: 0.5rem;
-  margin: 0.5rem 0;
-}
-
-.inline-form .text-button {
-  width: auto;
-  margin: 0;
 }
 
 .placement-canvas {

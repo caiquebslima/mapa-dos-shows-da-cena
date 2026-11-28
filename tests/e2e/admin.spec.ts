@@ -117,7 +117,9 @@ test("approving a pending show publishes it", async ({ page }) => {
     .getByRole("link", { name: /Bolor/ })
     .click();
   await page.getByRole("button", { name: "Aprovar" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Salvo" })).toBeVisible();
+  // A decision goes back to the dashboard, which says what happened.
+  await expect(page).toHaveURL(/\/admin\?feito=event-approved/);
+  await expect(page.getByRole("status").filter({ hasText: "Show aprovado." })).toBeVisible();
   await page.goto("/casas/bolor");
   await expect(page.locator("[data-upcoming] [data-show]")).toHaveCount(1);
 });

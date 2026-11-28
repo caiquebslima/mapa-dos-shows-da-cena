@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, type ReactNode } from "react";
+import { CheckIcon, XIcon } from "lucide-react";
 import { adminAction } from "@/app/admin/actions";
+import { Button } from "@/components/ui/button";
 
 /** A form posting to adminAction with a fixed op/id; shows "Salvo" or the error, announced to screen readers. */
 export function AdminForm({
@@ -35,18 +37,19 @@ export function AdminForm({
   );
 }
 
+/** Approve (green) and reject (red). A successful decision goes back to /admin. */
 export function DecisionButtons({ op, id }: { op: string; id: string }) {
   return (
-    <div className="button-row">
-      <AdminForm op={op} id={id} hidden={{ decision: "approved" }} className="inline-form">
-        <button type="submit" className="text-button primary">
-          Aprovar
-        </button>
+    <div className="flex flex-wrap items-start gap-3">
+      <AdminForm op={op} id={id} hidden={{ decision: "approved" }} className="flex flex-col gap-2">
+        <Button type="submit" variant="approve">
+          <CheckIcon aria-hidden /> Aprovar
+        </Button>
       </AdminForm>
-      <AdminForm op={op} id={id} hidden={{ decision: "rejected" }} className="inline-form">
-        <button type="submit" className="text-button">
-          Rejeitar
-        </button>
+      <AdminForm op={op} id={id} hidden={{ decision: "rejected" }} className="flex flex-col gap-2">
+        <Button type="submit" variant="reject">
+          <XIcon aria-hidden /> Rejeitar
+        </Button>
       </AdminForm>
     </div>
   );

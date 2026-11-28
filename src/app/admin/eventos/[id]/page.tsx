@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { AdminForm, DecisionButtons } from "@/components/admin/AdminForm";
+import { AdminPageHeader, AdminSection, type Status } from "@/components/admin/ui";
+import { Button } from "@/components/ui/button";
 import { dayKey, formatShowDateTime, formatShowTime } from "@/lib/dates";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createServerClient } from "@/lib/supabase/server";
@@ -20,86 +23,108 @@ export default async function AdminEvent({ params }: PageProps<"/admin/eventos/[
     .replace(/h(\d\d)?$/, (_, m) => `:${m ?? "00"}`)
     .padStart(5, "0");
 
+  const meta = [e.canceled_at && "Cancelado", `Origem: ${e.source}`].filter(Boolean).join(" · ");
   return (
     <>
-      <p>
-        <a href="/admin">← Painel</a>
-      </p>
-      <h1>
-        {e.venues?.name} · {formatShowDateTime(start)}
-      </h1>
-      <p className="muted">
-        Status: {e.review_status}
-        {e.canceled_at && " · cancelado"} · origem: {e.source}
-      </p>
-      <h2>Casa</h2>
-      <p>
-        <a href={`/admin/casas/${e.venues?.id}`}>{e.venues?.name}</a>{" "}
-        {e.venues?.status !== "approved" && "(pendente: aprove antes)"}
-      </p>
-      <h2>Bandas</h2>
-      <ul>
-        {lineup.map((eb) => (
-          <li key={eb.bands?.id}>
-            <a href={`/admin/bandas/${eb.bands?.id}`}>{eb.bands?.name}</a>{" "}
-            {eb.bands?.status !== "approved" && "(pendente: aprove antes)"}
-          </li>
-        ))}
-      </ul>
+      <AdminPageHeader
+        title={`${e.venues?.name ?? "?"} · ${formatShowDateTime(start)}`}
+        status={e.review_status as Status}
+        meta={meta}
+      />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <AdminSection title="Revisão" id="revisao">
+          <div className="flex flex-col gap-5">
+            <div>
+              <h3 className="mb-1 text-sm font-bold text-muted-foreground uppercase">Casa</h3>
+              <p>
+                <Link
+                  className="underline underline-offset-4"
+                  href={`/admin/casas/${e.venues?.id}`}
+                >
+                  {e.venues?.name}
+                </Link>
+                {e.venues?.status !== "approved" && (
+                  <span className="text-(--reject)"> · pendente: aprove antes</span>
+                )}
+              </p>
+            </div>
+            <div>
+              <h3 className="mb-1 text-sm font-bold text-muted-foreground uppercase">Bandas</h3>
+              <ul className="flex flex-col gap-1">
+                {lineup.map((eb) => (
+                  <li key={eb.bands?.id}>
+                    <Link
+                      className="underline underline-offset-4"
+                      href={`/admin/bandas/${eb.bands?.id}`}
+                    >
+                      {eb.bands?.name}
+                    </Link>
+                    {eb.bands?.status !== "approved" && (
+                      <span className="text-(--reject)"> · pendente: aprove antes</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <DecisionButtons op="event.review" id={e.id} />
+            <AdminForm
+              op="event.cancel"
+              id={e.id}
+              hidden={{ canceled: e.canceled_at ? "false" : "true" }}
+              className="flex flex-col gap-2"
+            >
+              <Button type="submit" variant="outline" className="self-start">
+                {e.canceled_at ? "Desfazer cancelamento" : "Marcar como cancelado"}
+              </Button>
+            </AdminForm>
+          </div>
+        </AdminSection>
 
-      <DecisionButtons op="event.review" id={e.id} />
-      <AdminForm
-        op="event.cancel"
-        id={e.id}
-        hidden={{ canceled: e.canceled_at ? "false" : "true" }}
-      >
-        <button type="submit" className="text-button">
-          {e.canceled_at ? "Desfazer cancelamento" : "Marcar como cancelado"}
-        </button>
-      </AdminForm>
-
-      <h2>Editar</h2>
-      <AdminForm op="event.update" id={e.id}>
-        <label>
-          Data <input name="date" type="date" defaultValue={dayKey(start)} className="text-input" />
-        </label>
-        <label>
-          Horário <input name="time" type="time" defaultValue={hhmm} className="text-input" />
-        </label>
-        <label>
-          Link dos ingressos{" "}
-          <input
-            name="ticket_url"
-            type="url"
-            defaultValue={e.ticket_url ?? ""}
-            className="text-input"
-          />
-        </label>
-        <label>
-          Preço mínimo (R$){" "}
-          <input
-            name="price_min"
-            inputMode="decimal"
-            defaultValue={e.price_min ?? ""}
-            className="text-input"
-          />
-        </label>
-        <label>
-          Preço máximo (R$){" "}
-          <input
-            name="price_max"
-            inputMode="decimal"
-            defaultValue={e.price_max ?? ""}
-            className="text-input"
-          />
-        </label>
-        <label className="checkbox">
-          <input name="is_free" type="checkbox" defaultChecked={e.is_free} /> Grátis
-        </label>
-        <button type="submit" className="text-button primary">
-          Salvar alterações
-        </button>
-      </AdminForm>
+        <AdminSection title="Editar" id="editar">
+          <AdminForm op="event.update" id={e.id}>
+            <label>
+              Data{" "}
+              <input name="date" type="date" defaultValue={dayKey(start)} className="text-input" />
+            </label>
+            <label>
+              Horário <input name="time" type="time" defaultValue={hhmm} className="text-input" />
+            </label>
+            <label>
+              Link dos ingressos{" "}
+              <input
+                name="ticket_url"
+                type="url"
+                defaultValue={e.ticket_url ?? ""}
+                className="text-input"
+              />
+            </label>
+            <label>
+              Preço mínimo (R$){" "}
+              <input
+                name="price_min"
+                inputMode="decimal"
+                defaultValue={e.price_min ?? ""}
+                className="text-input"
+              />
+            </label>
+            <label>
+              Preço máximo (R$){" "}
+              <input
+                name="price_max"
+                inputMode="decimal"
+                defaultValue={e.price_max ?? ""}
+                className="text-input"
+              />
+            </label>
+            <label className="checkbox">
+              <input name="is_free" type="checkbox" defaultChecked={e.is_free} /> Grátis
+            </label>
+            <Button type="submit" className="self-start">
+              Salvar alterações
+            </Button>
+          </AdminForm>
+        </AdminSection>
+      </div>
     </>
   );
 }
