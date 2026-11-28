@@ -10,6 +10,7 @@ A mobile-first, pt-BR site with a hand-drawn map of Greater São Paulo's indepen
 - `npm run lint`, `npm run typecheck`, `npm test` (unit)
 - `npm run test:db` (needs `npx supabase start`), `npm run test:e2e` (builds and starts the app)
 - `npm run db:reset`, `npm run db:types`, `npm run seed`
+- `./scripts/pull-prod-data.sh`: replaces the local database's data with production's (the owner runs it; it uses their Supabase login)
 
 ## Rules
 
