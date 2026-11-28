@@ -43,12 +43,14 @@ export function ShowList({
             {/* Date stamp: the card's link, stretched over the whole card by its ::after. */}
             <Link
               href={`/shows/${s.id}`}
-              aria-label={`Detalhes do show${lineup ? `: ${lineup}` : ""}`}
               className={cn(
                 "flex w-14 shrink-0 flex-col items-center justify-center text-center leading-none after:absolute after:inset-0 after:content-['']",
                 i % 2 ? "doodle" : "doodle-alt",
               )}
             >
+              {/* Screen readers hear "Detalhes do show: <lineup>" and then the date shown, so the
+                  link's name includes its visible text (WCAG 2.5.3). */}
+              <span className="sr-only">Detalhes do show{lineup ? `: ${lineup}` : ""}, </span>
               <time dateTime={s.starts_at} className="flex flex-col items-center gap-0.5 py-1.5">
                 {!timeOnly && <span className="text-[0.7rem] uppercase">{when.weekday}</span>}
                 {!timeOnly && <span className="text-xl font-bold">{when.day}</span>}
@@ -63,13 +65,14 @@ export function ShowList({
               {venue && (
                 <a
                   href={`${homePath(ufOfState(venue.state))}?venue=${venue.slug}`}
-                  className="relative z-10 w-fit text-sm font-bold underline-offset-4 hover:underline sm:text-base"
+                  className="relative z-10 inline-flex min-h-6 w-fit items-center text-sm font-bold underline-offset-4 hover:underline sm:text-base"
                 >
                   {venue.name}
                 </a>
               )}
               {s.title && <p className="text-sm italic">{s.title}</p>}
-              <p className={cn("text-sm leading-snug sm:text-base", canceled && "line-through")}>
+              {/* 24px lines keep the band links at least 24px tall (WCAG 2.5.8). */}
+              <p className={cn("text-sm leading-6 sm:text-base", canceled && "line-through")}>
                 {s.bands.map((b, j) => (
                   <span key={b.slug}>
                     {j > 0 && " + "}

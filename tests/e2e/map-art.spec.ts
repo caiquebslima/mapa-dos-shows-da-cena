@@ -4,7 +4,8 @@ const svg = 'svg[aria-label="Mapa ilustrado do estado de São Paulo"]';
 
 test("Greater SP is in the page; the rest of the state loads in tiles", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(svg).first()).toBeVisible();
+  // The interactive map (not the loading placeholder) has rendered.
+  await expect(page.locator(`.map-viewport ${svg}`)).toBeVisible();
   const inline = page.locator(`.map-viewport ${svg} > .borders [data-border]`);
   expect(await inline.count()).toBeGreaterThan(100);
   // Budget: the inline SVG gzipped (it travels twice: HTML and React payload) under 25 KB.
@@ -25,20 +26,23 @@ test("Greater SP is in the page; the rest of the state loads in tiles", async ({
 
 test("borders of cities with shows boil; the rest stay still", async ({ page }) => {
   await page.goto("/");
-  const boiling = page.locator(`${svg} .boil`);
+  await expect(page.locator(`.map-viewport ${svg}`)).toBeVisible();
+  const boiling = page.locator(`.map-viewport ${svg} .boil`);
   expect(await boiling.count()).toBeGreaterThan(0);
   const names = await boiling
     .first()
     .locator("path")
     .evaluateAll((els) => els.map((e) => getComputedStyle(e).animationName));
   expect(names).toEqual(["boil", "boil", "boil"]);
-  // Still borders outnumber boiling ones by far (most cities have no shows).
-  expect(await page.locator(`${svg} path[data-border]`).count()).toBeGreaterThan(1500);
+  // Still borders outnumber boiling ones by far (most cities have no shows; far ones come in tiles).
+  const still = await page.locator(`.map-viewport ${svg} path[data-border]`).count();
+  expect(still).toBeGreaterThan(5 * (await boiling.count()));
 });
 
 test("reduced motion stops the boiling", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await expect(page.locator(`.map-viewport ${svg}`)).toBeVisible();
   expect(
     await page
       .locator(`${svg} .boil path`)

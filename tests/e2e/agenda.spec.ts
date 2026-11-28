@@ -71,9 +71,10 @@ test("picking a date filters to that day; an empty day says so", async ({ page }
 test("the date picker sets ?date=", async ({ page }) => {
   await pinClock(page);
   await page.goto("/?view=agenda");
-  const input = agenda(page).getByRole("textbox", { name: "Escolher data" });
-  await input.fill(spDay(5));
-  await input.press("Enter");
+  // A calendar in a popover; its day buttons carry the date as dd/mm/yyyy.
+  await agenda(page).getByRole("button", { name: "Escolher data" }).click();
+  const [y, m, d] = spDay(5).split("-");
+  await page.locator(`button[data-day="${d}/${m}/${y}"]`).click();
   await expect(page).toHaveURL(new RegExp(`date=${spDay(5)}`));
   await expect(agenda(page).locator("[data-day]")).toHaveCount(1);
 });
@@ -83,7 +84,7 @@ test.describe("desktop", () => {
 
   test("map and agenda side by side; a date lights up that day's venues", async ({ page }) => {
     await pinClock(page);
-    await page.goto(`/?date=${spDay(5)}`);
+    await page.goto(`/?view=agenda&date=${spDay(5)}`);
     await expect(agenda(page)).toBeVisible();
     await expect(page.locator(".map-art").first()).toBeVisible();
     await expect(page.getByRole("tab")).toHaveCount(0);

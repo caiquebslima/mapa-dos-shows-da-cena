@@ -217,7 +217,9 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
         <Field label="Data" id={id("date")} error={errors.date} required>
           <DatePicker
             id={id("date")}
-            aria-labelledby={`${id("date")}-label`}
+            // The label and the button's own text ("Escolher data" or the date), so the name
+            // includes what it shows (WCAG 2.5.3).
+            aria-labelledby={`${id("date")}-label ${id("date")}`}
             aria-invalid={!!errors.date}
             min={today}
             value={date}

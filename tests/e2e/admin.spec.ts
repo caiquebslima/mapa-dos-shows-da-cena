@@ -31,11 +31,11 @@ test("the dashboard lists every queue", async ({ page }) => {
     "Shows pendentes",
     "Bandas pendentes",
     "Casas pendentes",
-    "Casas sem posição",
+    "Casas sem coordenadas",
     "Nomes não reconhecidos",
   ])
     await expect(page.getByRole("region", { name })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Casas sem posição" })).toContainText(
+  await expect(page.getByRole("region", { name: "Casas sem coordenadas" })).toContainText(
     "Sem Posição",
   );
   await expect(page.getByRole("region", { name: "Bandas pendentes" })).toContainText(
@@ -53,6 +53,11 @@ test("pasting Google Maps coordinates puts the venue on the map", async ({ page 
   await page.goto("/");
   await expect(page.getByRole("button", { name: /^Sem Posição/ })).toBeVisible();
   await expectNoA11yViolations(page);
+  // Back off the map: the home map tests expect this venue without a position.
+  await db
+    .from("venues")
+    .update({ lat: null, lng: null, map_x: null, map_y: null })
+    .eq("name", "Sem Posição");
 });
 
 test("coordinates outside Brazil are refused", async ({ page }) => {

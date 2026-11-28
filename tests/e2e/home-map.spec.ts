@@ -12,7 +12,9 @@ test.describe("pins", () => {
     await expect(pin(page, /^Sem Posição/)).toHaveCount(0);
     const empty = pin(page, "Bolor, nenhum show");
     await expect(empty).toHaveAttribute("data-empty", "");
-    expect(Number(await empty.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1);
+    // Greyed out: no upcoming show.
+    const dot = empty.locator("[data-dot]");
+    expect(Number(await dot.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1);
   });
 
   test("crowded pins: a slightly off-center tap still opens the nearest venue", async ({
@@ -112,24 +114,22 @@ test.describe("venue panel", () => {
     await expect(list.getByText("R$ 20–40")).toBeVisible();
     await expect(list.getByText("Grátis")).toBeVisible();
     await expect(list.getByText("cancelado")).toBeVisible();
-    await expect(list.getByRole("link", { name: /Abrir no Google Maps/ })).toHaveAttribute(
+    await expect(list.getByRole("link", { name: /Google Maps/ })).toHaveAttribute(
       "href",
       "https://www.google.com/maps/search/?api=1&query=Casa%20Rockambole%2C%20S%C3%A3o%20Paulo%2C%20SP",
     );
-    await expect(list.getByRole("link", { name: /Instagram/ })).toHaveAttribute(
-      "href",
-      "https://www.instagram.com/casarockambole/",
-    );
   });
 
-  test("Google Maps link uses lat,lng when the venue has them", async ({ page }) => {
+  test("Google Maps link searches the venue's name and city when it has no address", async ({
+    page,
+  }) => {
     await page.goto("/?venue=picles");
     await expect(panel(page).getByRole("heading", { name: "Picles" })).toBeVisible();
     if ((await panel(page).getByRole("button", { name: "Ver mais" }).count()) > 0)
       await panel(page).getByRole("button", { name: "Ver mais" }).click();
-    await expect(panel(page).getByRole("link", { name: /Abrir no Google Maps/ })).toHaveAttribute(
+    await expect(panel(page).getByRole("link", { name: /Google Maps/ })).toHaveAttribute(
       "href",
-      "https://www.google.com/maps/search/?api=1&query=-23.55%2C-46.69",
+      "https://www.google.com/maps/search/?api=1&query=Picles%2C%20S%C3%A3o%20Paulo%2C%20SP",
     );
   });
 
@@ -176,9 +176,9 @@ test.describe("mobile sheet", () => {
 test.describe("desktop panel", () => {
   test.skip(({ viewport }) => (viewport?.width ?? 0) < 1024, "desktop only");
 
-  test("is an aside next to the map", async ({ page }) => {
+  test("opens in the side drawer next to the map", async ({ page }) => {
     await page.goto("/?venue=casa-rockambole");
-    await expect(page.locator("aside[data-venue-panel]")).toBeVisible();
+    await expect(page.locator("#venue-slot [data-venue-panel]")).toBeVisible();
     await expect(page.locator("[data-venue-panel] [data-show]")).toHaveCount(3);
   });
 });

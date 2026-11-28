@@ -98,62 +98,66 @@ export function HomeView({ uf, venues, shows, today: serverToday, children }: Pr
         {open ? <ChevronRightIcon aria-hidden /> : <CalendarDaysIcon aria-hidden />}
         {open ? "Fechar" : "Agenda"}
       </Button>
-      <Drawer
-        key={String(isDesktop)}
-        direction={isDesktop ? "right" : "bottom"}
-        modal={!isDesktop}
-        open={open}
-        onOpenChange={(next) => !next && toggle(false)}
-      >
-        <DrawerContent
-          overlay={!isDesktop}
-          id="side-drawer-body"
-          aria-label="Agenda e casa selecionada"
-          className="side-drawer doodle-alt border-r-0 bg-background"
-          // A press on the tab counts as "outside" the drawer: it closed it on pointerdown and the
-          // tab's click then reopened it. The tab handles itself.
-          onInteractOutside={(e) => {
-            if ((e.target as Element | null)?.closest(".drawer-tab")) e.preventDefault();
-          }}
-          onOpenAutoFocus={(e) => {
-            e.preventDefault();
-            headingRef.current?.focus();
-          }}
+      {/* Only once the layout is known: a first render in the phone (modal) mode hid the rest of the
+          page from screen readers on desktop. The key remounts it when the window crosses 1024px. */}
+      {isDesktop !== null && (
+        <Drawer
+          key={String(isDesktop)}
+          direction={isDesktop ? "right" : "bottom"}
+          modal={!isDesktop}
+          open={open}
+          onOpenChange={(next) => !next && toggle(false)}
         >
-          <div className="drawer-body" data-vaul-no-drag="">
-            {/* Desktop: the selected venue's card is rendered here (see VenuePanel). */}
-            <div id="venue-slot" />
-            <div className="mt-2 flex items-center justify-between gap-3">
-              <DrawerTitle
-                ref={headingRef}
-                tabIndex={-1}
-                className="scribble text-2xl font-bold outline-none"
-              >
-                Agenda
-              </DrawerTitle>
-              {!isDesktop && (
-                <Button
-                  variant="ghost"
-                  className="-mr-2 min-h-11"
-                  aria-controls="side-drawer-body"
-                  onClick={() => toggle(false)}
+          <DrawerContent
+            overlay={!isDesktop}
+            id="side-drawer-body"
+            aria-label="Agenda e casa selecionada"
+            className="side-drawer doodle-alt border-r-0 bg-background"
+            // A press on the tab counts as "outside" the drawer: it closed it on pointerdown and the
+            // tab's click then reopened it. The tab handles itself.
+            onInteractOutside={(e) => {
+              if ((e.target as Element | null)?.closest(".drawer-tab")) e.preventDefault();
+            }}
+            onOpenAutoFocus={(e) => {
+              e.preventDefault();
+              headingRef.current?.focus();
+            }}
+          >
+            <div className="drawer-body" data-vaul-no-drag="">
+              {/* Desktop: the selected venue's card is rendered here (see VenuePanel). */}
+              <div id="venue-slot" />
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <DrawerTitle
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="scribble text-2xl font-bold outline-none"
                 >
-                  <XIcon aria-hidden /> Fechar
-                </Button>
-              )}
+                  Agenda
+                </DrawerTitle>
+                {!isDesktop && (
+                  <Button
+                    variant="ghost"
+                    className="-mr-2 min-h-11"
+                    aria-controls="side-drawer-body"
+                    onClick={() => toggle(false)}
+                  >
+                    <XIcon aria-hidden /> Fechar
+                  </Button>
+                )}
+              </div>
+              <Agenda shows={shows} venues={venues} today={today} date={date} />
+              <p className="mt-8 text-sm">
+                <Link
+                  href="/sobre"
+                  className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+                >
+                  Sobre, créditos e privacidade
+                </Link>
+              </p>
             </div>
-            <Agenda shows={shows} venues={venues} today={today} date={date} />
-            <p className="mt-8 text-sm">
-              <Link
-                href="/sobre"
-                className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
-              >
-                Sobre, créditos e privacidade
-              </Link>
-            </p>
-          </div>
-        </DrawerContent>
-      </Drawer>
+          </DrawerContent>
+        </Drawer>
+      )}
     </>
   );
 }

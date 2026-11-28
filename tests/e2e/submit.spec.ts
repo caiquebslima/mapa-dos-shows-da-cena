@@ -12,10 +12,16 @@ const db = createClient(
   },
 );
 
-const bandsInput = (page: Page) => page.getByRole("combobox", { name: "Bandas" });
+/** The band picker: a button that opens a search box; picking an option closes it again. */
+async function typeBand(page: Page, name: string) {
+  const search = page.getByPlaceholder("Nome da banda…");
+  // The popup stays open after adding a band; open it only when it's closed.
+  if (!(await search.isVisible())) await page.getByRole("combobox", { name: /Bandas/ }).click();
+  await search.fill(name);
+}
 
 async function addNewBand(page: Page, name: string) {
-  await bandsInput(page).fill(name);
+  await typeBand(page, name);
   await page.getByRole("option", { name: `Adicionar "${name}" como banda nova` }).click();
 }
 
@@ -29,8 +35,11 @@ async function fillTime(page: Page, hh: string, mm: string) {
 
 test("every field has a visible label and the page passes axe", async ({ page }) => {
   await page.goto("/enviar");
+  // Required fields carry a "*" after the label text.
   for (const label of ["Casa", "Data", "Horário", "Bandas", "Link dos ingressos"])
-    await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
+    await expect(
+      page.locator("label", { hasText: new RegExp(`^${label}\\*?$`) }).first(),
+    ).toBeVisible();
   await expectNoA11yViolations(page);
 });
 
@@ -46,7 +55,7 @@ test("refuses a 21st band and says why", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto("/enviar");
   for (let i = 1; i <= 20; i++) await addNewBand(page, `Banda Teste ${i}`);
-  await bandsInput(page).fill("Banda Teste 21");
+  await typeBand(page, "Banda Teste 21");
   await page.getByRole("option", { name: /Banda Teste 21/ }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Máximo de 20 bandas por show" }),
@@ -65,7 +74,10 @@ test("a venue not on the list can be suggested, with the typed name filled in", 
     .click();
   await expect(page.getByLabel(/Nome da casa/)).toHaveValue("Casa Que Não Existe");
   // The map the visitor came from (?uf=rj) preselects the state.
-  await expect(page.getByRole("combobox", { name: /Estado/ })).toHaveText(/Rio de Janeiro/);
+  // The form's own "Estado" (the header's select is named "Estado: São Paulo").
+  await expect(page.getByRole("combobox", { name: "Estado", exact: true })).toHaveText(
+    /Rio de Janeiro/,
+  );
   await expect(page.getByLabel(/Cidade/)).toBeVisible();
   await expect(page.getByLabel(/Endereço/)).toBeVisible();
   await expect(page.getByLabel("Instagram da casa")).toBeVisible();
@@ -84,9 +96,10 @@ test("submits a show for approval", async ({ page }, info) => {
   await page.goto("/enviar");
   await page.getByRole("combobox", { name: "Casa" }).click();
   await page.getByRole("option", { name: "Picles" }).click();
-  const date = page.getByRole("textbox", { name: "Data" });
-  await date.fill(spDay(3));
-  await date.press("Enter");
+  // A calendar in a popover; its day buttons carry the date as dd/mm/yyyy.
+  await page.getByRole("button", { name: /^Data/ }).click();
+  const [y, m, d] = spDay(3).split("-");
+  await page.locator(`button[data-day="${d}/${m}/${y}"]`).click();
   await fillTime(page, "21", "30");
   await addNewBand(page, band);
   await page.getByLabel("Link dos ingressos").fill("https://example.com/ingresso?fbclid=x");
