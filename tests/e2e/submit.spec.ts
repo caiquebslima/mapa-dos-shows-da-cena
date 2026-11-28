@@ -102,6 +102,8 @@ test("submits a show for approval", async ({ page }, info) => {
   const band = `Banda Envio ${info.project.name}`;
   await page.goto("/enviar");
   await page.getByRole("combobox", { name: "Casa" }).click();
+  // The list shows venues from 3 typed letters.
+  await page.getByPlaceholder("Buscar casa…").fill("Pic");
   await page.getByRole("option", { name: "Picles" }).click();
   // A calendar in a popover; its day buttons carry the date as dd/mm/yyyy.
   await page.getByRole("button", { name: /^Data/ }).click();
@@ -134,4 +136,13 @@ test("submits a show for approval", async ({ page }, info) => {
     new Date(`${spDay(3)}T21:30:00-03:00`).toISOString(),
   );
   expect(ev.ticket_url).toBe("https://example.com/ingresso");
+});
+
+test("the pickers list matches only from 3 letters", async ({ page }) => {
+  await page.goto("/enviar");
+  await page.getByRole("combobox", { name: /Casa/ }).click();
+  await expect(page.getByText("Digite pelo menos 3 letras para buscar.")).toBeVisible();
+  await expect(page.getByRole("option", { name: "Picles" })).toHaveCount(0);
+  await page.getByPlaceholder("Buscar casa…").fill("Pic");
+  await expect(page.getByRole("option", { name: "Picles" })).toBeVisible();
 });

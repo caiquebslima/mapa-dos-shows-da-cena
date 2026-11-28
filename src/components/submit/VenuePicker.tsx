@@ -15,6 +15,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { searchKey } from "@/lib/text";
 import { cn } from "@/lib/utils";
+import { MIN_SEARCH_LETTERS, SearchHint } from "./SearchHint";
 
 /** `place`: the venue's city, shown next to its name so same-named venues in different states differ. */
 export type VenueOption = { id: string; name: string; place?: string };
@@ -40,6 +41,7 @@ export function VenuePicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const typed = query.trim();
+  const searching = typed.length >= MIN_SEARCH_LETTERS;
   const current =
     value === NEW_VENUE ? "Minha casa não está na lista" : venues.find((v) => v.id === value)?.name;
   return (
@@ -66,9 +68,9 @@ export function VenuePicker({
         <Command>
           <CommandInput placeholder="Buscar casa…" value={query} onValueChange={setQuery} />
           <CommandList>
-            <CommandEmpty>Nenhuma casa com esse nome.</CommandEmpty>
+            {searching ? <CommandEmpty>Nenhuma casa com esse nome.</CommandEmpty> : <SearchHint />}
             <CommandGroup>
-              {venues.map((v) => (
+              {(searching ? venues : []).map((v) => (
                 <CommandItem
                   key={v.id}
                   value={`${v.name} ${v.place ?? ""} ${v.id}`}

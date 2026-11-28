@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { MAX_BANDS } from "@/lib/submissions/schema";
 import { searchKey } from "@/lib/text";
 import { cn } from "@/lib/utils";
+import { MIN_SEARCH_LETTERS, SearchHint } from "./SearchHint";
 
 export type Option = { id: string; name: string };
 
@@ -42,6 +43,8 @@ export function BandPicker({
   const full = selected.length >= MAX_BANDS;
   const typed = query.trim();
   const exists = bands.some((b) => searchKey(b.name) === searchKey(typed));
+  // Known bands are listed from 3 letters; a new name can be added at any length ("Ö", "Yma").
+  const searching = typed.length >= MIN_SEARCH_LETTERS;
 
   function add(value: string) {
     if (full || selected.includes(value)) return;
@@ -109,7 +112,8 @@ export function BandPicker({
             <CommandList>
               {/* Only when nothing can be added: next to "Adicionar … como banda nova" it's noise,
                   and it sat over that option while the popup moved. */}
-              {!(typed && !exists) && <CommandEmpty>Nenhuma banda com esse nome.</CommandEmpty>}
+              {!searching && <SearchHint />}
+              {searching && exists && <CommandEmpty>Nenhuma banda com esse nome.</CommandEmpty>}
               {typed && !exists && (
                 // forceMount on the group too, or cmdk hides it when no band matches.
                 <CommandGroup forceMount>
@@ -123,7 +127,7 @@ export function BandPicker({
                 </CommandGroup>
               )}
               <CommandGroup>
-                {bands.map((b) => (
+                {(searching ? bands : []).map((b) => (
                   <CommandItem
                     key={b.id}
                     value={b.name}
