@@ -79,6 +79,16 @@ ENV_FILE=.env.prod npm run import:events -- data/eventos-teste.csv --apply    # 
 
 (and the other `data/eventos-*.csv`). Placement must run **after** the seed; on the first run the map had venues but no pins until it was rerun.
 
+## Deploying after the first time
+
+From the project root, on the branch to deploy, with everything committed:
+
+```bash
+./deploy.sh
+```
+
+It checks the repo, runs lint, types and unit tests, applies new migrations to the cloud database (`supabase db push --remote`, which lists them and asks), then, after you confirm, moves `main` to this branch and pushes it, which makes Vercel deploy. `--place-venues` also writes `data/venue-locations.json` to production first (needs `.env.prod`); `--dry-run` runs the local checks and only prints the rest.
+
 ## 6. Checks done
 
 - Pages 200 from Vercel's cache; `/api/cron/daily` 401 without the secret; security headers present; `/admin` logged out returns only a redirect to `/admin/login`, no admin content.
