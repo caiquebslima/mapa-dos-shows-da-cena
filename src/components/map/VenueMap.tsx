@@ -10,6 +10,7 @@ import { PEEK_FRACTION } from "@/components/venue/sheet";
 import { MAPS, PX_PER_UNIT, type Uf } from "@/components/map/cities";
 import { setQueryParams } from "@/lib/url";
 import { latLngToMapUnits, type Point } from "./landmarks";
+import { proximityTour, stepTour } from "./tour";
 import { clampZoom, MAX_ZOOM, zoomScroll } from "./zoom";
 
 // Loaded on first use: the drawer is ~45 KB gzipped and only needed after a tap (or a ?venue= link).
@@ -367,6 +368,16 @@ export function VenueMap({
 
   const highlighted = new Set(highlightedVenueIds);
   const placed = venues.filter((v) => v.map_x !== null && v.map_y !== null);
+  // "‹ ›" in the venue sheet walk the map's venues nearest-first (tour.ts).
+  const tour = proximityTour(
+    placed.map((v) => ({
+      id: v.slug,
+      x: (v.map_x! / 100) * VIEWBOX.w,
+      y: (v.map_y! / 100) * VIEWBOX.h,
+    })),
+  );
+  const nameOf = (slug: string | null) => venues.find((v) => v.slug === slug)?.name ?? null;
+
   // Tap area = distance to the nearest pin (map units = px on a 360px-wide map), so neighbors' areas meet
   // halfway and never overlap; CSS clamps it to 24–44px.
   const nearest = new Map(
@@ -497,6 +508,11 @@ export function VenueMap({
           shows={shows.filter((s) => s.venue_id === selected.id)}
           onClose={closePanel}
           returnFocusTo={() => pinRefs.current.get(selected.id) ?? null}
+          steps={{
+            prev: nameOf(stepTour(tour, selected.slug, -1)),
+            next: nameOf(stepTour(tour, selected.slug, 1)),
+            go: (dir) => select(stepTour(tour, selected.slug, dir)),
+          }}
         />
       )}
     </div>

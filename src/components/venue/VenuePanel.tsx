@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { MapPinIcon, XIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, MapPinIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
@@ -21,6 +21,8 @@ type Props = {
   shows: PublicShow[];
   onClose: () => void;
   returnFocusTo: () => HTMLElement | null;
+  /** Phones: the nearest venues before and after this one ("‹ ›"), and how to go to one. */
+  steps?: { prev: string | null; next: string | null; go: (dir: 1 | -1) => void };
 };
 
 /** The address line under the venue name, opening it in Google Maps. */
@@ -54,7 +56,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 }
 
 /** The selected venue's card: in the right drawer on desktop, in a two-height bottom sheet on mobile. */
-export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
+export function VenuePanel({ venue, shows, onClose, returnFocusTo, steps }: Props) {
   const isDesktop = useIsDesktop();
   const [snap, setSnap] = useState<number | string | null>(PEEK);
   const now = new Date();
@@ -149,7 +151,31 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo }: Props) {
           >
             {venue.name}
           </DrawerTitle>
-          <CloseButton onClose={onClose} />
+          <div className="flex shrink-0 items-center">
+            {steps?.prev && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-11"
+                onClick={() => steps.go(-1)}
+                aria-label={`Casa anterior: ${steps.prev}`}
+              >
+                <ChevronLeftIcon aria-hidden />
+              </Button>
+            )}
+            {steps?.next && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-11"
+                onClick={() => steps.go(1)}
+                aria-label={`Próxima casa: ${steps.next}`}
+              >
+                <ChevronRightIcon aria-hidden />
+              </Button>
+            )}
+            <CloseButton onClose={onClose} />
+          </div>
         </div>
         <DrawerDescription asChild>
           <div>
