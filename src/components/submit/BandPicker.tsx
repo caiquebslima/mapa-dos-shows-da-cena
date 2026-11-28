@@ -107,7 +107,9 @@ export function BandPicker({
           <Command>
             <CommandInput placeholder="Nome da banda…" value={query} onValueChange={setQuery} />
             <CommandList>
-              <CommandEmpty>Nenhuma banda com esse nome.</CommandEmpty>
+              {/* Only when nothing can be added: next to "Adicionar … como banda nova" it's noise,
+                  and it sat over that option while the popup moved. */}
+              {!(typed && !exists) && <CommandEmpty>Nenhuma banda com esse nome.</CommandEmpty>}
               {typed && !exists && (
                 // forceMount on the group too, or cmdk hides it when no band matches.
                 <CommandGroup forceMount>

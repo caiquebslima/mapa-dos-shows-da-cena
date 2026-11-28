@@ -118,6 +118,8 @@ export function HomeView({ uf, venues, shows, today: serverToday, children }: Pr
             onInteractOutside={(e) => {
               if ((e.target as Element | null)?.closest(".drawer-tab")) e.preventDefault();
             }}
+            // Closing returns focus where our code puts it (the venue's pin, the tab), not to Radix's pick.
+            onCloseAutoFocus={(e) => e.preventDefault()}
             onOpenAutoFocus={(e) => {
               e.preventDefault();
               headingRef.current?.focus();

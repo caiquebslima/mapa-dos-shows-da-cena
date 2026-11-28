@@ -312,3 +312,10 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Decision:** `src/lib/states.ts` lists the states and each one's settings (`capitalOnly`, `locate`), plus the page paths (`homePath`, `venuesPath`, `submitPath`); map data stays in `src/components/map/cities.ts`. Code asks a state's settings instead of checking `uf === "sp"`. `useCurrentUf()` reads the state and page kind from the path for the header select, the "Enviar show" and "Casas" links and the footer. Migration 20261128000005 lets `venues.state` be only SP, RJ or PR. `VenueMap` and `SubmitForm` were split into hooks and pieces (`useMouseDrag`, `usePinchZoom`, `useLocate`, `VenuePicker`, `BandPicker`, `Field`).
 - **Trade-off:** adding a state now also needs a migration widening the check.
 - **Revisit when:** states come from the database instead of code.
+
+### 48. vaul patched so non-modal drawers are really non-modal (2026-11-28)
+
+- **Decision:** `patches/vaul+1.1.2.patch` (applied by `patch-package` in `postinstall`, dev dependency 8.0.1) makes vaul pass its `modal` prop to the Radix dialog it wraps. vaul 1.1.2 (the latest) never did, so every drawer was a modal dialog for Radix: the map and header were hidden from screen readers and focus was trapped while the desktop agenda or a venue box was open, even with `modal={false}`. The CSS that re-enabled clicks on the page (`body:has([data-nonmodal]…)`) is gone.
+- **Alternatives:** removing aria-hidden by hand after Radix adds it (fights the library); replacing vaul (drag and snap points to rebuild).
+- **Trade-off:** a vaul upgrade must keep or drop the patch (`patch-package` warns when it no longer applies).
+- **Revisit when:** vaul passes `modal` itself, or is replaced.

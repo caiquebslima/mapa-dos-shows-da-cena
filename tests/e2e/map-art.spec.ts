@@ -9,13 +9,14 @@ test("Greater SP is in the page; the rest of the state loads in tiles", async ({
   const inline = page.locator(`.map-viewport ${svg} > .borders [data-border]`);
   expect(await inline.count()).toBeGreaterThan(100);
   // Budget: the inline SVG gzipped (it travels twice: HTML and React payload) under 25 KB.
-  const gzipped = await page
-    .locator(svg)
-    .first()
-    .evaluate(async (el) => {
-      const stream = new Blob([el.outerHTML]).stream().pipeThrough(new CompressionStream("gzip"));
-      return (await new Response(stream).arrayBuffer()).byteLength;
-    });
+  const gzipped = await page.locator(`.map-viewport ${svg}`).evaluate(async (el) => {
+    // What the page carries: tiles fetched afterwards (as the map comes near them) don't count.
+    const inlineOnly = el.cloneNode(true) as Element;
+    for (const t of inlineOnly.querySelectorAll(".lazy-tiles > g")) t.replaceChildren();
+    const html = inlineOnly.outerHTML;
+    const stream = new Blob([html]).stream().pipeThrough(new CompressionStream("gzip"));
+    return (await new Response(stream).arrayBuffer()).byteLength;
+  });
   expect(gzipped).toBeLessThan(25_000);
   // Zooming far out brings every tile in: about 2000 borders in all.
   for (let i = 0; i < 12; i++) await page.getByRole("button", { name: "Afastar mapa" }).click();

@@ -190,10 +190,11 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo, steps }: Prop
             <ShowList shows={upcoming} />
           ) : (
             <>
-              <ShowList shows={nextShow ? [nextShow] : []} />
-              <Button variant="outline" className="mt-3 w-full" onClick={() => setSnap(EXPANDED)}>
+              {/* Above the show: at the peek height a long show card pushed it off the screen. */}
+              <Button variant="outline" className="mb-3 w-full" onClick={() => setSnap(EXPANDED)}>
                 Ver mais
               </Button>
+              <ShowList shows={nextShow ? [nextShow] : []} />
             </>
           )}
         </div>

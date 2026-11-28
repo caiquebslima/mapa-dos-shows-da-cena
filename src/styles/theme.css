@@ -646,13 +646,6 @@ body::-webkit-scrollbar,
   display: none;
 }
 
-/* Non-modal drawers (no overlay) leave the page usable. Radix locks the page (pointer-events: none on
-   body) for any open dialog, and vaul only lifts it when the drawer opens through its own trigger, not
-   when we open it with `open`. Without this, the map and the agenda's own "Fechar" tab took no clicks. */
-body:has([data-nonmodal][data-state="open"]) {
-  pointer-events: auto !important;
-}
-
 /* Footer on content pages (SiteFooter; the home map has none). */
 .site-footer {
   max-width: 720px;

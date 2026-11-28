@@ -44,20 +44,26 @@ test("the dashboard lists every queue", async ({ page }) => {
   await expectNoA11yViolations(page);
 });
 
-test("pasting Google Maps coordinates puts the venue on the map", async ({ page }) => {
-  await openVenue(page, "Sem Posição");
-  // Vila Madalena: lands inside São Paulo's map.
-  await page.getByLabel(/Coordenadas/).fill("-23.556, -46.690");
-  await page.getByRole("button", { name: "Salvar alterações" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Salvo" })).toBeVisible();
-  await page.goto("/");
-  await expect(page.getByRole("button", { name: /^Sem Posição/ })).toBeVisible();
-  await expectNoA11yViolations(page);
-  // Back off the map: the home map tests expect this venue without a position.
-  await db
+test("pasting Google Maps coordinates puts the venue on the map", async ({ page }, info) => {
+  // A venue of its own: the map tests (running at the same time) expect "Sem Posição" off the map.
+  const name = `Casa Coordenadas ${info.project.name}`;
+  const { data: venue } = await db
     .from("venues")
-    .update({ lat: null, lng: null, map_x: null, map_y: null })
-    .eq("name", "Sem Posição");
+    .insert({ name, slug: `casa-coordenadas-${info.project.name}`, status: "approved" })
+    .select("id")
+    .single();
+  try {
+    await openVenue(page, name);
+    // Vila Madalena: lands inside São Paulo's map.
+    await page.getByLabel(/Coordenadas/).fill("-23.556, -46.690");
+    await page.getByRole("button", { name: "Salvar alterações" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Salvo" })).toBeVisible();
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: new RegExp(`^${name}`) })).toBeVisible();
+    await expectNoA11yViolations(page);
+  } finally {
+    await db.from("venues").delete().eq("id", venue!.id);
+  }
 });
 
 test("coordinates outside Brazil are refused", async ({ page }) => {

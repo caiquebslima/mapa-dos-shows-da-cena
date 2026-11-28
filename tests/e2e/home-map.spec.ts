@@ -24,7 +24,16 @@ test.describe("pins", () => {
     const a = page.getByRole("button", { name: /^Densa 3,/ });
     const b = page.getByRole("button", { name: /^Densa 4,/ });
     await expect(a).toBeVisible();
-    await a.scrollIntoViewIfNeeded();
+    // The whole state's map opens zoomed in: zoom out until the two dots are really crowded.
+    const gap = async () => {
+      const [ra, rb] = [(await a.boundingBox())!, (await b.boundingBox())!];
+      return Math.abs(rb.x - ra.x);
+    };
+    for (let i = 0; i < 15 && (await gap()) >= 40; i++)
+      await page.getByRole("button", { name: "Afastar mapa" }).click();
+    expect(await gap()).toBeLessThan(40);
+    // In the middle of the screen, clear of the fixed header (the map has room to pan around it).
+    await a.evaluate((el) => el.scrollIntoView({ block: "center", inline: "center" }));
     const [ba, bb] = [(await a.boundingBox())!, (await b.boundingBox())!];
     const [ax, ay, bx] = [ba.x + ba.width / 2, ba.y + ba.height / 2, bb.x + bb.width / 2];
     // 40% of the way toward the neighbor: closer to Densa 3, so Densa 3 must win.

@@ -52,11 +52,18 @@ test("unknown band names can be added as new bands", async ({ page }) => {
 });
 
 test("refuses a 21st band and says why", async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   await page.goto("/enviar");
-  for (let i = 1; i <= 20; i++) await addNewBand(page, `Banda Teste ${i}`);
-  await typeBand(page, "Banda Teste 21");
-  await page.getByRole("option", { name: /Banda Teste 21/ }).click();
+  // From the keyboard (type, Enter picks the highlighted "Adicionar … como banda nova"), as when
+  // typing a long lineup; tapping 20 times races the popup moving as the chosen bands grow.
+  for (let i = 1; i <= 20; i++) {
+    await typeBand(page, `Banda Teste ${i}`);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: `Remover Banda Teste ${i}` })).toBeVisible();
+  }
+  // Full: the picker closes for good and says why.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("combobox", { name: /Bandas/ })).toBeDisabled();
   await expect(
     page.getByRole("status").filter({ hasText: "Máximo de 20 bandas por show" }),
   ).toBeVisible();
