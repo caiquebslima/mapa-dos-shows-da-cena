@@ -33,6 +33,7 @@ describe("GET /api/cron/daily", () => {
     expect(res.status).toBe(200);
     expect(revalidateTag).toHaveBeenCalledTimes(1);
     expect(revalidateTag).toHaveBeenCalledWith("content", { expire: 0 });
+    expect(revalidatePath).toHaveBeenCalledWith("/sitemap.xml");
   });
   it("refuses when the secret isn't configured", async () => {
     delete process.env.CRON_SECRET;
