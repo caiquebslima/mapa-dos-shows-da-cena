@@ -4,7 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/lib/db/types";
 import { MAPS } from "@/components/map/cities";
-import { ufOfState } from "@/lib/states";
+import { cityByName } from "@/components/map/geometry";
+import { STATES, ufOfState } from "@/lib/states";
 import { latLngToMap, parseCoordinates } from "@/lib/geo";
 import { REGION_LIST } from "@/lib/regions";
 import { cleanUrl, normalizeName, searchKey, toSlug } from "@/lib/text";
@@ -194,6 +195,9 @@ export async function updateVenue(
     name: string;
     neighborhood?: string;
     region?: string | null;
+    /** A municipality on the venue's state map (any spelling of accents/case); empty keeps the
+     * current city. A chosen region sets the city instead. */
+    city?: string;
     address?: string;
     /** "lat, lng" copied from Google Maps: sets lat/lng and the dot on the venue's state map. */
     coordinates: string;
@@ -208,19 +212,33 @@ export async function updateVenue(
   if (!point)
     return fail("Coordenadas inválidas: cole as do Google Maps (ex.: -23.5580, -46.6868)");
   const region = REGION_LIST.find((r) => r.id === f.region);
-  // The region picks the state; with no region the venue keeps the state it had.
-  const state =
-    region?.state ??
-    (await db.from("venues").select("state").eq("id", id).maybeSingle()).data?.state;
-  if (!state) return notFound;
-  const { x, y } = latLngToMap(point.lat, point.lng, MAPS[ufOfState(state)]);
+  const { data: current } = await db
+    .from("venues")
+    .select("state, city")
+    .eq("id", id)
+    .maybeSingle();
+  if (!current) return notFound;
+  // The region picks the state and city; with no region the venue keeps its state, and its city
+  // unless one is typed. Cities outside the region list (Piracicaba…) come from the state's map, so
+  // the name matches it: that's what makes the city's border animate when it has shows.
+  const state = region?.state ?? current.state;
+  const uf = ufOfState(state);
+  let city = region?.city ?? current.city;
+  const typedCity = f.city ? normalizeName(f.city) : "";
+  if (!region && typedCity) {
+    const found = cityByName(uf, typedCity);
+    if (!found)
+      return fail(`Cidade não encontrada no mapa de ${STATES[uf].name}: confira a grafia`);
+    city = found.name;
+  }
+  const { x, y } = latLngToMap(point.lat, point.lng, MAPS[uf]);
   const { data } = await db
     .from("venues")
     .update({
       name,
       neighborhood: f.neighborhood ? normalizeName(f.neighborhood) : null,
       region: region?.id ?? null,
-      city: region?.city ?? null,
+      city,
       state,
       address: f.address ? normalizeName(f.address) : null,
       lat: point.lat,

@@ -94,6 +94,7 @@ export async function adminAction(
         name: str(form, "name"),
         neighborhood: str(form, "neighborhood"),
         region: str(form, "region") || null,
+        city: str(form, "city"),
         address: str(form, "address"),
         coordinates: str(form, "coordinates"),
         instagram: str(form, "instagram"),

@@ -188,6 +188,23 @@ describe("admin review", () => {
     });
   });
 
+  it("takes a city from the state's map, spelled as on the map; empty keeps the old one", async () => {
+    const venue = await insertVenue({ city: null, state: "SP" });
+    const base = { name: venue.name, coordinates: "-22.7253, -47.6492" };
+    expect(await updateVenue(admin, venue.id, { ...base, city: "piracicaba" })).toEqual({
+      ok: true,
+    });
+    const read = async () =>
+      (await service().from("venues").select("city").eq("id", venue.id).single()).data!.city;
+    expect(await read()).toBe("Piracicaba");
+    expect(await updateVenue(admin, venue.id, { ...base, city: "Atlântida" })).toEqual({
+      ok: false,
+      error: "Cidade não encontrada no mapa de São Paulo: confira a grafia",
+    });
+    expect(await updateVenue(admin, venue.id, { ...base, city: "" })).toEqual({ ok: true });
+    expect(await read()).toBe("Piracicaba");
+  });
+
   it("deletes a venue that closed, with its shows and aliases; bands stay", async () => {
     const venue = await insertVenue();
     const band = await insertBand();

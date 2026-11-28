@@ -59,6 +59,13 @@ export default async function AdminVenue({ params }: PageProps<"/admin/casas/[id
               </select>
             </label>
             <label>
+              Cidade
+              <input name="city" defaultValue={v.city ?? ""} className="text-input" />
+              <span className="text-xs text-muted-foreground">
+                Como no mapa do estado (ex.: Piracicaba). A Região, se escolhida, define a cidade.
+              </span>
+            </label>
+            <label>
               Endereço{" "}
               <input name="address" defaultValue={v.address ?? ""} className="text-input" />
             </label>
