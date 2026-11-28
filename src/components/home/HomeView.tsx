@@ -7,7 +7,7 @@ import { CalendarDaysIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { Agenda } from "@/components/agenda/Agenda";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
-import type { Uf } from "@/components/map/cities";
+import type { Uf } from "@/lib/states";
 import { VenueMap } from "@/components/map/VenueMap";
 import { dayKey } from "@/lib/dates";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";

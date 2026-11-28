@@ -1,4 +1,5 @@
-import { MAPS, type Uf } from "./cities";
+import { MAPS } from "./cities";
+import { STATES, type Uf } from "@/lib/states";
 import { GEOMETRY } from "./geometry";
 import { type Label, ZONE_LABELS } from "./landmarks";
 import { LazyTiles } from "./LazyTiles";
@@ -47,8 +48,9 @@ type Props = {
 export function MapArt({ uf, activeCityIds = [], neighborhoods = [] }: Props) {
   const { viewbox: VIEWBOX, capital: CAPITAL } = MAPS[uf];
   const { arcs: ARCS, cities: CITIES } = GEOMETRY[uf];
-  const label =
-    uf === "sp" ? "Mapa ilustrado do estado de São Paulo" : `Mapa ilustrado de ${CAPITAL.name}`;
+  const label = STATES[uf].capitalOnly
+    ? `Mapa ilustrado de ${CAPITAL.name}`
+    : `Mapa ilustrado do estado de ${STATES[uf].name}`;
   const active = new Set(activeCityIds);
   const isActive = (index: number) => active.has(CITIES[index].id);
   const inline = ARCS.map((arc, i) => ({ arc, i, boil: arc.c.some(isActive) })).filter(

@@ -216,6 +216,7 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Alternatives:** applying suggestions directly (no review): fast, but anyone could rename a band.
 - **Trade-off:** every correction waits for an admin. OpenStreetMap's neighborhood borders don't always match local usage (Mamãe bar was "Santa Cecília", set to "Barra Funda" by hand).
 - **Revisit when:** suggestions pile up, or more fields need correcting (venues).
+- **Update (2026-11-28):** the buttons became one "Sugerir correção" button (like a wiki's edit link). Its form asks what's wrong and has a single text area, checked per field on the server: capped at 1,000 characters, stripped of control, zero-width and direction-override characters, names refused with `<`, `>` or links.
 
 ### 33. "Adicionar à agenda" picks Apple or Google by device (2026-11-28)
 
@@ -240,10 +241,11 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 
 ### 36. Rio de Janeiro and Paraná, one map per state, at /rj and /pr (2026-11-28)
 
-- **Decision:** each state has its own map and page: `/sp`, `/rj`, `/pr`; `/` is São Paulo's (the site's first address, so old `/?venue=` and `/?view=agenda` links keep working; `/sp` points its canonical at `/`). The header's state select switches between them. Rio and Paraná's maps draw only their capital (Rio de Janeiro, Curitiba) until there are shows elsewhere: `scripts/build-state-map.mjs <shp> <uf> [--capital-only]` writes `src/components/map/states/<uf>/` and `public/map/tiles/<uf>/`. A venue's `state` column decides its map; its `map_x`/`map_y` are % of that state's map. Admins set it through the venue's "Região", which now also lists "Rio de Janeiro (RJ)" and "Curitiba (PR)". A band page shows the map of the state with most of its upcoming shows.
+- **Decision:** each state has its own map and page: `/sp`, `/rj`, `/pr`; `/` is São Paulo's (the site's first address, so old `/?venue=` and `/?view=agenda` links keep working; `/sp` points its canonical at `/`). The header's state select switches between them. Rio and Paraná's maps draw only their capital (Rio de Janeiro, Curitiba) until there are shows elsewhere: `scripts/build-state-map.mjs <shp> <uf> [--capital-only]` writes `src/components/map/states/<uf>/` and `public/map/tiles/<uf>/`. A venue's `state` column decides its map; its `map_x`/`map_y` are % of that state's map. Admins set it through the venue's "Região", which now also lists "Rio de Janeiro (RJ)" and "Curitiba (PR)". A band page shows the map of the state with most of its upcoming shows (later removed: band pages have no map, see 44).
 - **Alternatives:** one map with all three states (far apart, mostly empty land between them, and a much heavier page); the state in a query parameter (`/?uf=rj`; the user asked for `/rj`).
 - **Trade-off:** the public form doesn't ask for a state, so a new venue submitted for Rio arrives as São Paulo's until an admin sets its region. "Perto de mim" on a capital-only map treats anywhere outside the capital as outside.
 - **Revisit when:** a state gets shows outside its capital (rebuild its map without `--capital-only`), or more states join.
+- **Update (2026-11-28):** the show form now asks a new venue's state (preselected from the map the visitor came from: "Enviar show" adds `?uf=`) and city, so the first trade-off is gone. Rio's map also draws Niterói (`alsoDraw` in the build script). Venue lists are per state too: `/casas` (São Paulo), `/rj/casas`, `/pr/casas`.
 
 ### 37. Venue positions come from pasted Google Maps coordinates (2026-11-28)
 
@@ -258,3 +260,55 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Alternatives:** none (no numbers at all); Google Analytics (cookies, consent banner, a heavier script, data shared with Google); self-hosted Plausible/Umami (another service to run).
 - **Trade-off:** one small script on every page (first-load JS stays well under the 150 KB budget); Hobby plan limits on events per month.
 - **Revisit when:** the free monthly events run out, or more detail is needed (events like "Comprar ingresso" clicks).
+
+### 39. Deploying with ./deploy.sh; local and production data kept apart (2026-11-28)
+
+- **Decision:** `./deploy.sh` (the owner runs it; it uses their GitHub and Supabase logins): repo checks → lint, types, unit tests → `supabase db push --remote` → optional `--place-venues` → fast-forward `main` and push (Vercel builds). Migrations go before the push so new code never meets an old database. Scripts write to `.env.local` (local Supabase) unless run with `ENV_FILE=.env.prod`, and print which database they're on. `scripts/copy-shows.ts` copies shows entered on localhost by mistake (with missing venues and bands, by slug) to production: dry run unless `--yes`, skips shows already there.
+- **Trade-off:** deploying needs the owner at the keyboard; nothing deploys on its own.
+- **Revisit when:** someone else deploys, or CI should run the database tests first.
+
+### 40. Map gestures: pinch with a CSS transform, room to pan, small maps fit the screen (2026-11-28)
+
+- **Decision:** two-finger pinch scales the canvas with a CSS transform while the fingers move and sets the real zoom when they lift (re-laying out the big map on every move stuttered on phones); `touch-action: pan-x pan-y` keeps the browser from zooming the page. The full-screen map has half a screen of empty space on every side (`padding: 50dvh 50vw`), so any spot, edges included, can be dragged to the middle; the zoom maths take that offset into account (`canvasOrigin`, `zoomScroll`'s `origin`). A map smaller than the screen opens zoomed to fill 90% of it (Curitiba on desktop).
+- **Trade-off:** the zoom and centering code must always go through `canvasOrigin`; using raw scroll positions puts things off by the pan room.
+- **Revisit when:** a map library replaces the hand-drawn SVG.
+
+### 41. Dots where the venues are; neighborhood names from venues and a short list (2026-11-28)
+
+- **Decision:** `scripts/place-venues.ts` keeps dots at their real projected positions and only pushes apart dots closer than 32 screen px at full zoom (8 px at zoom 1). Spacing them for zoom 1 used to push Vila Madalena venues into Butantã. Neighborhood names (zoomed in only) are each capital's venues' own neighborhoods, placed just above their dots, plus a short list of main neighborhoods per capital (`MAIN_NEIGHBORHOODS`), leaving out ones that would overlap. Zone names per capital; Rio has no Zona Leste. Dots with no upcoming show are grey.
+- **Trade-off:** close venues sit almost on top of each other at low zoom; the main-neighborhood positions are approximate.
+- **Revisit when:** labels collide as venues are added.
+
+### 42. On phones, the agenda is a sheet and the venue box stands alone (2026-11-28)
+
+- **Decision:** below 1024 px the agenda opens as a near full-page sheet from the bottom over a dimmed strip of the map (top 15%), with "Fechar" inside; desktop keeps the side drawer. The venue box opened from a dot has only a close icon (no "Voltar para a agenda") and "‹ ›" buttons that step through the venues in a nearest-first walk (`tour.ts`, wrapping at the ends).
+- **Trade-off:** on phones the map can't be used while the agenda is open.
+- **Revisit when:** people ask to see the map and the list at once on phones.
+
+### 43. Show form details: 24-hour typed time, required marks, no region (2026-11-28)
+
+- **Decision:** the time is a text field read by `typedTime` ("19" → 19:00, "1930" → 19:30, "19h30"), formatted after typing pauses (800 ms) or on blur, since `type="time"` shows AM/PM on 12-hour devices. The public form doesn't ask for a "Região" (admins set it); it asks a new venue's name, state, city, address and Instagram. Every form marks required fields with "*" and says so at the top; the fields carry `required`/`aria-required` for screen readers.
+- **Revisit when:** submitters often get the time wrong.
+
+### 44. Lists and navigation: per-state venue lists, no map on band pages, a loading bar (2026-11-28)
+
+- **Decision:** `/casas` (and `/rj/casas`, `/pr/casas`) lists a state's venues A–Z with neighborhood, city and next show, searchable; the header's "Casas" follows the current state. Band pages dropped their map (the band's shows and links are what people look for). A thin bar along the top shows from a click on a link to another page until it renders (`NavProgress`), since a slow page otherwise looked like nothing happened.
+- **Revisit when:** band pages need to show where the band plays at a glance again.
+
+### 45. Deleting a closed venue deletes its shows (2026-11-28)
+
+- **Decision:** "Excluir casa" (end of the venue's edit section, after a confirmation) deletes the venue, its shows and its aliases; bands stay. The database refuses to delete a venue with shows (`on delete restrict`), so the action deletes the shows first.
+- **Alternatives:** hiding the venue (status `rejected`) and keeping its past shows on band pages.
+- **Trade-off:** the venue's past shows disappear from band pages; not reversible.
+- **Revisit when:** past shows of closed venues are worth keeping.
+
+### 46. Link cleanup and the location permission (2026-11-28)
+
+- **Decision:** every saved link drops tracking parameters (`fbclid`, `igshid`, `igsh`, `utm_*`, `gclid`, `gbraid`, `wbraid`, `ttclid`, `mc_cid`, `mc_eid`, `_gl`, `_ga`), `si` on Spotify and YouTube, and the `#fragment` on Instagram and Spotify; other parameters stay (ticket links can need theirs). The `Permissions-Policy` header allows location for this site only (`geolocation=(self)`); it used to block it everywhere, so "Perto de mim" never got a position.
+- **Revisit when:** a ticket site's links break without a parameter we drop.
+
+### 47. States in one module; the database allows only those (2026-11-28)
+
+- **Decision:** `src/lib/states.ts` lists the states and each one's settings (`capitalOnly`, `locate`), plus the page paths (`homePath`, `venuesPath`, `submitPath`); map data stays in `src/components/map/cities.ts`. Code asks a state's settings instead of checking `uf === "sp"`. `useCurrentUf()` reads the state and page kind from the path for the header select, the "Enviar show" and "Casas" links and the footer. Migration 20261128000005 lets `venues.state` be only SP, RJ or PR. `VenueMap` and `SubmitForm` were split into hooks and pieces (`useMouseDrag`, `usePinchZoom`, `useLocate`, `VenuePicker`, `BandPicker`, `Field`).
+- **Trade-off:** adding a state now also needs a migration widening the check.
+- **Revisit when:** states come from the database instead of code.

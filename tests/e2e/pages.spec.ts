@@ -27,7 +27,7 @@ test.describe("band search", () => {
 });
 
 test.describe("band page", () => {
-  test("lists upcoming then past shows and lights up the band's venues", async ({ page }) => {
+  test("lists upcoming then past shows, with no map", async ({ page }) => {
     await page.goto("/bandas/gurgel");
     await expect(page.getByRole("heading", { level: 1, name: "Gürgel" })).toBeVisible();
     const upcoming = page.locator("[data-upcoming] [data-show]");
@@ -35,14 +35,8 @@ test.describe("band page", () => {
     await expect(upcoming).toHaveCount(2);
     await expect(past).toHaveCount(1);
     await expect(page.getByRole("link", { name: "Last.fm" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^Casa Rockambole/ })).toHaveAttribute(
-      "data-active",
-      "",
-    );
-    await expect(page.getByRole("button", { name: /^Agenda Bar/ })).toHaveAttribute(
-      "data-active",
-      "",
-    );
+    await expect(page.locator(".venue-map")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Sugerir correção" })).toBeVisible();
     await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
   });
 

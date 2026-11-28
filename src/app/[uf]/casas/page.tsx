@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { DEFAULT_UF, isUf, MAPS, UFS } from "@/components/map/cities";
+import { MAPS } from "@/components/map/cities";
+import { isUf, UFS, venuesPath } from "@/lib/states";
 import { StateVenues } from "@/components/venue/StateVenues";
 import { SITE_NAME } from "@/lib/site";
 
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/[uf]/casas">): Pr
     title: `Casas · ${MAPS[uf].name} | ${SITE_NAME}`,
     description: `As casas independentes de ${MAPS[uf].name} no mapa, com o bairro e o próximo show.`,
     // /sp/casas is the same page as /casas.
-    alternates: { canonical: uf === DEFAULT_UF ? "/casas" : `/${uf}/casas` },
+    alternates: { canonical: venuesPath(uf) },
   };
 }
 

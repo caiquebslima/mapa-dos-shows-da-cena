@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { MapPinIcon } from "lucide-react";
 import { JsonLd } from "@/components/JsonLd";
-import { homePath, ufOfState } from "@/components/map/cities";
+import { homePath, ufOfState } from "@/lib/states";
 import { ShowList } from "@/components/venue/ShowList";
 import { cachedHomeData, cachedVenuePage } from "@/lib/db/cached";
 import { addressLine, mapsUrl } from "@/lib/format";

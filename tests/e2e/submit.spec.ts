@@ -19,10 +19,12 @@ async function addNewBand(page: Page, name: string) {
   await page.getByRole("option", { name: `Adicionar "${name}" como banda nova` }).click();
 }
 
+/** The time is a 24-hour text field ("2130" becomes 21:30 when the field loses focus). */
 async function fillTime(page: Page, hh: string, mm: string) {
-  const group = page.getByRole("group", { name: "Horário" });
-  await group.getByRole("spinbutton").first().click();
-  await page.keyboard.type(hh + mm);
+  const field = page.getByRole("textbox", { name: /Horário/ });
+  await field.fill(hh + mm);
+  await field.blur();
+  await expect(field).toHaveValue(`${hh}:${mm}`);
 }
 
 test("every field has a visible label and the page passes axe", async ({ page }) => {
@@ -52,12 +54,20 @@ test("refuses a 21st band and says why", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Remover Banda Teste/ })).toHaveCount(20);
 });
 
-test("a venue not on the list can be suggested", async ({ page }) => {
-  await page.goto("/enviar");
-  await page.getByRole("combobox", { name: "Casa" }).click();
-  await page.getByRole("option", { name: "Minha casa não está na lista" }).click();
-  await expect(page.getByLabel("Nome da casa")).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Região" })).toBeVisible();
+test("a venue not on the list can be suggested, with the typed name filled in", async ({
+  page,
+}) => {
+  await page.goto("/enviar?uf=rj");
+  await page.getByRole("combobox", { name: /Casa/ }).click();
+  await page.getByPlaceholder("Buscar casa…").fill("Casa Que Não Existe");
+  await page
+    .getByRole("option", { name: /Adicionar "Casa Que Não Existe" para aprovação/ })
+    .click();
+  await expect(page.getByLabel(/Nome da casa/)).toHaveValue("Casa Que Não Existe");
+  // The map the visitor came from (?uf=rj) preselects the state.
+  await expect(page.getByRole("combobox", { name: /Estado/ })).toHaveText(/Rio de Janeiro/);
+  await expect(page.getByLabel(/Cidade/)).toBeVisible();
+  await expect(page.getByLabel(/Endereço/)).toBeVisible();
   await expect(page.getByLabel("Instagram da casa")).toBeVisible();
 });
 

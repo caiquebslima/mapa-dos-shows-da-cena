@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { MAPS, ufOfState } from "@/components/map/cities";
+import { MAPS } from "@/components/map/cities";
+import { ufOfState } from "@/lib/states";
 import { SubmitFormLazy as SubmitForm } from "@/components/submit/SubmitFormLazy";
 import { cachedBandOptions, cachedHomeData } from "@/lib/db/cached";
 import { SITE_NAME } from "@/lib/site";

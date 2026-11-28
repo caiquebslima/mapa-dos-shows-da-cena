@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MAPS, type Uf } from "./cities";
+import { MAPS } from "./cities";
+import { type Uf } from "@/lib/states";
 
 /** A tile file: borders as [arc index, path d] and names as [city id, name, x, y]. */
 type Tile = { arcs: [number, string][]; labels: [number, string, number, number][] };

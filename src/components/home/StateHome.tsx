@@ -1,5 +1,6 @@
 import { HomeView } from "@/components/home/HomeView";
-import { MAPS, ufOfState, type Uf } from "@/components/map/cities";
+import { MAPS } from "@/components/map/cities";
+import { ufOfState, type Uf } from "@/lib/states";
 import { activeCityIds } from "@/components/map/geometry";
 import { neighborhoodLabels } from "@/components/map/landmarks";
 import { MapArt } from "@/components/map/MapArt";

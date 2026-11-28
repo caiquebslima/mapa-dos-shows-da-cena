@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { ArrowLeftIcon, MapIcon, MapPinIcon, TicketIcon } from "lucide-react";
 import { JsonLd } from "@/components/JsonLd";
-import { homePath, ufOfState } from "@/components/map/cities";
+import { homePath, ufOfState } from "@/lib/states";
 import { AddToCalendar } from "@/components/shows/AddToCalendar";
 import { Button } from "@/components/ui/button";
 import { calendarEvent, googleCalendarUrl } from "@/lib/calendar";

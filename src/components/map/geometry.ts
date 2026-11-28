@@ -1,6 +1,7 @@
 import "server-only";
 import { searchKey } from "@/lib/text";
-import { MAPS, type Uf } from "./cities";
+import { MAPS } from "./cities";
+import { type Uf } from "@/lib/states";
 import pr from "./states/pr/state-geometry.json";
 import rj from "./states/rj/state-geometry.json";
 import sp from "./states/sp/state-geometry.json";

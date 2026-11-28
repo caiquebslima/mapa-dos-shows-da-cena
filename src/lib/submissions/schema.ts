@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { UFS } from "@/components/map/cities";
+import { STATE_CODES } from "@/lib/states";
 import { REGION_IDS } from "@/lib/regions";
 import { cleanUrl, normalizeName } from "@/lib/text";
 
@@ -56,9 +56,7 @@ const venue = z.discriminatedUnion(
         .transform((c) => c || undefined)
         .optional(),
       // Which state's map the venue goes on ("SP", "RJ", "PR"); older clients send none.
-      state: z
-        .enum(UFS.map((u) => u.toUpperCase()) as [string, ...string[]], "Escolha o estado")
-        .default("SP"),
+      state: z.enum(STATE_CODES, "Escolha o estado").default("SP"),
     }),
   ],
   { error: "Escolha a casa" },

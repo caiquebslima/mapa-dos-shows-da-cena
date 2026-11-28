@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { StateHome } from "@/components/home/StateHome";
-import { DEFAULT_UF, isUf, MAPS, UFS } from "@/components/map/cities";
+import { MAPS } from "@/components/map/cities";
+import { homePath, isUf, UFS } from "@/lib/states";
 import { SITE_NAME } from "@/lib/site";
 
 export function generateStaticParams() {
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/[uf]">): Promise<
   return {
     title: `${SITE_NAME} · ${MAPS[uf].name}`,
     // /sp is the same page as "/".
-    alternates: { canonical: uf === DEFAULT_UF ? "/" : `/${uf}` },
+    alternates: { canonical: homePath(uf) },
   };
 }
 

@@ -1,4 +1,5 @@
-import { MAPS, ufOfState, type Uf } from "@/components/map/cities";
+import { MAPS } from "@/components/map/cities";
+import { ufOfState, type Uf } from "@/lib/states";
 import { VenueSearch } from "@/components/venue/VenueSearch";
 import { cachedHomeData } from "@/lib/db/cached";
 

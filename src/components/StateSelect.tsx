@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   Select,
   SelectContent,
@@ -8,22 +8,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DEFAULT_UF, homePath, isUf, MAPS, UFS, type Uf } from "@/components/map/cities";
+import { MAPS } from "@/components/map/cities";
+import { useCurrentUf } from "@/lib/hooks/useCurrentUf";
+import { DEFAULT_UF, homePath, UFS, venuesPath, type Uf } from "@/lib/states";
 
 /** The state after the site name ("Mapa dos Shows da Cena · São Paulo"): picks the map, /sp, /rj or
  * /pr ("/" is São Paulo). Other pages show São Paulo and switch to the chosen state's map. */
 export function StateSelect() {
   const router = useRouter();
-  const path = usePathname();
-  const first = path.split("/")[1];
-  // On a venue list (/casas, /rj/casas), switching state opens that state's list; elsewhere its map.
-  const onVenues = path === "/casas" || /^\/[a-z]{2}\/casas$/.test(path);
-  const target = (uf: Uf) =>
-    onVenues ? (uf === DEFAULT_UF ? "/casas" : `/${uf}/casas`) : homePath(uf);
+  const { uf, onVenues } = useCurrentUf();
+  // On a venue list, switching state opens that state's list; elsewhere its map.
   return (
     <StateSelectView
-      current={isUf(first) ? first : DEFAULT_UF}
-      onPick={(uf) => router.push(target(uf))}
+      current={uf}
+      onPick={(next) => router.push(onVenues ? venuesPath(next) : homePath(next))}
     />
   );
 }

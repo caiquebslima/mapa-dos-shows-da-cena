@@ -4,7 +4,8 @@
 // Official zone borders are not drawn (they follow subprefecture lines we haven't traced).
 import { latLngToMap } from "@/lib/geo";
 import { searchKey } from "@/lib/text";
-import { MAPS, type StateMap, type Uf } from "./cities";
+import { MAPS, type StateMap } from "./cities";
+import { type Uf } from "@/lib/states";
 
 type LatLng = [lat: number, lng: number];
 export type Point = { x: number; y: number };

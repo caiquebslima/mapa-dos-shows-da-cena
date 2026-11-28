@@ -109,7 +109,7 @@ Added because of the audience in §1.
 - A separate route, not linked from the public UI, `noindex`. Everything under `/admin` requires login.
 - Lists of pending events and pending bands, each with approve, edit and reject.
 - **Create events directly (builder's call):** the admin uses the same submit form; when the submitter is a logged-in admin, the event is created as `approved` with `source = admin`. This is how the agenda gets filled before submissions and the sheet sync pick up. No separate bulk-import screen in v1.
-- Pending venues: approve, edit or reject. Approving includes **placing the dot** with the placement tool (click the map, saves `map_x`/`map_y`). A venue can't go live without a position.
+- Pending venues: approve, edit or reject. A venue can't go live without a position. _(Replaced: the placement tool is gone; admins paste the venue's Google Maps coordinates, which set the dot. See decision 37.)_
 - Plus the review queue for unmatched venue names from the sheet sync (§7.3).
 - **Admins: just Caique for now.** Login with **Google** (Supabase Auth Google provider; needs a free OAuth client in Google Cloud). No public sign-up.
 - **Google only proves who you are; the `admins` table decides who is an admin.** After login, the server checks the Google account email against `admins`. Anyone else who signs in with Google gets "sem acesso" and can do nothing. RLS and every server action check the same table, so hiding the page is not the only protection.

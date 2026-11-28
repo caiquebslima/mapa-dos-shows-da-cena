@@ -10,23 +10,33 @@
    ├─ public pages: prerendered, data cached for 24h ("use cache", tag "content")
    ├─ server actions: submission form, admin actions
    ├─ /api/cron/daily  ◄── Vercel Cron, 00:05 São Paulo → revalidate everything
-   └─ /api/revalidate  ◄── scripts (event import, optional sheet sync)
+   ├─ /api/revalidate  ◄── scripts (event import, venue placement, copy-shows)
+   └─ Vercel Web Analytics (cookieless page views)
         │  supabase-js (anon key for reads, service role for submissions)
         ▼
  Supabase
    ├─ Postgres + RLS (public sees approved rows only)
    └─ Auth: Google login, admins allowlisted in the `admins` table
 
- optional: GitHub Action (daily) ── Polvo Manco sheet CSV ──► Supabase ──► /api/revalidate
+ the owner's machine: ./deploy.sh (checks → migrations → push main) and the data scripts
 ```
+
+No scheduled job fetches events (decision 29); shows come from the form, the admin and CSV imports.
 
 ## Data model
 
-`venues`, `bands`, `events` and `event_bands` (an event has 1–20 bands, ordered). Plus `venue_aliases`, `band_aliases`, `unmatched_venues`, `admins` and `submission_log`. The migrations in `supabase/migrations/` are the source of truth. Spec §7.2 explains the fields.
+`venues`, `bands`, `events` and `event_bands` (an event has 1–20 bands, ordered). Plus `venue_aliases`, `band_aliases`, `unmatched_venues`, `admins`, `submission_log` (hashed IPs for the rate limit, kept 24 h) and `band_suggestions` (visitors' corrections, reviewed by admins). The migrations in `supabase/migrations/` are the source of truth. Spec §7.2 explains the fields.
 
 - Venues and bands have `status` (pending/approved/rejected). Events have `review_status`, which handles moderation.
 - "Past" and "upcoming" are not stored. They come from `starts_at` versus now. Only `canceled_at` is stored.
 - `search_name` columns hold the lowercase, accent-free name, so search ignores accents and case.
+- A venue's `state` ("SP", "RJ", "PR") picks its map; `map_x`/`map_y` are % of that state's map, computed from `lat`/`lng` (pasted from Google Maps in the admin, or `data/venue-locations.json` through `scripts/place-venues.ts`).
+
+## States and maps
+
+Each state has a page with its map and agenda (`/sp`, `/rj`, `/pr`; `/` is São Paulo's) and a venue list (`/casas`, `/rj/casas`, `/pr/casas`). `src/lib/states.ts` lists the states and what each one has; `src/components/map/cities.ts` holds each map's size, projection and capital. The maps are built from IBGE shapefiles by `scripts/build-state-map.mjs` into `src/components/map/states/<uf>/` (meta for the browser, geometry for the server, the outer border for "Perto de mim") and `public/map/tiles/<uf>/` (far-away borders, loaded as you pan). Rio and Paraná draw only their capital (Rio also Niterói) for now.
+
+Adding a state: build its map, add it to `src/lib/states.ts` and `MAPS`, and allow it in the venues' `state` check.
 
 ## Rendering and caching
 
@@ -49,7 +59,10 @@ The admin signs in with Google through Supabase Auth. That proves who they are. 
 | Concern                                         | Path                                                             |
 | ----------------------------------------------- | ---------------------------------------------------------------- |
 | Theme (CSS variables, toggle, pre-paint script) | `src/styles/theme.css`, `src/components/theme/`                  |
-| Map art and pins                                | `src/components/map/`                                            |
+| States, their names and settings                | `src/lib/states.ts`                                              |
+| Map art, pins, zoom and gestures                | `src/components/map/`                                            |
+| State pages and venue lists                     | `src/app/[uf]/`, `src/components/home/`, `src/app/casas/`        |
+| Show pages and "Adicionar à agenda"             | `src/app/shows/`, `src/lib/calendar.ts`                          |
 | Venue panel and show lists                      | `src/components/venue/`                                          |
 | Dates in São Paulo time                         | `src/lib/dates.ts`                                               |
 | Name normalization, slugs, search keys          | `src/lib/text.ts`                                                |
@@ -57,4 +70,6 @@ The admin signs in with Google through Supabase Auth. That proves who they are. 
 | Supabase clients                                | `src/lib/supabase/`                                              |
 | Admin gate                                      | `src/lib/auth/admin.ts`                                          |
 | Submission validation, captcha, rate limit      | `src/lib/submissions/`                                           |
+| Admin review and edits                          | `src/lib/admin/`, `src/app/admin/`, `src/components/admin/`      |
 | Seeds, import, sync                             | `scripts/`, `src/lib/seed/`, `src/lib/import/`, `src/lib/sheet/` |
+| Deploy, map builds, venue placement, copy-shows | `deploy.sh`, `scripts/`                                          |

@@ -3,7 +3,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/lib/db/types";
-import { MAPS, ufOfState } from "@/components/map/cities";
+import { MAPS } from "@/components/map/cities";
+import { ufOfState } from "@/lib/states";
 import { latLngToMap, parseCoordinates } from "@/lib/geo";
 import { REGION_LIST } from "@/lib/regions";
 import { cleanUrl, normalizeName, searchKey, toSlug } from "@/lib/text";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DEFAULT_UF } from "@/components/map/cities";
+import { DEFAULT_UF } from "@/lib/states";
 import { StateVenues } from "@/components/venue/StateVenues";
 import { SITE_NAME } from "@/lib/site";
 

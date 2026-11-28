@@ -1,21 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Script from "next/script";
-import { CheckIcon, ChevronsUpDownIcon, PlusIcon, XIcon } from "lucide-react";
 import { submitEvent } from "@/app/enviar/actions";
 import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandSeparator,
-} from "@/components/ui/command";
-import { Req, RequiredNote } from "@/components/forms/required";
+import { RequiredNote } from "@/components/forms/required";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
@@ -24,23 +14,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DEFAULT_UF, isUf, MAPS, UFS, type Uf } from "@/components/map/cities";
+import { MAPS } from "@/components/map/cities";
+import { DEFAULT_UF, isUf, UFS, type Uf } from "@/lib/states";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { BandPicker, bandValue, type Option } from "./BandPicker";
+import { Field } from "./Field";
+import { NEW_VENUE, VenuePicker, type VenueOption } from "./VenuePicker";
 import { typedTime } from "@/lib/dates";
-import { MAX_BANDS } from "@/lib/submissions/schema";
-import { searchKey } from "@/lib/text";
-import { cn } from "@/lib/utils";
 
-type Option = { id: string; name: string };
-/** `place`: the venue's city, shown next to its name so same-named venues in different states differ. */
-type VenueOption = Option & { place?: string };
 type Props = { venues: VenueOption[]; bands: Option[]; today: string; turnstileSiteKey: string };
-
-const NEW_VENUE = "__nova__";
-// Band values: "id:<uuid>" for bands we know, "new:<name>" for names typed by the submitter.
-const bandValue = (b: Option) => `id:${b.id}`;
 
 declare global {
   interface Window {
@@ -52,260 +34,6 @@ declare global {
       reset: (id?: string) => void;
     };
   }
-}
-
-/** Label + control + error, wired for screen readers. */
-function Field({
-  label,
-  id,
-  error,
-  children,
-  hint,
-  required,
-}: {
-  label: string;
-  id: string;
-  error?: string;
-  hint?: string;
-  /** Shows the "*" (the control itself says required to screen readers). */
-  required?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} id={`${id}-label`} className="text-base font-bold">
-        {label}
-        {required && <Req />}
-      </Label>
-      {children}
-      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
-      {error && (
-        <p id={`${id}-error`} role="alert" className="text-sm font-bold text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/** Searchable venue list (98+ venues), with a way out when the venue isn't there yet: the typed
- * name goes along, to fill in the new venue's form. */
-function VenuePicker({
-  id,
-  venues,
-  value,
-  onChange,
-  invalid,
-}: {
-  id: string;
-  venues: VenueOption[];
-  value: string | null;
-  onChange: (v: string, typedName?: string) => void;
-  invalid: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const typed = query.trim();
-  const current =
-    value === NEW_VENUE ? "Minha casa não está na lista" : venues.find((v) => v.id === value)?.name;
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          id={id}
-          type="button"
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          aria-labelledby={`${id}-label`}
-          aria-invalid={invalid}
-          aria-required
-          className="w-full justify-between font-normal"
-        >
-          <span className={cn("truncate", !current && "text-muted-foreground")}>
-            {current ?? "Selecione a casa…"}
-          </span>
-          <ChevronsUpDownIcon aria-hidden className="opacity-60" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
-        <Command>
-          <CommandInput placeholder="Buscar casa…" value={query} onValueChange={setQuery} />
-          <CommandList>
-            <CommandEmpty>Nenhuma casa com esse nome.</CommandEmpty>
-            <CommandGroup>
-              {venues.map((v) => (
-                <CommandItem
-                  key={v.id}
-                  value={`${v.name} ${v.place ?? ""} ${v.id}`}
-                  keywords={[searchKey(v.name), searchKey(v.place ?? "")]}
-                  onSelect={() => {
-                    onChange(v.id);
-                    setOpen(false);
-                  }}
-                >
-                  <CheckIcon
-                    aria-hidden
-                    className={cn(value === v.id ? "opacity-100" : "opacity-0")}
-                  />
-                  {v.name}
-                  {v.place && (
-                    <span className="ml-auto text-xs text-muted-foreground">{v.place}</span>
-                  )}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-            <CommandSeparator alwaysRender />
-            {/* forceMount on the group too, or cmdk hides it when no venue matches. */}
-            <CommandGroup forceMount>
-              <CommandItem
-                forceMount
-                value="__nova__"
-                onSelect={() => {
-                  onChange(NEW_VENUE, typed);
-                  setOpen(false);
-                }}
-              >
-                <PlusIcon aria-hidden />
-                {typed ? (
-                  <span>Adicionar &quot;{typed}&quot; para aprovação</span>
-                ) : (
-                  "Minha casa não está na lista"
-                )}
-              </CommandItem>
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-/** Picks up to 20 bands: search the known ones, or add a name as a new band (goes to approval). */
-function BandPicker({
-  id,
-  bands,
-  selected,
-  onChange,
-  labelOf,
-  invalid,
-}: {
-  id: string;
-  bands: Option[];
-  selected: string[];
-  onChange: (next: string[]) => void;
-  labelOf: (value: string) => string;
-  invalid: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const full = selected.length >= MAX_BANDS;
-  const typed = query.trim();
-  const exists = bands.some((b) => searchKey(b.name) === searchKey(typed));
-
-  function add(value: string) {
-    if (full || selected.includes(value)) return;
-    onChange([...selected, value]);
-    setQuery("");
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      {selected.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label="Bandas escolhidas">
-          {selected.map((v, i) => (
-            <li
-              key={v}
-              className={cn(
-                "flex items-center gap-1 bg-background py-0.5 pr-0.5 pl-3 text-sm",
-                i % 2 ? "doodle" : "doodle-alt",
-              )}
-            >
-              {labelOf(v)}
-              {v.startsWith("new:") && (
-                <span className="text-xs text-muted-foreground">(nova)</span>
-              )}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-8"
-                aria-label={`Remover ${labelOf(v)}`}
-                onClick={() => onChange(selected.filter((s) => s !== v))}
-              >
-                <XIcon aria-hidden />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            id={id}
-            type="button"
-            variant="outline"
-            role="combobox"
-            aria-expanded={open}
-            aria-labelledby={`${id}-label`}
-            aria-invalid={invalid}
-            aria-required
-            disabled={full}
-            className="w-full justify-between font-normal"
-          >
-            <span className="text-muted-foreground">
-              {full
-                ? "Máximo de 20 bandas"
-                : selected.length
-                  ? "Adicionar outra banda"
-                  : "Adicionar banda"}
-            </span>
-            <PlusIcon aria-hidden className="opacity-60" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
-          <Command>
-            <CommandInput placeholder="Nome da banda…" value={query} onValueChange={setQuery} />
-            <CommandList>
-              <CommandEmpty>Nenhuma banda com esse nome.</CommandEmpty>
-              {typed && !exists && (
-                // forceMount on the group too, or cmdk hides it when no band matches.
-                <CommandGroup forceMount>
-                  <CommandItem
-                    forceMount
-                    value={`__new__${typed}`}
-                    onSelect={() => add(`new:${typed}`)}
-                  >
-                    <PlusIcon aria-hidden /> Adicionar &quot;{typed}&quot; como banda nova
-                  </CommandItem>
-                </CommandGroup>
-              )}
-              <CommandGroup>
-                {bands.map((b) => (
-                  <CommandItem
-                    key={b.id}
-                    value={b.name}
-                    keywords={[searchKey(b.name)]}
-                    disabled={selected.includes(bandValue(b))}
-                    onSelect={() => add(bandValue(b))}
-                  >
-                    <CheckIcon
-                      aria-hidden
-                      className={cn(selected.includes(bandValue(b)) ? "opacity-100" : "opacity-0")}
-                    />
-                    {b.name}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
-      <p role="status" className="text-sm text-muted-foreground">
-        {full ? "Máximo de 20 bandas por show" : ""}
-      </p>
-    </div>
-  );
 }
 
 export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {

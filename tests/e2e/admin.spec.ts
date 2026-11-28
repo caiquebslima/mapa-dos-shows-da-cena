@@ -44,54 +44,22 @@ test("the dashboard lists every queue", async ({ page }) => {
   await expectNoA11yViolations(page);
 });
 
-test("placing a dot with a click shows the venue on the map", async ({ page }) => {
+test("pasting Google Maps coordinates puts the venue on the map", async ({ page }) => {
   await openVenue(page, "Sem Posição");
-  const tool = page.getByRole("application", { name: /Posicionar no mapa/ });
-  // The map is wider than the screen: click the middle of the visible part of it.
-  const view = (await page.locator(".map-viewport").boundingBox())!;
-  const box = (await tool.boundingBox())!;
-  const [clickX, clickY] = [view.x + view.width / 2, view.y + view.height / 2];
-  const expectedLeft = ((clickX - box.x) / box.width) * 100;
-  await page.mouse.click(clickX, clickY);
-  await expect(tool.locator("[data-preview]")).toBeVisible();
-  await page.getByRole("button", { name: "Salvar posição" }).click();
+  // Vila Madalena: lands inside São Paulo's map.
+  await page.getByLabel(/Coordenadas/).fill("-23.556, -46.690");
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Salvo" })).toBeVisible();
   await page.goto("/");
-  const pin = page.getByRole("button", { name: /^Sem Posição/ });
-  await expect(pin).toBeVisible();
-  const left = await pin.evaluate((el) => parseFloat((el as HTMLElement).style.left));
-  expect(Math.abs(left - expectedLeft)).toBeLessThan(0.5);
+  await expect(page.getByRole("button", { name: /^Sem Posição/ })).toBeVisible();
   await expectNoA11yViolations(page);
 });
 
-test("the placement tool works from the keyboard and warns when too close to another pin", async ({
-  page,
-}) => {
+test("coordinates outside Brazil are refused", async ({ page }) => {
   await openVenue(page, "Sem Posição");
-  const tool = page.getByRole("application", { name: /Posicionar no mapa/ });
-  const previewX = () =>
-    tool.locator("[data-preview]").evaluate((el) => parseFloat((el as HTMLElement).style.left));
-  await tool.focus();
-  await page.keyboard.press("ArrowRight"); // places the preview if there was none (50%), else moves it
-  const start = await previewX();
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
-  expect(await previewX()).toBeCloseTo(start + 1, 1);
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("status").filter({ hasText: "Salvo" })).toBeVisible();
-  // Moving onto Casa Rockambole (30%, 45%) warns; not saved, so other tests keep well-spaced pins.
-  await page.locator(".map-viewport").evaluate(
-    (vp, [x, y]) => {
-      const canvas = vp.firstElementChild as HTMLElement;
-      vp.scrollLeft = (x / 100) * canvas.offsetWidth - vp.clientWidth / 2;
-      vp.scrollTop = (y / 100) * canvas.offsetHeight - vp.clientHeight / 2;
-    },
-    [30, 45],
-  );
-  const box = (await tool.boundingBox())!;
-  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.45 + 2);
-  await expect(page.getByText(/Muito perto de Casa Rockambole/)).toBeVisible();
-  await expectNoA11yViolations(page);
+  await page.getByLabel(/Coordenadas/).fill("48.85, 2.35");
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Coordenadas inválidas" })).toBeVisible();
 });
 
 test("approving a pending show publishes it", async ({ page }) => {

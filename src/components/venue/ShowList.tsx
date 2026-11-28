@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRightIcon, TicketIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { homePath, ufOfState } from "@/components/map/cities";
+import { homePath, ufOfState } from "@/lib/states";
 import { cn } from "@/lib/utils";
 import { showDateParts } from "@/lib/dates";
 import { priceLabel } from "@/lib/format";

@@ -5,7 +5,8 @@
 import "./env";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { MAPS, PX_PER_UNIT, ufOfState, type StateMap } from "../src/components/map/cities";
+import { MAPS, PX_PER_UNIT, type StateMap } from "../src/components/map/cities";
+import { ufOfState } from "../src/lib/states";
 import { MAX_ZOOM } from "../src/components/map/zoom";
 import { latLngToMap } from "../src/lib/geo";
 
