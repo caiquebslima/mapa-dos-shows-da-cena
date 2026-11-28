@@ -125,3 +125,11 @@ export function dateSearchTerms(d: Date, now: Date): string {
     label === "Hoje" || label === "Amanhã" ? label.toLowerCase() : "",
   ].join(" ");
 }
+
+/** UTC timestamp for calendar files and links: "20261204T230000Z". */
+export function utcStamp(d: Date): string {
+  return d
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
+}

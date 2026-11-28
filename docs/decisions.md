@@ -216,3 +216,10 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Alternatives:** applying suggestions directly (no review): fast, but anyone could rename a band.
 - **Trade-off:** every correction waits for an admin. OpenStreetMap's neighborhood borders don't always match local usage (Mamãe bar was "Santa Cecília", set to "Barra Funda" by hand).
 - **Revisit when:** suggestions pile up, or more fields need correcting (venues).
+
+### 33. "Adicionar à agenda" picks Apple or Google by device (2026-11-28)
+
+- **Decision:** the show page has an "Adicionar à agenda" button. iPhone, iPad and Mac get the show's `.ics` file (`/shows/<id>/agenda.ics`, opened by the system's "Add to Calendar"); Android gets a Google Calendar link with the event filled in; other devices get a menu with both. "Outras opções" always shows both, since the device is guessed from the browser's user agent. The guess runs in the browser after the page loads, so pages stay static and cached. Shows have no end time, so calendar events last 3 hours (`SHOW_HOURS`).
+- **Alternatives:** two buttons for everyone (never wrong, more clutter); choosing on the server from the User-Agent header (makes every show page dynamic).
+- **Trade-off:** the guess can be wrong (an iPhone user on Google Calendar), so the other option is one tap away; until the page loads, everyone sees the menu.
+- **Revisit when:** shows get end times, or the button is wanted on the show cards too.

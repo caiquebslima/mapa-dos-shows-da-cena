@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { ArrowLeftIcon, MapIcon, MapPinIcon, TicketIcon } from "lucide-react";
 import { JsonLd } from "@/components/JsonLd";
+import { AddToCalendar } from "@/components/shows/AddToCalendar";
 import { Button } from "@/components/ui/button";
+import { calendarEvent, googleCalendarUrl } from "@/lib/calendar";
 import { cachedHomeData, cachedShowPage } from "@/lib/db/cached";
 import { formatShowDateTime } from "@/lib/dates";
 import { addressLine, mapsUrl, priceLabel } from "@/lib/format";
 import { musicEventJsonLd } from "@/lib/seo";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export async function generateStaticParams() {
   const { shows } = await cachedHomeData();
@@ -116,6 +118,12 @@ async function ShowContent({ id }: { id: Promise<string> }) {
             )}
             {price && <span className="text-lg font-bold">{price}</span>}
           </div>
+        )}
+        {!canceled && !past && (
+          <AddToCalendar
+            icsHref={`/shows/${show.id}/agenda.ics`}
+            googleHref={googleCalendarUrl(calendarEvent(show, venue, SITE_URL))}
+          />
         )}
       </header>
 
