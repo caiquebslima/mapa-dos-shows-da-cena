@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
+import { addressLine, mapsUrl } from "@/lib/format";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
 import { isPageEscape } from "@/lib/keys";
 import { ShowList } from "./ShowList";
@@ -14,14 +15,6 @@ import { PEEK_FRACTION } from "./sheet";
 
 const PEEK = PEEK_FRACTION;
 const EXPANDED = 0.9;
-
-/** "Rua Belmiro Braga, 119, São Paulo, SP" (falls back to the venue name when there's no address yet). */
-function fullAddress(v: PublicVenue): string {
-  return [v.address ?? v.name, v.city ?? "São Paulo", "SP"].join(", ");
-}
-
-const mapsUrl = (v: PublicVenue) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress(v))}`;
 
 type Props = {
   venue: PublicVenue;
@@ -32,17 +25,17 @@ type Props = {
   onBack?: () => void;
 };
 
-/** Full address under the venue name, opening it in Google Maps. */
+/** The address line under the venue name, opening it in Google Maps. */
 function Address({ venue }: { venue: PublicVenue }) {
   return (
     <a
       href={mapsUrl(venue)}
       target="_blank"
       rel="noopener"
-      className="inline-flex min-h-11 items-center gap-1.5 text-sm underline decoration-wavy decoration-1 underline-offset-4"
+      className="inline-flex min-h-11 items-center gap-1.5 text-sm underline-offset-4 hover:underline"
     >
       <MapPinIcon aria-hidden className="size-4 shrink-0" />
-      {fullAddress(venue)}
+      {addressLine(venue)}
       <span className="sr-only"> (abre no Google Maps)</span>
     </a>
   );

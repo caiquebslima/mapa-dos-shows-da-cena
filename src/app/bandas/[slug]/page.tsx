@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BandSuggest } from "@/components/bands/BandSuggest";
 import { JsonLd } from "@/components/JsonLd";
 import { activeCityIds } from "@/components/map/geometry";
 import { MapArt } from "@/components/map/MapArt";
@@ -94,6 +95,7 @@ async function BandContent({ slug }: { slug: Promise<string> }) {
         <ShowList shows={past} venueOf={(s) => venueById.get(s.venue_id)} />
       </section>
 
+      <BandSuggest band={band} />
       <JsonLd
         data={upcoming.flatMap((s) =>
           venueById.get(s.venue_id) ? [musicEventJsonLd(s, venueById.get(s.venue_id)!)] : [],

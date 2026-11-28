@@ -160,6 +160,42 @@ export async function getBandPage(
   return { band: publicBand, upcoming, past, venues: (venues.data as PublicVenue[]).map(toVenue) };
 }
 
+export type ShowBand = PublicBand;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** One approved show with its venue and its bands' details (lineup order), or null when the show,
+ * its venue or any of its bands isn't public. `past` is relative to `now`. */
+export async function getShowPage(
+  id: string,
+  now: Date,
+): Promise<{ show: PublicShow; venue: PublicVenue; bands: ShowBand[]; past: boolean } | null> {
+  if (!UUID.test(id)) return null;
+  const db = createPublicClient();
+  const { data, error } = await db.from("events").select(SHOW_COLS).eq("id", id).maybeSingle();
+  if (error) throw error;
+  const [show] = data ? publicShows([data]) : [];
+  if (!show) return null;
+  const venue = await db.from("venues").select(VENUE_COLS).eq("id", show.venue_id).maybeSingle();
+  if (venue.error) throw venue.error;
+  if (!venue.data) return null;
+  const slugs = show.bands.map((b) => b.slug);
+  const details = slugs.length
+    ? await db
+        .from("bands")
+        .select("slug, name, founded_year, instagram, listen_url, lastfm_url")
+        .in("slug", slugs)
+    : { data: [], error: null };
+  if (details.error) throw details.error;
+  const bySlug = new Map(details.data.map((b) => [b.slug, b]));
+  return {
+    show,
+    venue: toVenue(venue.data as PublicVenue),
+    bands: slugs.flatMap((slug) => (bySlug.has(slug) ? [bySlug.get(slug)!] : [])),
+    past: new Date(show.starts_at) < now,
+  };
+}
+
 export async function getBandIndex(): Promise<{ slug: string; name: string; aliases: string[] }[]> {
   const { data, error } = await createPublicClient()
     .from("bands")

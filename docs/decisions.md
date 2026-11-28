@@ -203,3 +203,16 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Why:** the first Vercel build failed with "permission denied for table bands". Local Supabase gives every role every privilege on new tables, but the cloud project grants none, so the migrations had worked only locally.
 - **Trade-off:** each new table or function needs its grants written in its migration (rule in CLAUDE.md); in exchange the visitor role can't even attempt writes, and server-only tables are unreachable from the browser key.
 - **Revisit when:** never likely.
+
+### 31. Show pages, agenda search and lineup editing (2026-11-28)
+
+- **Decision:** every approved show has a page at `/shows/<id>` (lineup with each band's links, venue with address, Maps and "Ver no mapa", price and tickets, MusicEvent JSON-LD); every show card opens it, with the venue, band and ticket links inside the card layered above. The agenda has a search over venue, city, bands, title and the date as people type it (`4/12`, `04/12/2026`, `sexta`, `dezembro`, `hoje`); every typed word must start a word, so `4/12` doesn't match `14/12`. Admins can now edit a show's lineup (reorder, remove, add existing or new bands; new ones are created approved), replacing it in one transaction through `replace_lineup` (migration 20261128000003). Supersedes "venue and lineup are fixed after submission".
+- **Trade-off:** show pages use the show's id in the URL (no readable slug), and the search runs in the browser over the agenda's preloaded shows.
+- **Revisit when:** shows need readable URLs for sharing, or the agenda grows too large to filter in the browser.
+
+### 32. Visitors suggest band corrections; full address line (2026-11-28)
+
+- **Decision:** band pages have "Viu algo errado?" with buttons to suggest a name spelling, Instagram link, Spotify link or start year. Suggestions go into `band_suggestions` (migration 20261128000004: service role inserts, only admins read and review) through the same captcha and rate limit as show submissions (5 per hour per IP, shared). Links must be on instagram.com / open.spotify.com; years 1950 to now. Approving applies the value to the band (Spotify goes into `listen_url`, the "Ouvir" link). Venue addresses show as one line, "Rua Lopes Chaves, 391 - Barra Funda - São Paulo - SP", on the venue page, the show page and the map card; neighborhoods for the geocoded venues come from OpenStreetMap (reverse lookup of their coordinates), kept in data/venue-locations.json.
+- **Alternatives:** applying suggestions directly (no review): fast, but anyone could rename a band.
+- **Trade-off:** every correction waits for an admin. OpenStreetMap's neighborhood borders don't always match local usage (Mamãe bar was "Santa Cecília", set to "Barra Funda" by hand).
+- **Revisit when:** suggestions pile up, or more fields need correcting (venues).

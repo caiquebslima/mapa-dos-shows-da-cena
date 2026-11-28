@@ -6,13 +6,16 @@ import {
   resolveUnmatchedVenue,
   reviewBand,
   reviewEvent,
+  reviewSuggestion,
   reviewVenue,
   setVenuePosition,
   updateBand,
   updateEvent,
+  updateLineup,
   updateVenue,
   type AdminResult,
 } from "@/lib/admin/review";
+import { parseLineup } from "@/lib/admin/lineup";
 import { requireAdmin } from "@/lib/auth/admin";
 import { revalidateAll } from "@/lib/revalidate";
 import { createServerClient } from "@/lib/supabase/server";
@@ -63,6 +66,11 @@ export async function adminAction(
         is_free: form.get("is_free") === "on",
       });
       break;
+    case "event.lineup": {
+      const parsed = parseLineup(str(form, "lineup"));
+      result = parsed.ok ? await updateLineup(db, id, parsed.lineup) : parsed;
+      break;
+    }
     case "band.review":
       result = await reviewBand(db, id, decision);
       break;
@@ -74,6 +82,9 @@ export async function adminAction(
         lastfm_url: str(form, "lastfm_url"),
         aliases: list(form, "aliases"),
       });
+      break;
+    case "suggestion.review":
+      result = await reviewSuggestion(db, email, id, decision);
       break;
     case "venue.review":
       result = await reviewVenue(db, id, decision);

@@ -1,6 +1,13 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { getBandIndex, getBandOptions, getBandPage, getHomeData, getVenuePage } from "./queries";
+import {
+  getBandIndex,
+  getBandOptions,
+  getBandPage,
+  getHomeData,
+  getShowPage,
+  getVenuePage,
+} from "./queries";
 
 // Cached public reads. "now" is captured when the cache entry is built; the midnight cron
 // (and admin changes) expire the "content" tag, so "today" stays correct.
@@ -38,4 +45,11 @@ export async function cachedBandOptions() {
   cacheLife("daily");
   cacheTag("content");
   return getBandOptions();
+}
+
+export async function cachedShowPage(id: string) {
+  "use cache";
+  cacheLife("daily");
+  cacheTag("content");
+  return getShowPage(id, new Date());
 }

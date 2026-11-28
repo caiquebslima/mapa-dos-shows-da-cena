@@ -57,6 +57,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"band_suggestions": {
+                  Row: {
+                    "band_id": string,"created_at": string,"field": string,"id": string,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"value": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "band_id": string,"created_at"?: string,"field": string,"id"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"value": string
+                  }
+                  Update: {
+                    "band_id"?: string,"created_at"?: string,"field"?: string,"id"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"value"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "band_suggestions_band_id_fkey"
+      columns: ["band_id"]
+isOneToOne: false
+      referencedRelation: "bands"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"bands": {
                   Row: {
                     "created_at": string,"founded_year": number | null,"id": string,"instagram": string | null,"lastfm_url": string | null,"listen_url": string | null,"name": string,"search_name": string | null,"slug": string,"spotify_id": string | null,"status": string
@@ -213,6 +233,9 @@ isOneToOne: false
                            },
 "replace_aliases":
 { Args: { "p_aliases": (string)[],"p_id": string,"p_kind": string }; Returns: undefined
+                           },
+"replace_lineup":
+{ Args: { "p_band_ids": (string)[],"p_event_id": string }; Returns: undefined
                            },
 "search_bands":
 { Args: { "q": string }; Returns: {

@@ -32,7 +32,8 @@ async function uniqueSlug(db: Db, table: "bands" | "venues", name: string): Prom
   return `${base}-${n}`;
 }
 
-async function underRateLimit(db: Db, ip: string | null): Promise<boolean> {
+/** At most RATE_LIMIT public submissions (shows and band suggestions) per IP per hour; records this one. */
+export async function underRateLimit(db: Db, ip: string | null): Promise<boolean> {
   const ipHash = createHash("sha256")
     .update(`${ip ?? "unknown"}${process.env.REVALIDATE_SECRET}`)
     .digest("hex");

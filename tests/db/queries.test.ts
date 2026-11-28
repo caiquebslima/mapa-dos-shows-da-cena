@@ -1,5 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { getBandIndex, getBandPage, getHomeData, getVenuePage } from "@/lib/db/queries";
+import {
+  getBandIndex,
+  getBandPage,
+  getHomeData,
+  getShowPage,
+  getVenuePage,
+} from "@/lib/db/queries";
 import { insertBand, insertEvent, insertVenue, resetTables, service } from "./helpers";
 
 const now = new Date("2026-11-28T15:00:00-03:00");
@@ -64,6 +70,18 @@ describe("public queries", () => {
     expect(shows.map((s) => s.id)).not.toContain(ids.future);
     const page = await getBandPage(band.slug, now);
     expect(page!.upcoming.map((s) => s.id)).not.toContain(ids.future);
+  });
+
+  it("show page: an approved show with its venue and bands; null unless everything is public", async () => {
+    const page = await getShowPage(ids.yesterday, now);
+    expect(page!.show.id).toBe(ids.yesterday);
+    expect(page!.venue.id).toBe(venue.id);
+    expect(page!.bands.map((b) => b.name)).toEqual(["Gürgel"]);
+    expect(page!.past).toBe(true);
+    expect(await getShowPage(ids.future, now)).toBeNull(); // a pending band in the lineup
+    expect(await getShowPage(ids.pendingEvent, now)).toBeNull();
+    expect(await getShowPage(ids.atPendingVenue, now)).toBeNull();
+    expect(await getShowPage("not-a-uuid", now)).toBeNull();
   });
 
   it("venue page splits upcoming (oldest first) and past (newest first)", async () => {

@@ -1,18 +1,13 @@
-import { TicketIcon } from "lucide-react";
+import Link from "next/link";
+import { ChevronRightIcon, TicketIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { showDateParts } from "@/lib/dates";
+import { priceLabel } from "@/lib/format";
 import type { PublicShow } from "@/lib/db/queries";
 
-function price(s: PublicShow): string | null {
-  if (s.is_free) return "Grátis";
-  if (s.price_min !== null && s.price_max !== null && s.price_min !== s.price_max)
-    return `R$ ${s.price_min}–${s.price_max}`;
-  const one = s.price_min ?? s.price_max;
-  return one === null ? null : `R$ ${one}`;
-}
-
-/** Shows as a stack of small hand-drawn cards: a date stamp, the lineup (band pages), price and tickets. */
+/** Shows as a stack of small hand-drawn cards: a date stamp, the lineup (band pages), price and tickets.
+ * The whole card opens the show page; the links inside (venue, bands, tickets) sit above it. */
 export function ShowList({
   shows,
   venueOf,
@@ -31,7 +26,7 @@ export function ShowList({
       {shows.map((s, i) => {
         const canceled = Boolean(s.canceled_at);
         const lineup = s.bands.map((b) => b.name).join(" + ");
-        const cost = price(s);
+        const cost = priceLabel(s);
         const when = showDateParts(new Date(s.starts_at));
         const venue = venueOf?.(s);
         return (
@@ -39,15 +34,17 @@ export function ShowList({
             key={s.id}
             data-show
             className={cn(
-              "flex gap-3 bg-card p-3",
+              "relative flex gap-3 bg-card p-3 transition-transform hover:-translate-y-0.5 motion-reduce:hover:translate-y-0",
               i % 2 ? "doodle-alt rotate-[0.4deg]" : "doodle -rotate-[0.3deg]",
               canceled && "opacity-70",
             )}
           >
-            {/* Date stamp */}
-            <div
+            {/* Date stamp: the card's link, stretched over the whole card by its ::after. */}
+            <Link
+              href={`/shows/${s.id}`}
+              aria-label={`Detalhes do show${lineup ? `: ${lineup}` : ""}`}
               className={cn(
-                "flex w-14 shrink-0 flex-col items-center justify-center text-center leading-none",
+                "flex w-14 shrink-0 flex-col items-center justify-center text-center leading-none after:absolute after:inset-0 after:content-['']",
                 i % 2 ? "doodle" : "doodle-alt",
               )}
             >
@@ -59,13 +56,13 @@ export function ShowList({
                   {when.time}
                 </span>
               </time>
-            </div>
+            </Link>
 
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               {venue && (
                 <a
                   href={`/?venue=${venue.slug}`}
-                  className="font-bold underline-offset-4 hover:underline"
+                  className="relative z-10 w-fit font-bold underline-offset-4 hover:underline"
                 >
                   {venue.name}
                 </a>
@@ -77,7 +74,7 @@ export function ShowList({
                     {j > 0 && " + "}
                     <a
                       href={`/bandas/${b.slug}`}
-                      className="underline decoration-1 underline-offset-2"
+                      className="relative z-10 underline decoration-1 underline-offset-2"
                     >
                       {b.name}
                     </a>
@@ -92,7 +89,7 @@ export function ShowList({
                 )}
                 {cost && !canceled && <span className="text-sm font-bold">{cost}</span>}
                 {s.ticket_url && !canceled && (
-                  <Button asChild size="sm" variant="outline" className="ml-auto">
+                  <Button asChild size="sm" variant="outline" className="relative z-10 ml-auto">
                     <a
                       href={s.ticket_url}
                       target="_blank"
@@ -105,6 +102,7 @@ export function ShowList({
                 )}
               </div>
             </div>
+            <ChevronRightIcon aria-hidden className="size-5 shrink-0 self-center opacity-60" />
           </li>
         );
       })}

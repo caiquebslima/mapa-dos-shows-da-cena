@@ -1,5 +1,5 @@
-// Places venues on the map from data/venue-locations.json (address + geocoded lat/lng): stores the
-// address and coordinates and sets map_x/map_y with the map's own projection, nudging dots that would
+// Places venues on the map from data/venue-locations.json (address, neighborhood, geocoded lat/lng):
+// stores the address, neighborhood and coordinates and sets map_x/map_y with the map's own projection, nudging dots that would
 // overlap just far enough apart. Re-run after editing the file.
 //   npx tsx scripts/place-venues.ts
 import "./env";
@@ -18,9 +18,8 @@ const db = createClient(
     auth: { persistSession: false },
   },
 );
-const places: Record<string, { address: string; lat: number; lng: number }> = JSON.parse(
-  readFileSync("data/venue-locations.json", "utf8"),
-);
+const places: Record<string, { address: string; neighborhood?: string; lat: number; lng: number }> =
+  JSON.parse(readFileSync("data/venue-locations.json", "utf8"));
 
 type Dot = { x: number; y: number };
 
@@ -72,7 +71,14 @@ async function main() {
     const { error, count } = await db
       .from("venues")
       .update(
-        { address: p.address, lat: p.lat, lng: p.lng, map_x: x, map_y: y },
+        {
+          address: p.address,
+          ...(p.neighborhood ? { neighborhood: p.neighborhood } : {}),
+          lat: p.lat,
+          lng: p.lng,
+          map_x: x,
+          map_y: y,
+        },
         { count: "exact" },
       )
       .eq("slug", slug);

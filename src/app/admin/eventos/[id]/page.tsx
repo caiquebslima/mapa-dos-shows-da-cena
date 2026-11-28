@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { AdminForm, DecisionButtons } from "@/components/admin/AdminForm";
+import { LineupEditor } from "@/components/admin/LineupEditor";
 import { AdminPageHeader, AdminSection, type Status } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { dayKey, formatShowDateTime, formatShowTime } from "@/lib/dates";
@@ -11,11 +12,15 @@ export default async function AdminEvent({ params }: PageProps<"/admin/eventos/[
   await requireAdmin();
   const { id } = await params;
   const db = await createServerClient();
-  const { data: e } = await db
-    .from("events")
-    .select("*, venues(id, name, status), event_bands(position, bands(id, name, status))")
-    .eq("id", id)
-    .maybeSingle();
+  const [{ data: e }, { data: allBands }] = await Promise.all([
+    db
+      .from("events")
+      .select("*, venues(id, name, status), event_bands(position, bands(id, name, status))")
+      .eq("id", id)
+      .maybeSingle(),
+    // Suggestions for the lineup editor.
+    db.from("bands").select("id, name").neq("status", "rejected").order("name"),
+  ]);
   if (!e) notFound();
   const start = new Date(e.starts_at);
   const lineup = [...e.event_bands].sort((a, b) => a.position - b.position);
@@ -125,6 +130,16 @@ export default async function AdminEvent({ params }: PageProps<"/admin/eventos/[
           </AdminForm>
         </AdminSection>
       </div>
+
+      <AdminSection title="Bandas" id="bandas" className="mt-6">
+        <LineupEditor
+          eventId={e.id}
+          lineup={lineup.flatMap((eb) =>
+            eb.bands ? [{ id: eb.bands.id, name: eb.bands.name }] : [],
+          )}
+          bands={allBands ?? []}
+        />
+      </AdminSection>
     </>
   );
 }

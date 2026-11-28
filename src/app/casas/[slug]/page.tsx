@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { MapPinIcon } from "lucide-react";
 import { JsonLd } from "@/components/JsonLd";
 import { ShowList } from "@/components/venue/ShowList";
 import { cachedHomeData, cachedVenuePage } from "@/lib/db/cached";
+import { addressLine, mapsUrl } from "@/lib/format";
 import { musicEventJsonLd } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
 
@@ -43,12 +45,20 @@ async function VenueContent({ slug }: { slug: Promise<string> }) {
   const data = await cachedVenuePage(await slug);
   if (!data) notFound();
   const { venue, upcoming, past } = data;
-  const place = [venue.neighborhood, venue.city].filter(Boolean).join(", ");
 
   return (
     <main className="page">
       <h1>{venue.name}</h1>
-      {place && <p className="muted">{place}</p>}
+      <a
+        href={mapsUrl(venue)}
+        target="_blank"
+        rel="noopener"
+        className="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 hover:underline"
+      >
+        <MapPinIcon aria-hidden className="size-4 shrink-0" />
+        {addressLine(venue)}
+        <span className="sr-only"> (abre no Google Maps)</span>
+      </a>
       <p className="venue-links">
         <a href={`/?venue=${venue.slug}`}>Ver no mapa</a>
         {venue.instagram && (

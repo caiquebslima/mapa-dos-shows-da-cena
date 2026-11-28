@@ -3,6 +3,7 @@ import { AdminTables, type AdminRow } from "@/components/admin/AdminTables";
 import { AdminSection, ReviewCard, type Status } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { formatShowDateTime } from "@/lib/dates";
+import { SUGGESTION_LABEL, type SuggestionField } from "@/lib/submissions/band-suggestion";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createServerClient } from "@/lib/supabase/server";
 import { signOut } from "./actions";
@@ -15,6 +16,8 @@ const DONE: Record<string, { text: string; approved: boolean }> = {
   "band-rejected": { text: "Banda rejeitada.", approved: false },
   "venue-approved": { text: "Casa aprovada.", approved: true },
   "venue-rejected": { text: "Casa rejeitada.", approved: false },
+  "suggestion-approved": { text: "Sugestão aplicada na banda.", approved: true },
+  "suggestion-rejected": { text: "Sugestão rejeitada.", approved: false },
 };
 
 const SHOWN = 5;
@@ -68,31 +71,45 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const { feito } = await searchParams;
   const done = typeof feito === "string" ? DONE[feito] : undefined;
   const db = await createServerClient();
-  const [pendingEvents, pendingBands, pendingVenues, unplaced, unmatched, events, bands, venues] =
-    await Promise.all([
-      db
-        .from("events")
-        .select("id, starts_at, venues(name, status), event_bands(position, bands(name, status))")
-        .eq("review_status", "pending")
-        .order("starts_at"),
-      db.from("bands").select("id, name").eq("status", "pending").order("created_at"),
-      db.from("venues").select("id, name, city").eq("status", "pending").order("created_at"),
-      db
-        .from("venues")
-        .select("id, name, city")
-        .eq("status", "approved")
-        .is("map_x", null)
-        .order("name"),
-      db.from("unmatched_venues").select("name, first_seen").order("first_seen"),
-      db
-        .from("events")
-        .select(
-          "id, starts_at, review_status, canceled_at, venues(name), event_bands(position, bands(name, status))",
-        )
-        .order("starts_at"),
-      db.from("bands").select("id, name, status, event_bands(count)").order("name"),
-      db.from("venues").select("id, name, city, status, map_x").order("name"),
-    ]);
+  const [
+    pendingEvents,
+    pendingBands,
+    pendingVenues,
+    unplaced,
+    unmatched,
+    events,
+    bands,
+    venues,
+    suggestions,
+  ] = await Promise.all([
+    db
+      .from("events")
+      .select("id, starts_at, venues(name, status), event_bands(position, bands(name, status))")
+      .eq("review_status", "pending")
+      .order("starts_at"),
+    db.from("bands").select("id, name").eq("status", "pending").order("created_at"),
+    db.from("venues").select("id, name, city").eq("status", "pending").order("created_at"),
+    db
+      .from("venues")
+      .select("id, name, city")
+      .eq("status", "approved")
+      .is("map_x", null)
+      .order("name"),
+    db.from("unmatched_venues").select("name, first_seen").order("first_seen"),
+    db
+      .from("events")
+      .select(
+        "id, starts_at, review_status, canceled_at, venues(name), event_bands(position, bands(name, status))",
+      )
+      .order("starts_at"),
+    db.from("bands").select("id, name, status, event_bands(count)").order("name"),
+    db.from("venues").select("id, name, city, status, map_x").order("name"),
+    db
+      .from("band_suggestions")
+      .select("id, band_id, field, value, bands(name)")
+      .eq("status", "pending")
+      .order("created_at"),
+  ]);
 
   const now = new Date();
   const showRows: AdminRow[] = (events.data ?? []).map((e) => {
@@ -135,7 +152,8 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
     (pendingBands.data?.length ?? 0) +
     (pendingVenues.data?.length ?? 0) +
     (unplaced.data?.length ?? 0) +
-    (unmatched.data?.length ?? 0);
+    (unmatched.data?.length ?? 0) +
+    (suggestions.data?.length ?? 0);
 
   return (
     <div className="flex flex-col gap-8">
@@ -233,6 +251,21 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
                   detail={
                     v.city ? `${v.city} · falta posicionar no mapa` : "Falta posicionar no mapa"
                   }
+                />
+              </li>
+            ))}
+          />
+
+          <Queue
+            title="Sugestões de bandas"
+            empty="Nenhuma sugestão nova."
+            items={(suggestions.data ?? []).map((sg) => (
+              <li key={sg.id}>
+                <ReviewCard
+                  href={`/admin/bandas/${sg.band_id}#sugestoes`}
+                  kind="Sugestão"
+                  title={sg.bands?.name ?? "?"}
+                  detail={`${SUGGESTION_LABEL[sg.field as SuggestionField]}: ${sg.value}`}
                 />
               </li>
             ))}

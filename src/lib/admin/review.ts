@@ -4,7 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/lib/db/types";
 import { REGION_LIST } from "@/lib/regions";
-import { cleanUrl, normalizeName } from "@/lib/text";
+import { cleanUrl, normalizeName, searchKey, toSlug } from "@/lib/text";
+import type { LineupEntry } from "./lineup";
 
 type Db = SupabaseClient<Database>;
 export type AdminResult = { ok: true } | { ok: false; error: string };
@@ -59,7 +60,55 @@ const eventEdit = z.object({
   is_free: z.boolean().optional(),
 });
 
-/** Edit when and how much. Venue and lineup are fixed after submission in v1. */
+/** A free slug for a new band: "nome", else "nome-2", "nome-3"… */
+async function freeBandSlug(db: Db, name: string): Promise<string> {
+  const base = toSlug(name) || "sem-nome";
+  const { data } = await db.from("bands").select("slug").like("slug", `${base}%`);
+  const taken = new Set((data ?? []).map((r) => r.slug));
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base}-${n}`)) n++;
+  return `${base}-${n}`;
+}
+
+/** Replace a show's lineup (headliner first). New names reuse a band with the same name (accents and
+ * case ignored) or create it, approved, since an admin typed it. One transaction (replace_lineup). */
+export async function updateLineup(
+  db: Db,
+  id: string,
+  lineup: LineupEntry[],
+): Promise<AdminResult> {
+  const ids: string[] = [];
+  for (const e of lineup) {
+    if ("id" in e) {
+      ids.push(e.id);
+      continue;
+    }
+    const { data: found } = await db
+      .from("bands")
+      .select("id")
+      .eq("search_name", searchKey(e.name))
+      .neq("status", "rejected")
+      .limit(1)
+      .maybeSingle();
+    if (found) {
+      ids.push(found.id);
+      continue;
+    }
+    const { data: created, error } = await db
+      .from("bands")
+      .insert({ name: e.name, slug: await freeBandSlug(db, e.name), status: "approved" })
+      .select("id")
+      .single();
+    if (error) return fail(`Não deu para criar a banda "${e.name}"`);
+    ids.push(created.id);
+  }
+  const unique = [...new Set(ids)];
+  const { error } = await db.rpc("replace_lineup", { p_event_id: id, p_band_ids: unique });
+  return error ? fail(error.message) : ok;
+}
+
+/** Edit when and how much (the lineup has its own editor: updateLineup). */
 export async function updateEvent(db: Db, id: string, input: unknown): Promise<AdminResult> {
   const parsed = eventEdit.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0].message);
@@ -201,4 +250,39 @@ export async function resolveUnmatchedVenue(
   if (error) return fail("Não deu para salvar o apelido");
   await db.from("unmatched_venues").delete().eq("name", name);
   return ok;
+}
+
+/** Approve a visitor's band correction (applied to the band) or reject it. Spotify links go into
+ * listen_url, the band page's "Ouvir" link. The value was validated when it was submitted. */
+export async function reviewSuggestion(
+  db: Db,
+  email: string,
+  id: string,
+  decision: Decision,
+): Promise<AdminResult> {
+  const { data: s } = await db
+    .from("band_suggestions")
+    .select("band_id, field, value, status")
+    .eq("id", id)
+    .maybeSingle();
+  if (!s) return notFound;
+  if (s.status !== "pending") return fail("Essa sugestão já foi revisada");
+  if (decision === "approved") {
+    const change =
+      s.field === "name"
+        ? { name: normalizeName(s.value) }
+        : s.field === "instagram"
+          ? { instagram: s.value }
+          : s.field === "spotify"
+            ? { listen_url: s.value }
+            : { founded_year: Number(s.value) };
+    const { data, error } = await db.from("bands").update(change).eq("id", s.band_id).select("id");
+    if (error || !data?.length) return fail("Não deu para aplicar a sugestão na banda");
+  }
+  const { data } = await db
+    .from("band_suggestions")
+    .update({ status: decision, reviewed_by: email, reviewed_at: new Date().toISOString() })
+    .eq("id", id)
+    .select("id");
+  return data?.length ? ok : notFound;
 }

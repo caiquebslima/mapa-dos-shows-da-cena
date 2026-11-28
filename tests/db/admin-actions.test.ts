@@ -4,10 +4,12 @@ import {
   resolveUnmatchedVenue,
   reviewBand,
   reviewEvent,
+  reviewSuggestion,
   reviewVenue,
   setVenuePosition,
   updateBand,
   updateEvent,
+  updateLineup,
   updateVenue,
 } from "@/lib/admin/review";
 import { insertBand, insertEvent, insertVenue, resetTables, service, signedIn } from "./helpers";
@@ -191,6 +193,65 @@ describe("admin review", () => {
     expect(q.data).toEqual([]);
     const a = await service().from("venue_aliases").select("alias, venue_id").single();
     expect(a.data).toEqual({ alias: "Rockambole Bar", venue_id: venue.id });
+  });
+
+  it("replaces a lineup in order, reusing a band by name and creating new ones approved", async () => {
+    const venue = await insertVenue();
+    const ev = await insertEvent(venue.id);
+    const old = await insertBand({ name: "Antiga" });
+    const gurgel = await insertBand({ name: "Gürgel" });
+    await service().from("event_bands").insert({ event_id: ev.id, band_id: old.id, position: 0 });
+    const r = await updateLineup(admin, ev.id, [{ name: "gurgel" }, { name: "Banda Nova" }]);
+    expect(r).toEqual({ ok: true });
+    const { data } = await service()
+      .from("event_bands")
+      .select("band_id, position")
+      .eq("event_id", ev.id)
+      .order("position");
+    expect(data!.length).toBe(2);
+    expect(data![0].band_id).toBe(gurgel.id);
+    const created = await service()
+      .from("bands")
+      .select("name, status")
+      .eq("id", data![1].band_id)
+      .single();
+    expect(created.data).toEqual({ name: "Banda Nova", status: "approved" });
+  });
+
+  it("a non-admin can't change a lineup (RLS)", async () => {
+    const other = await signedIn(`not-admin-${Date.now()}@example.com`);
+    const venue = await insertVenue();
+    const ev = await insertEvent(venue.id);
+    const band = await insertBand();
+    await service().from("event_bands").insert({ event_id: ev.id, band_id: band.id, position: 0 });
+    await updateLineup(other, ev.id, [{ id: band.id }]);
+    const { count } = await service()
+      .from("event_bands")
+      .select("*", { count: "exact", head: true })
+      .eq("event_id", ev.id);
+    expect(count).toBe(1);
+  });
+
+  it("approving a band suggestion applies it; rejecting leaves the band as it was", async () => {
+    const band = await insertBand({ name: "Gurgel" });
+    const { data: rows } = await service()
+      .from("band_suggestions")
+      .insert([
+        { band_id: band.id, field: "name", value: "Gürgel" },
+        { band_id: band.id, field: "spotify", value: "https://open.spotify.com/artist/x" },
+      ])
+      .select("id, field");
+    const byField = Object.fromEntries(rows!.map((r) => [r.field, r.id]));
+    expect(await reviewSuggestion(admin, ADMIN, byField.name, "approved")).toEqual({ ok: true });
+    expect(await reviewSuggestion(admin, ADMIN, byField.spotify, "rejected")).toEqual({ ok: true });
+    const { data } = await service()
+      .from("bands")
+      .select("name, listen_url")
+      .eq("id", band.id)
+      .single();
+    expect(data).toEqual({ name: "Gürgel", listen_url: null });
+    const again = await reviewSuggestion(admin, ADMIN, byField.name, "approved");
+    expect(again).toEqual({ ok: false, error: "Essa sugestão já foi revisada" });
   });
 
   it("a non-admin session changes nothing (RLS)", async () => {
