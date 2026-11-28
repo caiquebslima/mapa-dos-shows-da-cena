@@ -8,6 +8,8 @@ import "@/styles/theme.css";
 import { cn } from "@/lib/utils";
 import { MusicIcon, PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HeaderHeight } from "@/components/HeaderHeight";
+import { StateSelect } from "@/components/StateSelect";
 
 // Roboto for everything (Caique, 2026-11-27).
 const roboto = Roboto({
@@ -31,9 +33,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         <header className="site-header">
-          <Link href="/" className="site-title">
-            Mapa dos Shows da Cena
-          </Link>
+          {/* Inline, so on phones the select follows the last word of the title instead of a new line. */}
+          <div>
+            <Link href="/" className="site-title">
+              Mapa dos Shows da Cena
+            </Link>
+            <StateSelect />
+          </div>
           <nav aria-label="Principal" className="site-nav flex items-center gap-2">
             {/* Phones: icon buttons (named for screen readers); text from tablet width up. */}
             <Button asChild variant="outline" size="sm" className="size-11 px-0 sm:w-auto sm:px-3">
@@ -50,6 +56,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </Button>
           </nav>
           <ThemeToggle />
+          <HeaderHeight />
         </header>
         {children}
       </body>
