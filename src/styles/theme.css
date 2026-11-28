@@ -695,3 +695,22 @@ body::-webkit-scrollbar,
     animation: none;
   }
 }
+
+/* Everything clickable shows the hand (Tailwind 4 leaves buttons with the arrow); disabled ones don't. */
+a[href],
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="option"]:not([aria-disabled="true"]),
+[role="tab"],
+summary,
+select,
+label:has(> input[type="checkbox"]),
+label:has(> input[type="radio"]),
+input[type="checkbox"],
+input[type="radio"] {
+  cursor: pointer;
+}
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}

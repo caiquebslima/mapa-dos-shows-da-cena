@@ -38,7 +38,7 @@ export function CopyLink({
   return (
     <>
       <Button
-        variant="ghost"
+        variant="outline"
         size="icon"
         className="relative z-10 size-11"
         onClick={copy}
