@@ -251,3 +251,10 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Why:** the placement map was heavy (the whole state's art in the admin) and imprecise; coordinates are exact and quick to copy.
 - **Trade-off:** dots aren't nudged apart when two venues are very close (scripts/place-venues.ts still does that for data/venue-locations.json).
 - **Revisit when:** close venues end up overlapping.
+
+### 38. Vercel Web Analytics for page views (2026-11-28)
+
+- **Decision:** `@vercel/analytics` (2.0.1, new runtime dependency), its `<Analytics />` in the root layout. It counts page views and sources without cookies; visitors are a daily-rotating hash, no IP or personal data stored. `/sobre#privacidade` says so (it used to say "no analytics"). The owner turns it on in Vercel (project → Analytics → Enable); until then the script loads and sends nothing that's kept.
+- **Alternatives:** none (no numbers at all); Google Analytics (cookies, consent banner, a heavier script, data shared with Google); self-hosted Plausible/Umami (another service to run).
+- **Trade-off:** one small script on every page (first-load JS stays well under the 150 KB budget); Hobby plan limits on events per month.
+- **Revisit when:** the free monthly events run out, or more detail is needed (events like "Comprar ingresso" clicks).

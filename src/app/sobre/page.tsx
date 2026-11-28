@@ -77,8 +77,15 @@ export default function AboutPage() {
       <Section id="privacidade" title="Privacidade">
         <ul className="flex list-disc flex-col gap-2 pl-5">
           <li>
-            Ninguém precisa de conta para usar o site. Não usamos anúncios nem ferramentas de
-            análise ou rastreamento.
+            Ninguém precisa de conta para usar o site, e não há anúncios nem rastreamento entre
+            sites.
+          </li>
+          <li>
+            Para saber quais páginas são mais vistas, usamos o{" "}
+            <A href="https://vercel.com/docs/analytics/privacy-policy">Vercel Web Analytics</A>: ele
+            conta visitas sem cookies e sem guardar seu IP nem dados pessoais. Cada visitante vira
+            um código embaralhado que muda todo dia, então não dá para seguir ninguém de um dia para
+            o outro.
           </li>
           <li>
             O botão “Perto de mim” do mapa pede a sua localização ao navegador só quando você toca
