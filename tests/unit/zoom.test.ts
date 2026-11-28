@@ -25,4 +25,15 @@ describe("zoomScroll", () => {
       top: 1070,
     });
   });
+
+  it("leaves the space around the map unscaled (pan room)", () => {
+    // Map starts 500 px into the scroll area. Screen point (100, 50) is map px 1100 - 500 = 600;
+    // doubled it's 1200, so map + room puts it at 1700, still shown at x = 100.
+    expect(
+      zoomScroll({ left: 1000, top: 500 }, { x: 100, y: 50 }, { x: 100, y: 50 }, 2, {
+        x: 500,
+        y: 300,
+      }),
+    ).toEqual({ left: 1600, top: 750 });
+  });
 });

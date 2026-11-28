@@ -6,11 +6,13 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import "./globals.css";
 import "@/styles/theme.css";
 import { cn } from "@/lib/utils";
-import { MusicIcon, PlusIcon } from "lucide-react";
+import { MusicIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HeaderHeight } from "@/components/HeaderHeight";
-import { StateSelect } from "@/components/StateSelect";
+import { Suspense } from "react";
+import { StateSelect, StateSelectView } from "@/components/StateSelect";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SubmitLink, SubmitLinkView } from "@/components/SubmitLink";
 
 // Roboto for everything (Caique, 2026-11-27).
 const roboto = Roboto({
@@ -39,7 +41,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Link href="/" className="site-title text-xl leading-tight sm:text-2xl">
               Mapa dos Shows da Cena
             </Link>
-            <StateSelect />
+            {/* Both read the path (usePathname), which needs a Suspense boundary to prerender. */}
+            <Suspense fallback={<StateSelectView />}>
+              <StateSelect />
+            </Suspense>
           </div>
           <nav aria-label="Principal" className="site-nav flex items-center gap-2">
             {/* Phones: icon buttons (named for screen readers); text from tablet width up. */}
@@ -49,18 +54,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <span className="sr-only sm:not-sr-only">Bandas</span>
               </Link>
             </Button>
-            <Button asChild size="sm" className="doodle-alt size-11 px-0 sm:w-auto sm:px-3">
-              <Link href="/enviar" aria-label="Enviar show">
-                <PlusIcon aria-hidden />
-                <span className="sr-only sm:not-sr-only">Enviar show</span>
-              </Link>
-            </Button>
+            <Suspense fallback={<SubmitLinkView />}>
+              <SubmitLink />
+            </Suspense>
           </nav>
           <ThemeToggle />
           <HeaderHeight />
         </header>
         {children}
-        <SiteFooter />
+        <Suspense>
+          <SiteFooter />
+        </Suspense>
       </body>
     </html>
   );

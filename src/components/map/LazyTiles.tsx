@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { TILES, TILES_VERSION } from "./cities";
+import { MAPS, type Uf } from "./cities";
 
 /** A tile file: borders as [arc index, path d] and names as [city id, name, x, y]. */
 type Tile = { arcs: [number, string][]; labels: [number, string, number, number][] };
 
 type Props = {
+  uf: Uf;
   /** Arc indexes already drawn in the page (borders of active cities outside Greater SP). */
   skipArcs: number[];
   /** City ids whose names are already in the page. */
@@ -15,7 +16,8 @@ type Props = {
 
 /** Borders and names outside Greater SP, fetched tile by tile when that part of the map comes near
  * the screen (they stay out of the page's HTML and React payload). Renders inside the map's <svg>. */
-export function LazyTiles({ skipArcs, skipCities }: Props) {
+export function LazyTiles({ uf, skipArcs, skipCities }: Props) {
+  const { tiles: TILES, tilesVersion } = MAPS[uf];
   const [loaded, setLoaded] = useState<Record<string, Tile>>({});
   const group = useRef<SVGGElement>(null);
 
@@ -33,7 +35,7 @@ export function LazyTiles({ skipArcs, skipCities }: Props) {
           if (!e.isIntersecting || requested.has(key)) continue;
           requested.add(key);
           observer.unobserve(e.target);
-          fetch(`/map/tiles/${key}.json?v=${TILES_VERSION}`)
+          fetch(`/map/tiles/${uf}/${key}.json?v=${tilesVersion}`)
             .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
             .then((tile: Tile) => setLoaded((all) => ({ ...all, [key]: tile })))
             .catch(() => requested.delete(key)); // retried when it comes into view again
@@ -44,7 +46,7 @@ export function LazyTiles({ skipArcs, skipCities }: Props) {
     );
     for (const el of g.querySelectorAll("[data-tile]")) observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [uf, tilesVersion]);
 
   const arcs = new Set(skipArcs);
   const cities = new Set(skipCities);

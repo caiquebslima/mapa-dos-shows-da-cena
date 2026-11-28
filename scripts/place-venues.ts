@@ -5,11 +5,10 @@
 import "./env";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { MAP_WIDTH_PX, PX_PER_UNIT, VIEWBOX } from "../src/components/map/cities";
+import { MAPS, PX_PER_UNIT, ufOfState, type StateMap } from "../src/components/map/cities";
 import { MAX_ZOOM } from "../src/components/map/zoom";
 import { latLngToMap } from "../src/lib/geo";
 
-const MAP_HEIGHT_PX = VIEWBOX.h * PX_PER_UNIT;
 // Dots stay where they are unless they'd be closer than a fingertip at full zoom (32 screen px). Spacing
 // them for the base zoom pushed close venues far apart (Vila Madalena ones landed in Butantã).
 const MIN_GAP_PX = 32 / MAX_ZOOM;
@@ -28,7 +27,8 @@ type Dot = { x: number; y: number };
 
 /** Pushes dots apart until every pair is at least MIN_GAP_PX apart on screen, moving each as little as
  * possible. Fixed dots (already placed venues not in this file) push but don't move. */
-function spread(moving: Dot[], fixed: Dot[]) {
+function spread(moving: Dot[], fixed: Dot[], map: StateMap) {
+  const [MAP_WIDTH_PX, MAP_HEIGHT_PX] = [map.widthPx, map.viewbox.h * PX_PER_UNIT];
   const toPx = (p: Dot) => [(p.x / 100) * MAP_WIDTH_PX, (p.y / 100) * MAP_HEIGHT_PX];
   for (let iter = 0; iter < 300; iter++) {
     let moved = false;
@@ -54,44 +54,53 @@ function spread(moving: Dot[], fixed: Dot[]) {
 
 async function main() {
   const slugs = Object.keys(places);
-  const { data: others } = await db
-    .from("venues")
-    .select("slug, map_x, map_y")
-    .not("map_x", "is", null)
-    .not("slug", "in", `(${slugs.join(",")})`);
-  const fixed = (others ?? []).map((o) => ({ x: Number(o.map_x), y: Number(o.map_y) }));
-  const dots = slugs.map((slug) => latLngToMap(places[slug].lat, places[slug].lng));
-  const exact = dots.map((d) => ({ ...d }));
-  spread(dots, fixed);
-
-  for (const [i, slug] of slugs.entries()) {
-    const p = places[slug];
-    const { x, y } = dots[i];
-    const shift = Math.hypot(
-      ((x - exact[i].x) / 100) * MAP_WIDTH_PX,
-      ((y - exact[i].y) / 100) * MAP_HEIGHT_PX,
-    );
-    const { error, count } = await db
+  // Each state has its own map, so venues are placed (and spread) per state.
+  const [{ data: inFile }, { data: others }] = await Promise.all([
+    db.from("venues").select("slug, state").in("slug", slugs),
+    db
       .from("venues")
-      .update(
-        {
+      .select("slug, state, map_x, map_y")
+      .not("map_x", "is", null)
+      .not("slug", "in", `(${slugs.join(",")})`),
+  ]);
+  const stateOf = new Map((inFile ?? []).map((v) => [v.slug, v.state]));
+  for (const slug of slugs.filter((s) => !stateOf.has(s)))
+    console.log(`? ${slug}: venue not found`);
+
+  for (const state of new Set(stateOf.values())) {
+    const map = MAPS[ufOfState(state)];
+    const group = slugs.filter((s) => stateOf.get(s) === state);
+    const fixed = (others ?? [])
+      .filter((o) => o.state === state)
+      .map((o) => ({ x: Number(o.map_x), y: Number(o.map_y) }));
+    const dots = group.map((slug) => latLngToMap(places[slug].lat, places[slug].lng, map));
+    const exact = dots.map((d) => ({ ...d }));
+    spread(dots, fixed, map);
+
+    for (const [i, slug] of group.entries()) {
+      const p = places[slug];
+      const { x, y } = dots[i];
+      const shift = Math.hypot(
+        ((x - exact[i].x) / 100) * map.widthPx,
+        ((y - exact[i].y) / 100) * map.viewbox.h * PX_PER_UNIT,
+      );
+      const { error } = await db
+        .from("venues")
+        .update({
           address: p.address,
           ...(p.neighborhood ? { neighborhood: p.neighborhood } : {}),
           lat: p.lat,
           lng: p.lng,
           map_x: x,
           map_y: y,
-        },
-        { count: "exact" },
-      )
-      .eq("slug", slug);
-    console.log(
-      error
-        ? `✗ ${slug}: ${error.message}`
-        : count
-          ? `${slug}: ${x}%, ${y}%${shift > 1 ? ` (nudged ${Math.round(shift)}px)` : ""}`
-          : `? ${slug}: venue not found`,
-    );
+        })
+        .eq("slug", slug);
+      console.log(
+        error
+          ? `✗ ${slug}: ${error.message}`
+          : `${slug} (${map.uf}): ${x}%, ${y}%${shift > 1 ? ` (nudged ${Math.round(shift)}px)` : ""}`,
+      );
+    }
   }
 }
 

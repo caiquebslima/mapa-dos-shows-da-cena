@@ -237,3 +237,10 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Alternatives:** asking on page load (the permission prompt before anyone sees the map; many people block it and browsers discourage location requests that don't come from a tap); a bounding box for the state (would accept parts of MG, PR and RJ).
 - **Trade-off:** the map still opens on the capital for everyone; finding yourself takes a tap.
 - **Revisit when:** most visitors come from outside the capital.
+
+### 36. Rio de Janeiro and Paraná, one map per state, at /rj and /pr (2026-11-28)
+
+- **Decision:** each state has its own map and page: `/sp`, `/rj`, `/pr`; `/` is São Paulo's (the site's first address, so old `/?venue=` and `/?view=agenda` links keep working; `/sp` points its canonical at `/`). The header's state select switches between them. Rio and Paraná's maps draw only their capital (Rio de Janeiro, Curitiba) until there are shows elsewhere: `scripts/build-state-map.mjs <shp> <uf> [--capital-only]` writes `src/components/map/states/<uf>/` and `public/map/tiles/<uf>/`. A venue's `state` column decides its map; its `map_x`/`map_y` are % of that state's map. Admins set it through the venue's "Região", which now also lists "Rio de Janeiro (RJ)" and "Curitiba (PR)". A band page shows the map of the state with most of its upcoming shows.
+- **Alternatives:** one map with all three states (far apart, mostly empty land between them, and a much heavier page); the state in a query parameter (`/?uf=rj`; the user asked for `/rj`).
+- **Trade-off:** the public form doesn't ask for a state, so a new venue submitted for Rio arrives as São Paulo's until an admin sets its region. "Perto de mim" on a capital-only map treats anywhere outside the capital as outside.
+- **Revisit when:** a state gets shows outside its capital (rebuild its map without `--capital-only`), or more states join.

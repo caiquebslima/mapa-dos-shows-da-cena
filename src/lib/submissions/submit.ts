@@ -70,7 +70,8 @@ async function resolveVenue(
     const { data } = await db.from("venues").select("status").eq("id", found).single();
     return { id: found, pending: data?.status !== "approved" };
   }
-  const city = REGION_LIST.find((r) => r.id === v.region)?.city ?? null;
+  const region = REGION_LIST.find((r) => r.id === v.region);
+  const city = region?.city ?? null;
   const { data, error } = await db
     .from("venues")
     .insert({
@@ -78,6 +79,7 @@ async function resolveVenue(
       slug: await uniqueSlug(db, "venues", v.name),
       region: v.region ?? null,
       city,
+      state: region?.state ?? v.state,
       instagram: v.instagram ?? null,
       address: v.address ?? null,
       status: "pending",

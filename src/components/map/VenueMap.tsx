@@ -7,7 +7,7 @@ import type { PublicShow, PublicVenue } from "@/lib/db/queries";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
 import dynamic from "next/dynamic";
 import { PEEK_FRACTION } from "@/components/venue/sheet";
-import { CAPITAL, MAP_WIDTH_PX, PX_PER_UNIT, VIEWBOX } from "@/components/map/cities";
+import { MAPS, PX_PER_UNIT, type Uf } from "@/components/map/cities";
 import { setQueryParams } from "@/lib/url";
 import { latLngToMapUnits, type Point } from "./landmarks";
 import { clampZoom, MAX_ZOOM, zoomScroll } from "./zoom";
@@ -21,6 +21,8 @@ const VenuePanel = dynamic(
 );
 
 type Props = {
+  /** Which state's map (the venues are that state's). */
+  uf: Uf;
   venues: PublicVenue[];
   shows: PublicShow[];
   /** Venues to show in the active state without being selected (date or band highlight). */
@@ -41,14 +43,29 @@ const MIN_ZOOM = 0.12;
 const NEAR_CAPITAL_UNITS = 60;
 const LOCATE_ZOOM = { capital: 3, interior: 1 };
 const LOCATE_NOTE = {
-  outside: "Você está fora de SP: mostrando a capital.",
+  /** Capital-only maps (Rio, Paraná) count "outside the capital" instead of the state. */
+  outside: (uf: Uf) =>
+    uf === "sp"
+      ? "Você está fora de SP: mostrando a capital."
+      : `Você está fora de ${MAPS[uf].capital.name}: mostrando a capital.`,
   failed: "Não deu para saber onde você está: mostrando a capital.",
 };
+
+/** Where the map canvas starts inside the viewport's scroll area (after the pan room around it). */
+function canvasOrigin(vp: HTMLElement): { x: number; y: number } {
+  const c = (vp.firstElementChild as HTMLElement).getBoundingClientRect();
+  const v = vp.getBoundingClientRect();
+  return {
+    x: c.left - v.left - vp.clientLeft + vp.scrollLeft,
+    y: c.top - v.top - vp.clientTop + vp.scrollTop,
+  };
+}
 
 const showsLabel = (n: number) => (n === 0 ? "nenhum show" : n === 1 ? "1 show" : `${n} shows`);
 
 /** Map pins over the illustration, plus the panel of the venue selected in `?venue=`. */
 export function VenueMap({
+  uf,
   venues,
   shows,
   highlightedVenueIds = [],
@@ -56,6 +73,8 @@ export function VenueMap({
   children,
   onMapClick,
 }: Props) {
+  const map = MAPS[uf];
+  const { viewbox: VIEWBOX, capital: CAPITAL, widthPx: MAP_WIDTH_PX } = map;
   const params = useSearchParams();
   const selectedSlug = params.get("venue");
   const selected = venues.find((v) => v.slug === selectedSlug) ?? null;
@@ -127,7 +146,7 @@ export function VenueMap({
       y: (clientY ?? box.top + box.height / 2) - box.top,
     };
     const scroll = { left: vp.scrollLeft, top: vp.scrollTop };
-    const { left, top } = zoomScroll(scroll, anchor, anchor, z / zoomRef.current);
+    const { left, top } = zoomScroll(scroll, anchor, anchor, z / zoomRef.current, canvasOrigin(vp));
     zoomRef.current = z;
     setZoom(z);
     requestAnimationFrame(() => vp.scrollTo({ left, top }));
@@ -140,8 +159,12 @@ export function VenueMap({
     zoomRef.current = z;
     setZoom(z);
     const px = PX_PER_UNIT * z;
+    const o = canvasOrigin(vp); // the pan room around the map doesn't change with the zoom
     requestAnimationFrame(() =>
-      vp.scrollTo({ left: p.x * px - vp.clientWidth / 2, top: p.y * px - vp.clientHeight / 2 }),
+      vp.scrollTo({
+        left: o.x + p.x * px - vp.clientWidth / 2,
+        top: o.y + p.y * px - vp.clientHeight / 2,
+      }),
     );
   }, []);
 
@@ -167,11 +190,11 @@ export function VenueMap({
       async ({ coords }) => {
         const [{ insideState }, outline] = await Promise.all([
           import("./outline"),
-          import("./state-outline.json").then((m) => m.default),
+          import(`./states/${uf}/state-outline.json`).then((m) => m.default as number[][]),
         ]);
         setLocating(false);
-        const p = latLngToMapUnits(coords.latitude, coords.longitude);
-        if (!insideState(p, outline)) return fallback(LOCATE_NOTE.outside);
+        const p = latLngToMapUnits(coords.latitude, coords.longitude, map);
+        if (!insideState(p, outline)) return fallback(LOCATE_NOTE.outside(uf));
         const near = Math.hypot(p.x - CAPITAL.cx, p.y - CAPITAL.cy) < NEAR_CAPITAL_UNITS;
         centerOn(p, near ? LOCATE_ZOOM.capital : LOCATE_ZOOM.interior);
       },
@@ -200,6 +223,7 @@ export function VenueMap({
       from: { x: number; y: number };
       to: { x: number; y: number };
       scroll: { left: number; top: number };
+      origin: { x: number; y: number };
       zoom: number;
       ratio: number;
     };
@@ -220,9 +244,10 @@ export function VenueMap({
       const { dist, mid } = measure(e.touches);
       if (!dist) return;
       const scroll = { left: vp.scrollLeft, top: vp.scrollTop };
-      pinch = { dist, from: mid, to: mid, scroll, zoom: zoomRef.current, ratio: 1 };
+      const origin = canvasOrigin(vp); // before the transform below moves the canvas
+      pinch = { dist, from: mid, to: mid, scroll, origin, zoom: zoomRef.current, ratio: 1 };
       // Scale around the map point between the fingers (canvas coordinates).
-      canvas.style.transformOrigin = `${scroll.left + mid.x}px ${scroll.top + mid.y}px`;
+      canvas.style.transformOrigin = `${scroll.left + mid.x - origin.x}px ${scroll.top + mid.y - origin.y}px`;
       canvas.style.willChange = "transform";
     };
     const onMove = (e: TouchEvent) => {
@@ -236,7 +261,7 @@ export function VenueMap({
     };
     const onEnd = (e: TouchEvent) => {
       if (!pinch || e.touches.length >= 2) return;
-      const { zoom: z0, ratio, scroll, from, to } = pinch;
+      const { zoom: z0, ratio, scroll, origin, from, to } = pinch;
       pinch = null;
       canvas.style.willChange = "";
       if (ratio === 1 && from.x === to.x && from.y === to.y) {
@@ -244,7 +269,7 @@ export function VenueMap({
         return;
       }
       // The transform is removed in the layout effect below, in the same frame as the new size.
-      pendingScroll.current = zoomScroll(scroll, from, to, ratio);
+      pendingScroll.current = zoomScroll(scroll, from, to, ratio, origin);
       zoomRef.current = z0 * ratio;
       setZoom(z0 * ratio);
     };
@@ -291,14 +316,19 @@ export function VenueMap({
     return () => window.removeEventListener("wheel", onWheel);
   }, [background, zoomTo]);
 
-  // The map is wider than the screen: open centered on the capital, where most venues are.
+  // Open centered on the capital, where most venues are. A map smaller than the screen at the start
+  // zoom (Curitiba on a desktop) is zoomed to fill 90% of it instead of sitting small in a corner;
+  // the CSS centers it while it's still smaller than the screen.
   useEffect(() => {
     const vp = viewportRef.current;
-    const canvas = vp?.firstElementChild as HTMLElement | null;
-    if (!vp || !canvas) return;
-    vp.scrollLeft = (CAPITAL.cx / VIEWBOX.w) * canvas.offsetWidth - vp.clientWidth / 2;
-    vp.scrollTop = (CAPITAL.cy / VIEWBOX.h) * canvas.offsetHeight - vp.clientHeight / 2;
-  }, []);
+    if (!vp) return;
+    const fit =
+      0.9 * Math.min(vp.clientWidth / MAP_WIDTH_PX, vp.clientHeight / (VIEWBOX.h * PX_PER_UNIT));
+    centerOn(
+      { x: CAPITAL.cx, y: CAPITAL.cy },
+      clampZoom(Math.max(START_ZOOM, fit), MIN_ZOOM, MAX_ZOOM),
+    );
+  }, [CAPITAL.cx, CAPITAL.cy, VIEWBOX.h, MAP_WIDTH_PX, centerOn]);
 
   // Center the selected pin in the part of the map you can see: below the header, above the peeking
   // sheet (mobile), left of the drawer (desktop home, where the venue card opens in the drawer).
@@ -424,16 +454,22 @@ export function VenueMap({
               {locateNote}
             </p>
           )}
-          <button
-            type="button"
-            className="icon-button"
-            onClick={locate}
-            aria-label="Perto de mim"
-            aria-busy={locating}
-            title="Perto de mim"
-          >
-            <LocateFixedIcon aria-hidden className={locating ? "size-5 animate-pulse" : "size-5"} />
-          </button>
+          {/* São Paulo only for now: Rio and Paraná's maps are just their capital. */}
+          {uf === "sp" && (
+            <button
+              type="button"
+              className="icon-button"
+              onClick={locate}
+              aria-label="Perto de mim"
+              aria-busy={locating}
+              title="Perto de mim"
+            >
+              <LocateFixedIcon
+                aria-hidden
+                className={locating ? "size-5 animate-pulse" : "size-5"}
+              />
+            </button>
+          )}
           <button
             type="button"
             className="icon-button"

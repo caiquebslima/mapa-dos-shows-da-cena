@@ -1,10 +1,11 @@
-import { PROJECTION, VIEWBOX } from "@/components/map/cities";
+import type { StateMap } from "@/components/map/cities";
 
-/** Latitude/longitude -> position on the illustrated map, in % of its width/height (venues' map_x/map_y).
- * Same projection the map was built with (scripts/build-state-map.mjs): a linear projection (no magnifiers). */
-export function latLngToMap(lat: number, lng: number): { x: number; y: number } {
-  const { affine: A, offset: O } = PROJECTION;
-  const W = PROJECTION.warp as { cx: number; cy: number; R: number; k: number }[]; // may be empty
+/** Latitude/longitude -> position on a state's illustrated map, in % of its width/height (venues'
+ * map_x/map_y). Same projection the map was built with (scripts/build-state-map.mjs): linear, no
+ * magnifiers. */
+export function latLngToMap(lat: number, lng: number, map: StateMap): { x: number; y: number } {
+  const { affine: A, offset: O } = map.projection;
+  const W = map.projection.warp as { cx: number; cy: number; R: number; k: number }[]; // may be empty
   const x0 = A.a * lng + A.b * lat + A.c;
   const y0 = A.d * lng + A.e * lat + A.f;
   // Magnifiers in the order the map applied them (capital, then the venue hub).
@@ -18,7 +19,7 @@ export function latLngToMap(lat: number, lng: number): { x: number; y: number } 
   const x = wx + O.x;
   const y = wy + O.y;
   return {
-    x: Math.round((x / VIEWBOX.w) * 10000) / 100,
-    y: Math.round((y / VIEWBOX.h) * 10000) / 100,
+    x: Math.round((x / map.viewbox.w) * 10000) / 100,
+    y: Math.round((y / map.viewbox.h) * 10000) / 100,
   };
 }

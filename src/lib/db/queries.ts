@@ -12,6 +12,8 @@ export type PublicVenue = {
   neighborhood: string | null;
   region: string | null;
   city: string | null;
+  /** "SP", "RJ", "PR": which state's map the venue is on. */
+  state: string;
   map_x: number | null;
   map_y: number | null;
   lat: number | null;
@@ -43,7 +45,7 @@ export type PublicBand = {
 };
 
 const VENUE_COLS =
-  "id, slug, name, neighborhood, region, city, map_x, map_y, lat, lng, address, instagram";
+  "id, slug, name, neighborhood, region, city, state, map_x, map_y, lat, lng, address, instagram";
 const SHOW_COLS =
   "id, venue_id, starts_at, canceled_at, title, ticket_url, is_free, price_min, price_max, venues!inner(id), event_bands(position, bands(slug, name))";
 

@@ -226,6 +226,8 @@ export async function updateVenue(
       neighborhood: f.neighborhood ? normalizeName(f.neighborhood) : null,
       region: region?.id ?? null,
       city: region?.city ?? null,
+      // The region picks the map (state); with no region the venue keeps the state it had.
+      ...(region ? { state: region.state } : {}),
       address: f.address ? normalizeName(f.address) : null,
       lat: f.lat ?? null,
       lng: f.lng ?? null,

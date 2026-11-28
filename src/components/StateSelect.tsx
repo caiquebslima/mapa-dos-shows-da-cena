@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import {
   Select,
   SelectContent,
@@ -7,14 +8,32 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { DEFAULT_UF, homePath, isUf, MAPS, UFS, type Uf } from "@/components/map/cities";
 
-/** The state after the site name ("Mapa dos Shows da Cena · São Paulo"). Only São Paulo for now; the
- * select is there so other states can be added later. */
-const STATES = [{ value: "sp", label: "São Paulo" }];
-
+/** The state after the site name ("Mapa dos Shows da Cena · São Paulo"): picks the map, /sp, /rj or
+ * /pr ("/" is São Paulo). Other pages show São Paulo and switch to the chosen state's map. */
 export function StateSelect() {
+  const router = useRouter();
+  const first = usePathname().split("/")[1];
   return (
-    <Select defaultValue="sp">
+    <StateSelectView
+      current={isUf(first) ? first : DEFAULT_UF}
+      onPick={(uf) => router.push(homePath(uf))}
+    />
+  );
+}
+
+/** The select itself. The layout renders it with São Paulo as the Suspense fallback: reading the
+ * path (usePathname) can't happen while prerendering pages with route params. */
+export function StateSelectView({
+  current = DEFAULT_UF,
+  onPick,
+}: {
+  current?: Uf;
+  onPick?: (uf: Uf) => void;
+}) {
+  return (
+    <Select value={current} onValueChange={(uf) => onPick?.(uf as Uf)}>
       <SelectTrigger
         aria-label="Estado"
         className="bg-transparent text-xl font-bold sm:text-2xl dark:bg-transparent"
@@ -22,9 +41,9 @@ export function StateSelect() {
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {STATES.map((s) => (
-          <SelectItem key={s.value} value={s.value}>
-            {s.label}
+        {UFS.map((uf) => (
+          <SelectItem key={uf} value={uf}>
+            {MAPS[uf].name}
           </SelectItem>
         ))}
       </SelectContent>

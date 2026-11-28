@@ -1,0 +1,27 @@
+{
+  "width": 313,
+  "height": 147,
+  "projection": {
+    "affine": {
+      "a": 347.2868978982769,
+      "b": 0,
+      "c": 15219.812368887795,
+      "d": 0,
+      "e": -377,
+      "f": -8565.2625465
+    },
+    "warp": [],
+    "offset": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "capital": {
+    "id": 3304557,
+    "name": "Rio de Janeiro",
+    "cx": 106.1,
+    "cy": 82.4
+  },
+  "tilesVersion": "ff38bebf",
+  "tiles": []
+}

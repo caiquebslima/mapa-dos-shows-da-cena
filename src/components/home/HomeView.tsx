@@ -7,6 +7,7 @@ import { CalendarDaysIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { Agenda } from "@/components/agenda/Agenda";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import type { Uf } from "@/components/map/cities";
 import { VenueMap } from "@/components/map/VenueMap";
 import { dayKey } from "@/lib/dates";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
@@ -15,12 +16,18 @@ import { useToday } from "@/lib/hooks/useToday";
 import { isPageEscape } from "@/lib/keys";
 import { setQueryParams } from "@/lib/url";
 
-type Props = { venues: PublicVenue[]; shows: PublicShow[]; today: string; children: ReactNode };
+type Props = {
+  uf: Uf;
+  venues: PublicVenue[];
+  shows: PublicShow[];
+  today: string;
+  children: ReactNode;
+};
 
 /** Home: the map fills the page; the agenda (and, on desktop, the selected venue) lives in a drawer
  * tucked against the right edge. Below desktop width it's a near full-page sheet instead, over a
  * dimmed strip of the map, so it reads as a layer above the map rather than a squeezed column. */
-export function HomeView({ venues, shows, today: serverToday, children }: Props) {
+export function HomeView({ uf, venues, shows, today: serverToday, children }: Props) {
   const params = useSearchParams();
   const isDesktop = useIsDesktop();
   const today = useToday(serverToday);
@@ -68,6 +75,7 @@ export function HomeView({ venues, shows, today: serverToday, children }: Props)
   return (
     <>
       <VenueMap
+        uf={uf}
         venues={venues}
         shows={shows}
         highlightedVenueIds={highlighted}

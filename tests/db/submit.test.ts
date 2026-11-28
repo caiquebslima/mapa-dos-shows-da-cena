@@ -77,6 +77,7 @@ describe("handleSubmission", () => {
           region: "centro",
           instagram: "https://instagram.com/casanova?igshid=1",
           address: "Rua Aparecida, 737",
+          state: "SP",
         },
       },
       ctx(),
@@ -90,7 +91,22 @@ describe("handleSubmission", () => {
       region: "centro",
       instagram: "https://instagram.com/casanova",
       address: "Rua Aparecida, 737",
+      state: "SP",
     });
+  });
+
+  it("puts a new venue on the state the submitter chose", async () => {
+    const res = await handleSubmission(
+      { ...base(), venue: { kind: "new", name: "Circo Novo", state: "RJ" } },
+      ctx(),
+    );
+    expect(res.ok).toBe(true);
+    const { data } = await service()
+      .from("venues")
+      .select("state")
+      .eq("name", "Circo Novo")
+      .single();
+    expect(data?.state).toBe("RJ");
   });
 
   it("refuses an unknown or unapproved existing venue", async () => {

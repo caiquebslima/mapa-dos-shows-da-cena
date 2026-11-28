@@ -224,6 +224,8 @@ body {
 .map-canvas {
   position: relative;
   container-type: inline-size;
+  /* Centered while narrower than the screen (small maps like Curitiba); 0 once it overflows. */
+  margin-inline: auto;
 }
 
 .pin {
@@ -379,6 +381,9 @@ body {
   max-height: none;
   border: 0;
   cursor: grab;
+  /* Pan room: half a screen of empty space around the map, so any part of it, edges included, can
+     be dragged to the middle of the screen. VenueMap's zoom maths account for it (canvasOrigin). */
+  padding: 50dvh 50vw;
 }
 
 .map-viewport[data-dragging] {

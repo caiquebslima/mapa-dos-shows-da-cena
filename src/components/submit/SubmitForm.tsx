@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Script from "next/script";
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon, XIcon } from "lucide-react";
@@ -15,6 +16,14 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { DatePicker } from "@/components/ui/date-picker";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { DEFAULT_UF, isUf, MAPS, UFS, type Uf } from "@/components/map/cities";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -24,7 +33,9 @@ import { searchKey } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
 type Option = { id: string; name: string };
-type Props = { venues: Option[]; bands: Option[]; today: string; turnstileSiteKey: string };
+/** `place`: the venue's city, shown next to its name so same-named venues in different states differ. */
+type VenueOption = Option & { place?: string };
+type Props = { venues: VenueOption[]; bands: Option[]; today: string; turnstileSiteKey: string };
 
 const NEW_VENUE = "__nova__";
 // Band values: "id:<uuid>" for bands we know, "new:<name>" for names typed by the submitter.
@@ -82,7 +93,7 @@ function VenuePicker({
   invalid,
 }: {
   id: string;
-  venues: Option[];
+  venues: VenueOption[];
   value: string | null;
   onChange: (v: string, typedName?: string) => void;
   invalid: boolean;
@@ -120,8 +131,8 @@ function VenuePicker({
               {venues.map((v) => (
                 <CommandItem
                   key={v.id}
-                  value={v.name}
-                  keywords={[searchKey(v.name)]}
+                  value={`${v.name} ${v.place ?? ""} ${v.id}`}
+                  keywords={[searchKey(v.name), searchKey(v.place ?? "")]}
                   onSelect={() => {
                     onChange(v.id);
                     setOpen(false);
@@ -132,6 +143,9 @@ function VenuePicker({
                     className={cn(value === v.id ? "opacity-100" : "opacity-0")}
                   />
                   {v.name}
+                  {v.place && (
+                    <span className="ml-auto text-xs text-muted-foreground">{v.place}</span>
+                  )}
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -291,6 +305,11 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
   const ids = useId();
   const [venue, setVenue] = useState<string | null>(null);
   const [newVenueName, setNewVenueName] = useState("");
+  // The map the visitor came from (the header's "Enviar show" adds ?uf=rj): its state is preselected.
+  const [newVenueState, setNewVenueState] = useState(() => {
+    const uf = new URLSearchParams(location.search).get("uf");
+    return isUf(uf) ? uf : DEFAULT_UF;
+  });
   const [date, setDate] = useState<string | null>(null);
   const [time, setTime] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
@@ -332,6 +351,7 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
               name: String(form.get("venue_name") ?? ""),
               instagram: String(form.get("venue_instagram") ?? "") || undefined,
               address: String(form.get("venue_address") ?? "") || undefined,
+              state: newVenueState.toUpperCase(),
             }
           : venue
             ? { kind: "existing", id: venue }
@@ -411,6 +431,20 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
               value={newVenueName}
               onChange={(e) => setNewVenueName(e.target.value)}
             />
+          </Field>
+          <Field label="Estado" id={id("venue-state")}>
+            <Select value={newVenueState} onValueChange={(uf) => setNewVenueState(uf as Uf)}>
+              <SelectTrigger id={id("venue-state")} className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {UFS.map((uf) => (
+                  <SelectItem key={uf} value={uf}>
+                    {MAPS[uf].name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </Field>
           <Field label="Endereço" id={id("venue-address")} hint="Rua e número, se souber.">
             <Input
@@ -493,9 +527,9 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
       </Button>
       <p className="text-sm text-muted-foreground">
         Não pedimos nome nem e-mail.{" "}
-        <a href="/sobre#privacidade" className="underline underline-offset-4">
+        <Link href="/sobre#privacidade" className="underline underline-offset-4">
           O que guardamos
-        </a>
+        </Link>
       </p>
     </form>
   );

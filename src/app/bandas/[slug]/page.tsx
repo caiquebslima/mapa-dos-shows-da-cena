@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BandSuggest } from "@/components/bands/BandSuggest";
 import { JsonLd } from "@/components/JsonLd";
+import { ufOfState, type Uf } from "@/components/map/cities";
 import { activeCityIds } from "@/components/map/geometry";
 import { MapArt } from "@/components/map/MapArt";
 import { VenueMap } from "@/components/map/VenueMap";
@@ -48,6 +49,15 @@ async function BandContent({ slug }: { slug: Promise<string> }) {
   if (!data) notFound();
   const { band, upcoming, past, venues } = data;
   const venueById = new Map(venues.map((v) => [v.id, v]));
+  // One map per state: show the state where most of the upcoming shows are.
+  const perState = new Map<Uf, number>();
+  for (const s of upcoming) {
+    const uf = ufOfState(venueById.get(s.venue_id)?.state);
+    perState.set(uf, (perState.get(uf) ?? 0) + 1);
+  }
+  const uf = [...perState].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "sp";
+  const mapShows = upcoming.filter((s) => ufOfState(venueById.get(s.venue_id)?.state) === uf);
+  const mapVenues = venues.filter((v) => mapShows.some((s) => s.venue_id === v.id));
 
   return (
     <main className="page">
@@ -76,15 +86,18 @@ async function BandContent({ slug }: { slug: Promise<string> }) {
         <ShowList shows={upcoming} venueOf={(s) => venueById.get(s.venue_id)} />
       </section>
 
-      {upcoming.length > 0 && (
+      {mapShows.length > 0 && (
         <section aria-label="Onde a banda vai tocar">
-          <Suspense fallback={<MapArt activeCityIds={activeCityIds(venues, upcoming)} />}>
+          <Suspense
+            fallback={<MapArt uf={uf} activeCityIds={activeCityIds(uf, mapVenues, mapShows)} />}
+          >
             <VenueMap
-              venues={venues.filter((v) => upcoming.some((s) => s.venue_id === v.id))}
-              shows={upcoming}
-              highlightedVenueIds={[...new Set(upcoming.map((s) => s.venue_id))]}
+              uf={uf}
+              venues={mapVenues}
+              shows={mapShows}
+              highlightedVenueIds={mapVenues.map((v) => v.id)}
             >
-              <MapArt activeCityIds={activeCityIds(venues, upcoming)} />
+              <MapArt uf={uf} activeCityIds={activeCityIds(uf, mapVenues, mapShows)} />
             </VenueMap>
           </Suspense>
         </section>

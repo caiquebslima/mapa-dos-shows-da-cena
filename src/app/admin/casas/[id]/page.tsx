@@ -3,6 +3,7 @@ import { AdminForm, DecisionButtons } from "@/components/admin/AdminForm";
 import { AdminPageHeader, AdminSection, type Status } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { PlacementTool } from "@/components/admin/PlacementTool";
+import { ufOfState } from "@/components/map/cities";
 import { MapArt } from "@/components/map/MapArt";
 import { requireAdmin } from "@/lib/auth/admin";
 import { REGION_LIST } from "@/lib/regions";
@@ -16,17 +17,21 @@ export default async function AdminVenue({ params }: PageProps<"/admin/casas/[id
     db.from("venues").select("*, venue_aliases(alias)").eq("id", id).maybeSingle(),
     db
       .from("venues")
-      .select("id, name, map_x, map_y")
+      .select("id, name, map_x, map_y, state")
       .neq("id", id)
       .not("map_x", "is", null)
       .neq("status", "rejected"),
   ]);
   if (!v) notFound();
-  const others = (placed ?? []).map((o) => ({
-    name: o.name,
-    x: Number(o.map_x),
-    y: Number(o.map_y),
-  }));
+  // Each state has its own map; only that state's venues share this one.
+  const uf = ufOfState(v.state);
+  const others = (placed ?? [])
+    .filter((o) => o.state === v.state)
+    .map((o) => ({
+      name: o.name,
+      x: Number(o.map_x),
+      y: Number(o.map_y),
+    }));
 
   return (
     <>
@@ -121,13 +126,14 @@ export default async function AdminVenue({ params }: PageProps<"/admin/casas/[id
       </div>
       <AdminSection title="Posição no mapa" id="posicao" className="mt-6">
         <PlacementTool
+          uf={uf}
           venueId={v.id}
           initial={
             v.map_x === null ? null : { name: v.name, x: Number(v.map_x), y: Number(v.map_y) }
           }
           others={others}
         >
-          <MapArt />
+          <MapArt uf={uf} />
         </PlacementTool>
       </AdminSection>
     </>

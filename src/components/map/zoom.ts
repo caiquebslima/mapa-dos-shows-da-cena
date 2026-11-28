@@ -10,10 +10,17 @@ type Scroll = { left: number; top: number };
 
 /** Scroll position after zooming by `ratio` so that the map point under `from` (px from the
  * viewport's top-left) ends up under `to`. `from` = `to` keeps it in place; a pinch that also moved
- * the fingers passes where they started and where they ended. */
-export function zoomScroll(scroll: Scroll, from: Point, to: Point, ratio: number): Scroll {
+ * the fingers passes where they started and where they ended. `origin`: where the map starts in the
+ * scroll area (the pan room around it), which doesn't scale. */
+export function zoomScroll(
+  scroll: Scroll,
+  from: Point,
+  to: Point,
+  ratio: number,
+  origin: Point = { x: 0, y: 0 },
+): Scroll {
   return {
-    left: (scroll.left + from.x) * ratio - to.x,
-    top: (scroll.top + from.y) * ratio - to.y,
+    left: (scroll.left + from.x - origin.x) * ratio + origin.x - to.x,
+    top: (scroll.top + from.y - origin.y) * ratio + origin.y - to.y,
   };
 }

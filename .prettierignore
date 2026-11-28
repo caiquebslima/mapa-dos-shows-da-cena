@@ -3,4 +3,4 @@ data/
 .superpowers/
 src/lib/db/types.ts
 package-lock.json
-src/components/map/state-outline.json
+src/components/map/states/*/state-outline.json

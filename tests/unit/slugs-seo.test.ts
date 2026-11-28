@@ -20,6 +20,7 @@ const venue: PublicVenue = {
   slug: "casa-rockambole",
   name: "Casa Rockambole",
   neighborhood: "Pinheiros",
+  state: "SP",
   region: "zona-oeste",
   city: "São Paulo",
   map_x: 1,

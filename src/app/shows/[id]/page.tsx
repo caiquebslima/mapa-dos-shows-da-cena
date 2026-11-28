@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { ArrowLeftIcon, MapIcon, MapPinIcon, TicketIcon } from "lucide-react";
 import { JsonLd } from "@/components/JsonLd";
+import { homePath, ufOfState } from "@/components/map/cities";
 import { AddToCalendar } from "@/components/shows/AddToCalendar";
 import { Button } from "@/components/ui/button";
 import { calendarEvent, googleCalendarUrl } from "@/lib/calendar";
@@ -86,7 +87,7 @@ async function ShowContent({ id }: { id: Promise<string> }) {
   return (
     <main className="page flex flex-col gap-6">
       <Link
-        href="/?view=agenda"
+        href={`${homePath(ufOfState(venue.state))}?view=agenda`}
         className="mt-2 inline-flex min-h-11 w-fit items-center gap-1.5 text-sm underline-offset-4 hover:underline"
       >
         <ArrowLeftIcon aria-hidden className="size-4" /> Agenda
@@ -184,7 +185,7 @@ async function ShowContent({ id }: { id: Promise<string> }) {
         </a>
         <div className="flex flex-wrap gap-x-5 text-sm">
           <Link
-            href={`/?venue=${venue.slug}`}
+            href={`${homePath(ufOfState(venue.state))}?venue=${venue.slug}`}
             className="inline-flex min-h-11 items-center gap-1.5 underline underline-offset-4"
           >
             <MapIcon aria-hidden className="size-4" /> Ver no mapa

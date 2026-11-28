@@ -1,5 +1,5 @@
-import { CAPITAL, VIEWBOX } from "./cities";
-import { ARCS, CITIES } from "./geometry";
+import { MAPS, type Uf } from "./cities";
+import { GEOMETRY } from "./geometry";
 import { type Label, ZONE_LABELS } from "./landmarks";
 import { LazyTiles } from "./LazyTiles";
 
@@ -29,6 +29,8 @@ function jitter(p: number[], seed: number, amount = 0.8): number[] {
 }
 
 type Props = {
+  /** Which state's map. */
+  uf: Uf;
   /** IBGE codes of the cities with shows coming up: their borders wobble and names are in ink.
    * Omitted: everything still, names grey. */
   activeCityIds?: number[];
@@ -36,13 +38,17 @@ type Props = {
   neighborhoods?: Label[];
 };
 
-/** Decorative hand-drawn map of São Paulo state: names in the background, then each border once.
+/** Decorative hand-drawn map of a state (Rio and Paraná: their capital only, for now): names in the background, then each border once.
  * Borders of active cities "boil" (three jittered copies swapped a few times a second); the rest stay
  * still. Label sizes are set in screen px by the map CSS, so they stay readable at any zoom.
  *
  * Only Greater SP and the active cities are rendered into the page; the rest of the state comes in
  * tiles fetched as you pan near it (LazyTiles), which keeps the page small. */
-export function MapArt({ activeCityIds = [], neighborhoods = [] }: Props) {
+export function MapArt({ uf, activeCityIds = [], neighborhoods = [] }: Props) {
+  const { viewbox: VIEWBOX, capital: CAPITAL } = MAPS[uf];
+  const { arcs: ARCS, cities: CITIES } = GEOMETRY[uf];
+  const label =
+    uf === "sp" ? "Mapa ilustrado do estado de São Paulo" : `Mapa ilustrado de ${CAPITAL.name}`;
   const active = new Set(activeCityIds);
   const isActive = (index: number) => active.has(CITIES[index].id);
   const inline = ARCS.map((arc, i) => ({ arc, i, boil: arc.c.some(isActive) })).filter(
@@ -54,7 +60,7 @@ export function MapArt({ activeCityIds = [], neighborhoods = [] }: Props) {
       className="map-art"
       viewBox={`0 0 ${VIEWBOX.w} ${VIEWBOX.h}`}
       role="img"
-      aria-label="Mapa ilustrado do estado de São Paulo"
+      aria-label={label}
     >
       <g className="map-labels" aria-hidden="true">
         <g className="city-labels">
@@ -73,7 +79,7 @@ export function MapArt({ activeCityIds = [], neighborhoods = [] }: Props) {
           ))}
         </g>
         <g className="zone-labels">
-          {ZONE_LABELS.map((z) => (
+          {ZONE_LABELS[uf].map((z) => (
             <text key={z.name} x={z.x} y={z.y} textAnchor="middle" dominantBaseline="middle">
               {z.name}
             </text>
@@ -88,6 +94,7 @@ export function MapArt({ activeCityIds = [], neighborhoods = [] }: Props) {
         </g>
       </g>
       <LazyTiles
+        uf={uf}
         skipArcs={inline.filter(({ arc }) => !arc.k).map(({ i }) => i)}
         skipCities={inlineCities.filter((c) => !c.k).map((c) => c.id)}
       />

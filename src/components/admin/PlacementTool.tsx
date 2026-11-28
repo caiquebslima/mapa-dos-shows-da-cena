@@ -2,7 +2,7 @@
 
 import { useActionState, useState, type ReactNode } from "react";
 import { adminAction } from "@/app/admin/actions";
-import { MAP_WIDTH_PX, PX_PER_UNIT, VIEWBOX } from "@/components/map/cities";
+import { MAPS, PX_PER_UNIT, type Uf } from "@/components/map/cities";
 
 type Pin = { name: string; x: number; y: number };
 const STEP = 0.5; // percent per arrow key press
@@ -10,16 +10,20 @@ const MIN_GAP_PX = 24; // WCAG 2.2 target spacing on the rendered map
 
 /** Click (or use arrow keys + Enter) to place a venue's dot; warns when it's crowding another pin. */
 export function PlacementTool({
+  uf,
   venueId,
   initial,
   others,
   children,
 }: {
+  /** The venue's state: positions are % of that state's map. */
+  uf: Uf;
   venueId: string;
   initial: Pin | null;
   others: Pin[];
   children: ReactNode;
 }) {
+  const { viewbox: VIEWBOX, widthPx: MAP_WIDTH_PX } = MAPS[uf];
   const [pos, setPos] = useState<{ x: number; y: number } | null>(
     initial ? { x: initial.x, y: initial.y } : null,
   );

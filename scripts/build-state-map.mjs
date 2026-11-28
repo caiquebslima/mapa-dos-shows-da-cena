@@ -1,10 +1,13 @@
-// Builds the illustrated map of São Paulo state from the IBGE municipalities shapefile.
-//   node scripts/build-state-map.mjs path/to/SP_Municipios_2025.shp
-// Writes:
-//   src/components/map/map-meta.json      size, projection, capital, tile grid (small; client-safe)
-//   src/components/map/state-geometry.json borders and cities (large; read on the server only)
-//   src/components/map/state-outline.json  the state's border alone (loaded by the browser on demand)
-//   public/map/tiles/<col>-<row>.json      borders and names outside Greater SP, loaded on demand
+// Builds the illustrated map of a state from its IBGE municipalities shapefile.
+//   node scripts/build-state-map.mjs path/to/SP_Municipios_2025.shp sp
+//   node scripts/build-state-map.mjs path/to/RJ_Municipios_2025.shp rj --capital-only
+// --capital-only draws the capital alone, plus the state's `alsoDraw` cities (states with no shows
+// outside them yet).
+// Writes, for state <uf>:
+//   src/components/map/states/<uf>/map-meta.json       size, projection, capital, tile grid (client-safe)
+//   src/components/map/states/<uf>/state-geometry.json borders and cities (large; server only)
+//   src/components/map/states/<uf>/state-outline.json  the map's outer border (browser, on demand)
+//   public/map/tiles/<uf>/<col>-<row>.json             borders and names far from the capital
 //
 // How: read the polygons (lat/lng, SIRGAS 2000) and project them to map units at the scale the
 // Greater SP map used (377 units per degree of latitude). Borders shared by two cities become one
@@ -16,8 +19,19 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-const shpPath = process.argv[2];
-if (!shpPath) throw new Error("usage: node scripts/build-state-map.mjs path/to/file.shp");
+const [shpPath, uf] = process.argv.slice(2);
+const capitalOnly = process.argv.includes("--capital-only");
+// The capital (IBGE name), the latitude the projection is true at, and (--capital-only) other cities
+// to draw with the capital, per state.
+const STATES = {
+  sp: { capital: "São Paulo", lat0: -23.55, alsoDraw: [] },
+  rj: { capital: "Rio de Janeiro", lat0: -22.9, alsoDraw: ["Niterói"] },
+  pr: { capital: "Curitiba", lat0: -25.43, alsoDraw: [] },
+};
+if (!shpPath || !STATES[uf])
+  throw new Error(
+    "usage: node scripts/build-state-map.mjs path/to/file.shp sp|rj|pr [--capital-only]",
+  );
 const dbfPath = shpPath.replace(/\.shp$/i, ".dbf");
 
 // ── Read the shapefile (polygons) and its attribute table ──────────────────────────────────────
@@ -68,13 +82,19 @@ function readDbf(buf) {
   return rows;
 }
 
-const shapes = readPolygons(fs.readFileSync(shpPath));
-const rows = readDbf(fs.readFileSync(dbfPath));
+let shapes = readPolygons(fs.readFileSync(shpPath));
+let rows = readDbf(fs.readFileSync(dbfPath));
 if (shapes.length !== rows.length) throw new Error("shp/dbf record counts differ");
+if (capitalOnly) {
+  const names = [STATES[uf].capital, ...STATES[uf].alsoDraw];
+  const keep = names.map((n) => rows.findIndex((r) => r.NM_MUN === n));
+  if (keep.includes(-1)) throw new Error(`not in the shapefile: ${names[keep.indexOf(-1)]}`);
+  [shapes, rows] = [keep.map((i) => shapes[i]), keep.map((i) => rows[i])];
+}
 
 // ── Projection: equirectangular around the capital's latitude ──────────────────────────────────
 const UNITS_PER_DEG = 377; // same scale as the previous Greater SP map
-const LAT0 = -23.55;
+const LAT0 = STATES[uf].lat0;
 const KX = UNITS_PER_DEG * Math.cos((LAT0 * Math.PI) / 180);
 const KY = -UNITS_PER_DEG;
 let [minLng, minLat, maxLng, maxLat] = [Infinity, Infinity, -Infinity, -Infinity];
@@ -160,7 +180,7 @@ for (const rings of cityRings)
   }
 
 // ── Simplify and smooth each arc (ends fixed) ───────────────────────────────────────────────────
-const capitalIndex = rows.findIndex((r) => r.NM_MUN === "São Paulo");
+const capitalIndex = rows.findIndex((r) => r.NM_MUN === STATES[uf].capital);
 function ringCentroid(ring) {
   let [a, cx, cy] = [0, 0, 0];
   for (let i = 0; i < ring.length; i++) {
@@ -319,8 +339,9 @@ for (const c of cities) {
 }
 
 // ── Write ───────────────────────────────────────────────────────────────────────────────────────
-const outDir = "src/components/map";
-const tileDir = "public/map/tiles";
+const outDir = `src/components/map/states/${uf}`;
+const tileDir = `public/map/tiles/${uf}`;
+fs.mkdirSync(outDir, { recursive: true });
 fs.rmSync(tileDir, { recursive: true, force: true });
 fs.mkdirSync(tileDir, { recursive: true });
 let tileBytes = 0;
@@ -341,11 +362,17 @@ const meta = {
   capital: { id: capital.id, name: capital.name, cx: capital.cx, cy: capital.cy },
   // Busts the browser cache of the tiles whenever the geometry changes.
   tilesVersion: crypto.createHash("sha1").update(geometry).digest("hex").slice(0, 8),
-  tiles: tileList.map((t) => ({ ...t, x: round1(t.x), y: round1(t.y), w: round1(t.w), h: round1(t.h) })),
+  tiles: tileList.map((t) => ({
+    ...t,
+    x: round1(t.x),
+    y: round1(t.y),
+    w: round1(t.w),
+    h: round1(t.h),
+  })),
 };
 fs.writeFileSync(path.join(outDir, "map-meta.json"), JSON.stringify(meta, null, 1) + "\n");
 fs.writeFileSync(path.join(outDir, "state-geometry.json"), geometry + "\n");
-// The state's border alone (arcs with a city on one side only), for "Perto de mim" (outline.ts).
+// The map's outer border alone (arcs with a city on one side only), for "Perto de mim" (outline.ts).
 fs.writeFileSync(
   path.join(outDir, "state-outline.json"),
   JSON.stringify(outArcs.filter((a) => a.c.length === 1).map((a) => a.p)) + "\n",

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRightIcon, TicketIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { homePath, ufOfState } from "@/components/map/cities";
 import { cn } from "@/lib/utils";
 import { showDateParts } from "@/lib/dates";
 import { priceLabel } from "@/lib/format";
@@ -15,7 +16,7 @@ export function ShowList({
 }: {
   shows: PublicShow[];
   /** When set, each show also names its venue, linking to it on the map. */
-  venueOf?: (s: PublicShow) => { slug: string; name: string } | undefined;
+  venueOf?: (s: PublicShow) => { slug: string; name: string; state: string } | undefined;
   /** Show only the time in the stamp (the list is already grouped by day). */
   timeOnly?: boolean;
 }) {
@@ -61,7 +62,7 @@ export function ShowList({
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               {venue && (
                 <a
-                  href={`/?venue=${venue.slug}`}
+                  href={`${homePath(ufOfState(venue.state))}?venue=${venue.slug}`}
                   className="relative z-10 w-fit text-sm font-bold underline-offset-4 hover:underline sm:text-base"
                 >
                   {venue.name}

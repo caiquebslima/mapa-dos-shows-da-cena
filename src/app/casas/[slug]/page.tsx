@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { MapPinIcon } from "lucide-react";
 import { JsonLd } from "@/components/JsonLd";
+import { homePath, ufOfState } from "@/components/map/cities";
 import { ShowList } from "@/components/venue/ShowList";
 import { cachedHomeData, cachedVenuePage } from "@/lib/db/cached";
 import { addressLine, mapsUrl } from "@/lib/format";
@@ -60,7 +61,7 @@ async function VenueContent({ slug }: { slug: Promise<string> }) {
         <span className="sr-only"> (abre no Google Maps)</span>
       </a>
       <p className="venue-links">
-        <a href={`/?venue=${venue.slug}`}>Ver no mapa</a>
+        <a href={`${homePath(ufOfState(venue.state))}?venue=${venue.slug}`}>Ver no mapa</a>
         {venue.instagram && (
           <a href={venue.instagram} target="_blank" rel="noopener">
             Instagram

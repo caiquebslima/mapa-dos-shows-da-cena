@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import Script from "next/script";
 import { useRef, useState } from "react";
 import { PencilIcon } from "lucide-react";
@@ -203,9 +204,9 @@ export function BandSuggest({ band }: { band: Band }) {
                   </div>
                   <p className="text-sm text-muted-foreground">
                     Não pedimos nome nem e-mail.{" "}
-                    <a href="/sobre#privacidade" className="underline underline-offset-4">
+                    <Link href="/sobre#privacidade" className="underline underline-offset-4">
                       O que guardamos
-                    </a>
+                    </Link>
                   </p>
                 </form>
               )}

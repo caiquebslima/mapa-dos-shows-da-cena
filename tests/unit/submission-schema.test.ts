@@ -54,6 +54,14 @@ describe("submissionSchema", () => {
       errorsOf({ ...valid, venue: { kind: "new", name: "Casa X", region: "marte" } }).venue,
     ).toBe("Escolha a região");
   });
+  it("takes the state of a new venue (one with a map), São Paulo when not given", () => {
+    const venue = { kind: "new", name: "Casa X" };
+    const rj = submissionSchema.safeParse({ ...valid, venue: { ...venue, state: "RJ" } });
+    expect(rj.success && rj.data.venue).toMatchObject({ state: "RJ" });
+    const none = submissionSchema.safeParse({ ...valid, venue });
+    expect(none.success && none.data.venue).toMatchObject({ state: "SP" });
+    expect(errorsOf({ ...valid, venue: { ...venue, state: "MG" } }).venue).toBe("Escolha o estado");
+  });
   it("takes an optional, trimmed address for a new venue", () => {
     const venue = { kind: "new", name: "Casa X", region: "centro" };
     const ok = submissionSchema.safeParse({
