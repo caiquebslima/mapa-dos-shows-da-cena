@@ -101,9 +101,11 @@ export function LineupEditor({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              // Enter adds the band instead of submitting the whole form.
+              // Enter adds the band instead of submitting the whole form. Not while an input method
+              // (Japanese, Chinese, Korean…) is composing: there Enter confirms the characters.
               if (e.key === "Enter") {
                 e.preventDefault();
+                if (e.nativeEvent.isComposing) return;
                 add();
               }
             }}

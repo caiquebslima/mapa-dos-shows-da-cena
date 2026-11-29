@@ -1,6 +1,7 @@
-/* Light is the base; the OS preference switches to dark unless the user picked a theme (data-theme). */
+/* Light tokens are the base; the OS preference switches to dark unless the user picked a theme
+   (data-theme). color-scheme stays "light dark" by default so native controls follow the OS too. */
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --font-display: var(--font-roboto);
   --font-body: var(--font-roboto);
   --bg: #fbf8f1;
@@ -15,6 +16,10 @@
   --approve-fg: #ffffff;
   --reject: #c0262d;
   --reject-fg: #ffffff;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {

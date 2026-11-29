@@ -1,2 +1,4 @@
-// Runs in <head> before first paint: applies a saved theme choice; with none saved the OS preference applies via CSS.
-export const themeScript = `(function(){try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
+// Runs in <head> before first paint: applies a saved theme choice (data-theme for our CSS, and the
+// color-scheme meta so the browser's own canvas and scrollbars match before the stylesheet loads).
+// With nothing saved, the meta stays "light dark" and the OS preference applies.
+export const themeScript = `(function(){try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=t}}catch(e){}})()`;

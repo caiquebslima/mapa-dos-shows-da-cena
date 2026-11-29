@@ -17,12 +17,14 @@ export function CopyLink({
 }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const [url, setUrl] = useState("");
+  // Counts copies, so a tap while "copied" still shows restarts the timer and is announced again.
+  const [taps, setTaps] = useState(0);
 
   useEffect(() => {
     if (state !== "copied") return;
     const t = setTimeout(() => setState("idle"), 3000);
     return () => clearTimeout(t);
-  }, [state]);
+  }, [state, taps]);
 
   async function copy() {
     const full = new URL(path, location.origin).toString();
@@ -30,6 +32,7 @@ export function CopyLink({
     try {
       await navigator.clipboard.writeText(full);
       setState("copied");
+      setTaps((n) => n + 1);
     } catch {
       setState("failed");
     }
@@ -53,7 +56,11 @@ export function CopyLink({
             Não deu para copiar. O link é: <span className="break-all select-all">{url}</span>
           </>
         )}
-        {state === "copied" && <span className="sr-only">Link do show copiado.</span>}
+        {/* Every other copy ends in a no-break space: VoiceOver skips a message identical to the
+            last one, so a second copy would go unannounced. It isn't read aloud. */}
+        {state === "copied" && (
+          <span className="sr-only">Link do show copiado.{taps % 2 ? "\u00A0" : ""}</span>
+        )}
       </p>
     </>
   );

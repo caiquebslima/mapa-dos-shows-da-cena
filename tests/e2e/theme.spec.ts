@@ -62,8 +62,11 @@ test("toggle works from the keyboard", async ({ page }) => {
   await toggle.focus();
   await page.keyboard.press("Enter");
   expect(await page.getAttribute("html", "data-theme")).toBe("light");
+  // Back to the OS's own theme (dark): nothing pinned, the site follows the OS again.
   await page.keyboard.press("Space");
-  expect(await page.getAttribute("html", "data-theme")).toBe("dark");
+  expect(await page.getAttribute("html", "data-theme")).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("theme"))).toBeNull();
+  expect(await bg(page)).toBe("rgb(0, 0, 0)");
 });
 
 test("page is pt-BR and passes axe in both schemes", async ({ page }) => {

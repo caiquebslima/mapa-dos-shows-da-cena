@@ -36,6 +36,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="pt-BR" className={cn("font-sans", roboto.variable)} suppressHydrationWarning>
       <head>
+        {/* "light dark": follow the OS; the script below pins a saved choice before first paint. */}
+        <meta name="color-scheme" content="light dark" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
