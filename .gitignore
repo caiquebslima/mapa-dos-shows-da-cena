@@ -42,7 +42,8 @@ next-env.d.ts
 !.env.example
 
 # project
-assets/*.pdf
+# Third-party source material, kept on the owner's machine only (public repository)
+/assets/
 .superpowers/
 /test-results/
 /playwright-report/

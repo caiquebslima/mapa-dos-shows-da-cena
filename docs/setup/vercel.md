@@ -71,13 +71,12 @@ REVALIDATE_SECRET=<same as on Vercel>
 In this order (each run prints `Banco: <host>` first: check it's the cloud):
 
 ```bash
-ENV_FILE=.env.prod npm run seed
 ENV_FILE=.env.prod npx tsx scripts/place-venues.ts
 ENV_FILE=.env.prod npm run import:events -- data/eventos-teste.csv            # dry run
 ENV_FILE=.env.prod npm run import:events -- data/eventos-teste.csv --apply    # publish
 ```
 
-(and the other `data/eventos-*.csv`). Placement must run **after** the seed; on the first run the map had venues but no pins until it was rerun.
+(and the other `data/eventos-*.csv`). The first launch also ran a seed script that loaded the starting venues and bands; it was removed once production had its data (decision 49).
 
 ## Deploying after the first time
 

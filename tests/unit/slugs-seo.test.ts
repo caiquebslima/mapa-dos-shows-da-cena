@@ -1,19 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { assignSlugs } from "@/lib/seed/slugs";
 import { musicEventJsonLd } from "@/lib/seo";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
-
-describe("assignSlugs", () => {
-  it("suffixes collisions with -2, -3 and falls back for names without letters", () => {
-    const out = assignSlugs([
-      { name: "Banda" },
-      { name: "BANDA" },
-      { name: "bandá" },
-      { name: "🎸" },
-    ]);
-    expect(out.map((o) => o.slug)).toEqual(["banda", "banda-2", "banda-3", "sem-nome"]);
-  });
-});
 
 const venue: PublicVenue = {
   id: "v1",

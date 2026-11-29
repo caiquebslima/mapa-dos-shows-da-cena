@@ -1,8 +1,10 @@
 # Mapa dos Shows da Cena
 
-A hand-drawn map of the independent music venues ("casas independentes") of Greater São Paulo. Each dot is a venue; tapping one shows its upcoming shows. The site also has an agenda by date, band search, a public form to submit shows, and an admin area that approves submissions.
+A hand-drawn map of independent music venues ("casas independentes") and their upcoming shows, for São Paulo, Rio de Janeiro and Paraná. Each dot is a venue; tapping one shows its shows. The site also has an agenda by date, band and venue lists, a public form to send a show, band corrections from visitors, and an admin area that reviews everything before it goes live.
 
-The site's UI is in Brazilian Portuguese and built mobile-first for people in their teens and 20s. The full product spec is in [docs/spec.md](docs/spec.md).
+The UI is in Brazilian Portuguese and built mobile-first. Live at [mapa-dos-shows-da-cena.vercel.app](https://mapa-dos-shows-da-cena.vercel.app).
+
+Built with Next.js 16 (App Router, Cache Components), Supabase (Postgres with row-level security, Google login for admins) and Vercel.
 
 ## Requirements
 
@@ -16,45 +18,49 @@ nvm use
 npm ci
 cp .env.example .env.local      # fill in the values printed by `npx supabase start`
 npx supabase start
-npm run db:reset                # apply migrations to the local database
-npm run seed                    # load venues and bands from assets/ and data/
+npm run db:reset                # create the local database from supabase/migrations
 npm run dev                     # http://localhost:3000
 ```
 
+The local database starts empty. To work with real venues and shows, the project owner copies production's data into it with `./scripts/pull-prod-data.sh` (it needs their Supabase login). The e2e tests load their own small data set.
+
 ## Scripts
 
-| Command             | What it does                                                            |
-| ------------------- | ----------------------------------------------------------------------- |
-| `npm run dev`       | Dev server                                                              |
-| `npm run build`     | Production build (also reports first-load JS size per route)            |
-| `npm run lint`      | ESLint                                                                  |
-| `npm run typecheck` | TypeScript, no emit                                                     |
-| `npm run format`    | Prettier, writes files                                                  |
-| `npm test`          | Unit tests (Vitest, `tests/unit`)                                       |
-| `npm run test:db`   | Database tests against local Supabase (`tests/db`)                      |
-| `npm run test:e2e`  | Browser tests with accessibility checks (Playwright + axe, `tests/e2e`) |
-| `npm run db:reset`  | Recreate the local database from `supabase/migrations`                  |
-| `npm run db:types`  | Regenerate `src/lib/db/types.ts` from the local database                |
-| `npm run seed`      | Load seed venues and bands                                              |
-| `./deploy.sh`       | Deploy: checks, cloud migrations, then `main` to GitHub (Vercel builds) |
+| Command                            | What it does                                                                 |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| `npm run dev`                      | Dev server                                                                   |
+| `npm run build`                    | Production build (also reports first-load JS size per route)                 |
+| `npm run lint`                     | ESLint                                                                       |
+| `npm run typecheck`                | TypeScript, no emit                                                          |
+| `npm run format`                   | Prettier, writes files                                                       |
+| `npm test`                         | Unit tests (Vitest, `tests/unit`)                                            |
+| `npm run test:db`                  | Database tests against local Supabase (`tests/db`); wipes local data         |
+| `npm run test:e2e`                 | Browser tests with accessibility checks (Playwright + axe); wipes local data |
+| `npm run db:reset`                 | Recreate the local database from `supabase/migrations`                       |
+| `npm run db:types`                 | Regenerate `src/lib/db/types.ts` from the local database                     |
+| `npm run import:events`            | Import shows from a CSV (see below)                                          |
+| `npx tsx scripts/place-venues.ts`  | Create and place venues from `data/venue-locations.json`                     |
+| `node scripts/build-state-map.mjs` | Build a state's map from an IBGE shapefile                                   |
+| `./scripts/pull-prod-data.sh`      | Owner only: copy production's data into the local database                   |
+| `./deploy.sh`                      | Owner only: checks, cloud migrations, then `main` to GitHub (Vercel builds)  |
 
-CI (GitHub Actions) runs lint, typecheck and unit tests on every pull request and push to `main`. The build runs on Vercel (it reads Supabase, so it needs the project's keys). Database and browser tests need Docker and a local Supabase stack, so they run locally only for now.
+CI (GitHub Actions) runs lint, typecheck and unit tests on every pull request and push to `main`. Database and browser tests need Docker and a local Supabase stack, so they run locally.
 
 ## Importar shows da planilha
 
 Collect shows in a spreadsheet with the columns of [data/events-template.csv](data/events-template.csv) (one row per show; a two-day show is two rows):
 
-| column                    | format                                                        | example           |
-| ------------------------- | ------------------------------------------------------------- | ----------------- |
-| `casa`                    | venue name as in [data/venues-list.csv](data/venues-list.csv) | `Casa Rockambole` |
-| `data`                    | `AAAA-MM-DD`                                                  | `2026-12-05`      |
-| `hora`                    | `HH:MM` (24h)                                                 | `21:00`           |
-| `bandas`                  | separated by `;`, in flyer order                              | `Gürgel; Schlop`  |
-| `ingresso_url`            | link, optional                                                |                   |
-| `preco_min` / `preco_max` | numbers, optional                                             | `20` / `40`       |
-| `gratis` / `cancelado`    | `sim` or `nao`                                                | `nao`             |
-| `fonte_url`               | Instagram post, optional                                      |                   |
-| `obs`                     | anything                                                      |                   |
+| column                    | format                           | example           |
+| ------------------------- | -------------------------------- | ----------------- |
+| `casa`                    | venue name as on the site        | `Casa Rockambole` |
+| `data`                    | `AAAA-MM-DD`                     | `2026-12-05`      |
+| `hora`                    | `HH:MM` (24h)                    | `21:00`           |
+| `bandas`                  | separated by `;`, in flyer order | `Gürgel; Schlop`  |
+| `ingresso_url`            | link, optional                   |                   |
+| `preco_min` / `preco_max` | numbers, optional                | `20` / `40`       |
+| `gratis` / `cancelado`    | `sim` or `nao`                   | `nao`             |
+| `fonte_url`               | Instagram post, optional         |                   |
+| `obs`                     | anything                         |                   |
 
 Export it as CSV into `data/`, then:
 
@@ -74,7 +80,7 @@ Imported shows are published right away. Re-importing the same file updates the 
 
 ### Against production
 
-The data scripts (`seed`, `import:events`, `scripts/place-venues.ts`) read `.env.local`, the local Supabase. To run one against the cloud project, keep its settings in `.env.prod` (git-ignored) and name the file. Don't call it `.env.production.local`: Next.js loads that name in every production build, so `npm run build` and the e2e tests would point at the cloud database.
+The data scripts (`import:events`, `scripts/place-venues.ts`, `scripts/copy-shows.ts`) read `.env.local`, the local Supabase. To run one against the cloud project, keep its settings in `.env.prod` (git-ignored) and name the file. Don't call it `.env.production.local`: Next.js loads that name in every production build, so `npm run build` and the e2e tests would point at the cloud database.
 
 ```bash
 ENV_FILE=.env.prod npm run import:events -- data/eventos.csv
@@ -84,28 +90,37 @@ Every run starts by printing the database it writes to (`Banco: …`). `.env.pro
 
 ## Project layout
 
-| Path             | Contents                                                     |
-| ---------------- | ------------------------------------------------------------ |
-| `src/app`        | Routes (Next.js App Router)                                  |
-| `src/components` | UI components, grouped by feature                            |
-| `src/lib`        | Data access, dates, text handling, validation                |
-| `src/styles`     | Theme and global CSS                                         |
-| `supabase/`      | Database migrations and local config                         |
-| `scripts/`       | Seed, import and sync scripts                                |
-| `tests/`         | `unit`, `db` and `e2e` tests                                 |
-| `data/`          | Hand-maintained data: venue list, event spreadsheet template |
-| `assets/`        | Source material (not served)                                 |
-| `docs/`          | Spec, architecture, decisions, plans, setup guides           |
+| Path             | Contents                                                       |
+| ---------------- | -------------------------------------------------------------- |
+| `src/app`        | Routes (Next.js App Router)                                    |
+| `src/components` | UI components, grouped by feature                              |
+| `src/lib`        | Data access, states, dates, text handling, validation          |
+| `src/styles`     | Theme and global CSS                                           |
+| `supabase/`      | Database migrations and local config                           |
+| `scripts/`       | Map builds, venue placement, imports, data copies, deploy help |
+| `tests/`         | `unit`, `db` and `e2e` tests                                   |
+| `data/`          | Venue coordinates and the event spreadsheet template           |
+| `patches/`       | A one-line fix to a dependency, applied on install             |
+| `docs/`          | Spec, architecture, decisions, plans, setup guides             |
 
 ## More docs
 
 - [Architecture](docs/architecture.md): how the pieces fit together.
 - [Decisions](docs/decisions.md): what we chose, what we gave up, when to revisit.
-- [Implementation plan](docs/superpowers/plans/2026-11-27-mapa-dos-shows-v1.md).
-- [CLAUDE.md](CLAUDE.md): rules for AI agents working in this repo.
+- [CLAUDE.md](CLAUDE.md): the project's rules (for people and AI agents alike).
+
+## Contributing
+
+Issues and pull requests are welcome. Before opening a pull request, run `npm run lint && npm run typecheck && npm test`, and follow the rules in [CLAUDE.md](CLAUDE.md): UI copy in Brazilian Portuguese, mobile first, WCAG 2.2 AA. Pull requests don't get access to the project's secrets, so they can't touch the production database.
 
 ## Credits
 
-- Venue list and reference map: _A Newsletter da Música_.
-- Bands and venues seed: the author of the "Nova cena BR - SP" spreadsheet.
-- Agenda data (if the sync is enabled): Polvo Manco's "Agenda de Shows".
+- Venue list and reference map for the first version: _A Newsletter da Música_.
+- First bands and venues: the "Nova cena BR - SP" spreadsheet.
+- Municipality borders: IBGE, Malha Municipal 2025.
+- Venue locations and neighborhoods: © OpenStreetMap contributors, under the ODbL.
+- Shows: sent by the community and reviewed before publishing.
+
+## License
+
+The code is under the [MIT License](LICENSE). Map borders come from IBGE and location data from OpenStreetMap, under their own terms (OpenStreetMap: ODbL, attribution required). Venue and show information belongs to the venues and the people who sent it.

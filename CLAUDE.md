@@ -2,14 +2,14 @@
 
 # Mapa dos Shows da Cena
 
-A mobile-first, pt-BR site with a hand-drawn map of Greater São Paulo's independent venues and their upcoming shows. It includes an agenda, band pages, a public submission form, and an admin area that approves submissions. Read [docs/spec.md](docs/spec.md) for the product, [docs/architecture.md](docs/architecture.md) for how it fits together, and [docs/decisions.md](docs/decisions.md) for why.
+A mobile-first, pt-BR site with hand-drawn maps of independent music venues and their upcoming shows, for São Paulo, Rio de Janeiro and Paraná. It includes an agenda, band pages, a public submission form, and an admin area that approves submissions. Read [docs/spec.md](docs/spec.md) for the product, [docs/architecture.md](docs/architecture.md) for how it fits together, and [docs/decisions.md](docs/decisions.md) for why.
 
 ## Commands
 
 - `npm run dev`, `npm run build`
 - `npm run lint`, `npm run typecheck`, `npm test` (unit)
 - `npm run test:db` (needs `npx supabase start`), `npm run test:e2e` (builds and starts the app)
-- `npm run db:reset`, `npm run db:types`, `npm run seed`
+- `npm run db:reset`, `npm run db:types`
 - `./scripts/pull-prod-data.sh`: replaces the local database's data with production's (the owner runs it; it uses their Supabase login)
 
 ## Rules
@@ -39,7 +39,7 @@ A mobile-first, pt-BR site with a hand-drawn map of Greater São Paulo's indepen
 
 ## Don't
 
-- Don't edit files in `assets/` (source material).
+- Don't commit anything from `assets/`: it holds third-party source material kept on the owner's machine only (the repository is public).
 - Don't hand-edit `src/lib/db/types.ts`; regenerate it with `npm run db:types`.
 - Don't fetch the Polvo Manco sheet from the browser.
 - Don't use cloud credentials (Supabase, Google, Vercel) on the owner's behalf. Cloud setup steps are walkthroughs the owner performs.

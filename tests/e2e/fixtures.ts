@@ -1,5 +1,5 @@
-// Resets the local database to a small, known data set before the e2e build. Run `npm run seed` afterwards
-// to get the real venues back for manual checks.
+// Resets the local database to a small, known data set before the e2e build. Run
+// ./scripts/pull-prod-data.sh afterwards to get real venues back for manual checks.
 import { createClient } from "@supabase/supabase-js";
 import { normalizeName, toSlug } from "../../src/lib/text";
 

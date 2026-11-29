@@ -1,5 +1,5 @@
 // Loads the settings scripts run with: .env.local by default (the local Supabase), or the file named in
-// ENV_FILE, e.g. `ENV_FILE=.env.prod npm run seed` for the cloud project. Imported first by
+// ENV_FILE, e.g. `ENV_FILE=.env.prod npx tsx scripts/place-venues.ts` for the cloud project. Imported first by
 // every script that writes data. Prints the target, so a run against production is never a surprise.
 
 const file = process.env.ENV_FILE ?? ".env.local";

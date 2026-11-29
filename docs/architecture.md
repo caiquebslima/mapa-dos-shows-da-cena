@@ -56,20 +56,20 @@ The admin signs in with Google through Supabase Auth. That proves who they are. 
 
 ## Where things live
 
-| Concern                                                                  | Path                                                             |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| Theme (CSS variables, toggle, pre-paint script)                          | `src/styles/theme.css`, `src/components/theme/`                  |
-| States, their names and settings                                         | `src/lib/states.ts`                                              |
-| Map art, pins, zoom and gestures                                         | `src/components/map/`                                            |
-| State pages and venue lists                                              | `src/app/[uf]/`, `src/components/home/`, `src/app/casas/`        |
-| Show pages and "Adicionar à agenda"                                      | `src/app/shows/`, `src/lib/calendar.ts`                          |
-| Venue panel and show lists                                               | `src/components/venue/`                                          |
-| Dates in São Paulo time                                                  | `src/lib/dates.ts`                                               |
-| Name normalization, slugs, search keys                                   | `src/lib/text.ts`                                                |
-| Public queries                                                           | `src/lib/db/queries.ts`                                          |
-| Supabase clients                                                         | `src/lib/supabase/`                                              |
-| Admin gate                                                               | `src/lib/auth/admin.ts`                                          |
-| Submission validation, captcha, rate limit                               | `src/lib/submissions/`                                           |
-| Admin review and edits                                                   | `src/lib/admin/`, `src/app/admin/`, `src/components/admin/`      |
-| Seeds, import, sync                                                      | `scripts/`, `src/lib/seed/`, `src/lib/import/`, `src/lib/sheet/` |
-| Deploy, map builds, venue placement, copy-shows, pulling production data | `deploy.sh`, `scripts/`                                          |
+| Concern                                                                  | Path                                                        |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| Theme (CSS variables, toggle, pre-paint script)                          | `src/styles/theme.css`, `src/components/theme/`             |
+| States, their names and settings                                         | `src/lib/states.ts`                                         |
+| Map art, pins, zoom and gestures                                         | `src/components/map/`                                       |
+| State pages and venue lists                                              | `src/app/[uf]/`, `src/components/home/`, `src/app/casas/`   |
+| Show pages and "Adicionar à agenda"                                      | `src/app/shows/`, `src/lib/calendar.ts`                     |
+| Venue panel and show lists                                               | `src/components/venue/`                                     |
+| Dates in São Paulo time                                                  | `src/lib/dates.ts`                                          |
+| Name normalization, slugs, search keys                                   | `src/lib/text.ts`                                           |
+| Public queries                                                           | `src/lib/db/queries.ts`                                     |
+| Supabase clients                                                         | `src/lib/supabase/`                                         |
+| Admin gate                                                               | `src/lib/auth/admin.ts`                                     |
+| Submission validation, captcha, rate limit                               | `src/lib/submissions/`                                      |
+| Admin review and edits                                                   | `src/lib/admin/`, `src/app/admin/`, `src/components/admin/` |
+| Import and sync                                                          | `scripts/`, `src/lib/import/`, `src/lib/sheet/`             |
+| Deploy, map builds, venue placement, copy-shows, pulling production data | `deploy.sh`, `scripts/`                                     |

@@ -320,3 +320,9 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Alternatives:** removing aria-hidden by hand after Radix adds it (fights the library); replacing vaul (drag and snap points to rebuild).
 - **Trade-off:** a vaul upgrade must keep or drop the patch (`patch-package` warns when it no longer applies).
 - **Revisit when:** vaul passes `modal` itself, or is replaced.
+
+### 49. Public repository: MIT license, no third-party data files, no seed (2026-11-29)
+
+- **Decision:** the repository goes public under the MIT license. The files that came from others are removed from it: the "Nova cena BR - SP" spreadsheet, the venues compiled from A Newsletter da Música's map, and Caique's map drawing (unused since the IBGE map, decision 25). The seed script that read them is gone too, with `data/extra-venues.json`: production was seeded once at launch, local data comes from `./scripts/pull-prod-data.sh`, and the e2e tests load their own fixtures. `assets/` stays on the owner's machine, ignored by git. Both sources are still credited on `/sobre` and in the README.
+- **Trade-off:** the removed files remain in the git history unless it's rewritten; a fresh database can only be filled from production or by hand.
+- **Revisit when:** the history should be scrubbed of them, or a fresh environment needs starting data without production.
