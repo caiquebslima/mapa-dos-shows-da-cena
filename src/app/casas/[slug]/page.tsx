@@ -6,7 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { homePath, ufOfState } from "@/lib/states";
 import { ShowList } from "@/components/venue/ShowList";
 import { cachedHomeData, cachedVenuePage } from "@/lib/db/cached";
-import { addressLine, mapsUrl } from "@/lib/format";
+import { mapsUrl, streetLine } from "@/lib/format";
 import { musicEventJsonLd } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
 
@@ -57,7 +57,7 @@ async function VenueContent({ slug }: { slug: Promise<string> }) {
         className="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 hover:underline"
       >
         <MapPinIcon aria-hidden className="size-4 shrink-0" />
-        {addressLine(venue)}
+        {streetLine(venue.address) ?? "Ver no Google Maps"}
         <span className="sr-only"> (abre no Google Maps)</span>
       </a>
       <p className="venue-links">

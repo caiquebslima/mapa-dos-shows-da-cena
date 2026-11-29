@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { calendarEvent, googleCalendarUrl } from "@/lib/calendar";
 import { cachedHomeData, cachedShowPage } from "@/lib/db/cached";
 import { formatShowDateTime } from "@/lib/dates";
-import { addressLine, mapsUrl, priceLabel } from "@/lib/format";
+import { mapsUrl, priceLabel, streetLine } from "@/lib/format";
 import { musicEventJsonLd } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -185,7 +185,7 @@ async function ShowContent({ id }: { id: Promise<string> }) {
           className="inline-flex min-h-11 w-fit items-center gap-1.5 underline-offset-4 hover:underline"
         >
           <MapPinIcon aria-hidden className="size-4 shrink-0" />
-          {addressLine(venue)}
+          {streetLine(venue.address) ?? "Ver no Google Maps"}
           <span className="sr-only"> (abre no Google Maps)</span>
         </a>
         <div className="flex flex-wrap gap-x-5 text-sm">

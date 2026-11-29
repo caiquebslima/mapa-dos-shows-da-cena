@@ -477,15 +477,15 @@ body {
   margin-left: auto;
 }
 
-/* Phones: two rows, so the title gets the full width and stays on one line (with the four buttons
-   beside it, it broke after every word). Row 1: title, theme. Row 2: state, page buttons. */
+/* Phones: the title and a menu button on top, the state below; the page buttons and the theme move
+   into the menu (MobileMenu), so the title fits on one line. */
 @media (max-width: 639px) {
   .site-header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "title theme"
-      "state nav";
+      "title menu"
+      "state state";
     gap: 0.25rem 0.5rem;
   }
   .site-brand {
@@ -501,14 +501,12 @@ body {
     grid-area: state;
     justify-self: start;
   }
-  .site-nav {
-    grid-area: nav;
-    margin-left: 0;
-    justify-self: end;
+  .site-menu {
+    grid-area: menu;
   }
+  .site-nav,
   .site-theme {
-    grid-area: theme;
-    justify-self: end;
+    display: none;
   }
 }
 

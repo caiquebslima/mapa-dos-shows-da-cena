@@ -12,6 +12,7 @@ import { HeaderHeight } from "@/components/HeaderHeight";
 import { Suspense } from "react";
 import { Analytics } from "@vercel/analytics/next";
 import { StateSelect, StateSelectView } from "@/components/StateSelect";
+import { MobileMenu, MobileMenuView } from "@/components/MobileMenu";
 import { NavProgress } from "@/components/NavProgress";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SubmitLink, SubmitLinkView } from "@/components/SubmitLink";
@@ -69,6 +70,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </nav>
           <div className="site-theme">
             <ThemeToggle />
+          </div>
+          {/* Phones only: the actions above, in a menu (the agenda keeps its tab on the map). */}
+          <div className="site-menu sm:hidden">
+            <Suspense fallback={<MobileMenuView />}>
+              <MobileMenu />
+            </Suspense>
           </div>
           <HeaderHeight />
         </header>

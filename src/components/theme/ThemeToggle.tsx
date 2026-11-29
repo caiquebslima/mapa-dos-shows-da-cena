@@ -23,7 +23,8 @@ function subscribe(onChange: () => void) {
   };
 }
 
-export function ThemeToggle() {
+/** The light/dark switch. `withLabel`: a full-width button that also says which theme (the phone menu). */
+export function ThemeToggle({ withLabel = false }: { withLabel?: boolean }) {
   // Server snapshot is null: the real theme is only known in the browser.
   const theme = useSyncExternalStore<Theme | null>(subscribe, effectiveTheme, () => null);
   const next: Theme = theme === "dark" ? "light" : "dark";
@@ -38,13 +39,27 @@ export function ThemeToggle() {
     listeners.forEach((l) => l());
   }
 
+  const label = next === "light" ? "Mudar para tema claro" : "Mudar para tema escuro";
+  if (withLabel)
+    return (
+      <Button
+        variant="outline"
+        type="button"
+        onClick={toggle}
+        disabled={theme === null}
+        className="min-h-11 w-full justify-start gap-3"
+      >
+        <span aria-hidden="true">{next === "light" ? "☀" : "☾"}</span>
+        {next === "light" ? "Tema claro" : "Tema escuro"}
+      </Button>
+    );
   return (
     <Button
       variant="outline"
       size="icon"
       type="button"
       onClick={toggle}
-      aria-label={next === "light" ? "Mudar para tema claro" : "Mudar para tema escuro"}
+      aria-label={label}
       disabled={theme === null}
     >
       <span aria-hidden="true">{next === "light" ? "☀" : "☾"}</span>

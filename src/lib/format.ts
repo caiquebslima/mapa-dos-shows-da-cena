@@ -22,15 +22,24 @@ const cityAndState = (v: Place) => {
   return [v.city ?? STATES[uf].capital, uf.toUpperCase()];
 };
 
-/** "Rua Belmiro Braga, 119, São Paulo, SP" (falls back to the venue name when there's no address yet). */
-export function fullAddress(v: Pick<PublicVenue, "address" | "name"> & Place): string {
-  return [v.address ?? v.name, ...cityAndState(v)].join(", ");
+/** The street and number alone: "Av. Cap. Manoel Rudge, 1708" even when a whole Google Maps address
+ * was pasted ("… - Vila Oliveira, Mogi das Cruzes - SP, 08780-290": Google puts " - " after the
+ * number). What the site shows; null when there's none. */
+export function streetLine(address: string | null): string | null {
+  const street = address?.split(" - ")[0].trim();
+  return street || null;
 }
 
-/** The address as shown on the site: "Rua Lopes Chaves, 391 - Barra Funda - São Paulo - SP"
- * (missing parts are skipped; without a street it's just the neighborhood, city and state). */
+/** "Rua Belmiro Braga, 119, São Paulo, SP", for the Google Maps search (falls back to the venue
+ * name when there's no address yet). */
+export function fullAddress(v: Pick<PublicVenue, "address" | "name"> & Place): string {
+  return [streetLine(v.address) ?? v.name, ...cityAndState(v)].join(", ");
+}
+
+/** The whole address: "Rua Lopes Chaves, 391 - Barra Funda - São Paulo - SP", for calendar events
+ * (missing parts are skipped). Pages show only streetLine. */
 export function addressLine(v: Pick<PublicVenue, "address" | "neighborhood"> & Place): string {
-  return [v.address, v.neighborhood, ...cityAndState(v)].filter(Boolean).join(" - ");
+  return [streetLine(v.address), v.neighborhood, ...cityAndState(v)].filter(Boolean).join(" - ");
 }
 
 /** Google Maps search for the venue's address. */

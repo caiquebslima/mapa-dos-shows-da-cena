@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressLine, fullAddress } from "@/lib/format";
+import { addressLine, fullAddress, streetLine } from "@/lib/format";
 
 describe("addressLine", () => {
   it("joins street, neighborhood, city and state with dashes", () => {
@@ -35,6 +35,35 @@ describe("fullAddress", () => {
   it("uses the venue's state, for the Google Maps search", () => {
     expect(fullAddress({ address: null, name: "Circo Voador", city: null, state: "RJ" })).toBe(
       "Circo Voador, Rio de Janeiro, RJ",
+    );
+  });
+});
+
+describe("streetLine", () => {
+  it("keeps only the street and number, even from a whole Google Maps address", () => {
+    expect(streetLine("Rua Lopes Chaves, 391")).toBe("Rua Lopes Chaves, 391");
+    expect(
+      streetLine("Av. Cap. Manoel Rudge, 1708 - Vila Oliveira, Mogi das Cruzes - SP, 08780-290"),
+    ).toBe("Av. Cap. Manoel Rudge, 1708");
+    expect(streetLine("R. dos Arcos, s/n - Lapa, Rio de Janeiro - RJ, 20230-060")).toBe(
+      "R. dos Arcos, s/n",
+    );
+    expect(streetLine(null)).toBeNull();
+    expect(streetLine("  ")).toBeNull();
+  });
+
+  it("is what the full lines start with, so a pasted address isn't repeated", () => {
+    const pasted = {
+      address: "Av. Cap. Manoel Rudge, 1708 - Vila Oliveira, Mogi das Cruzes - SP, 08780-290",
+      neighborhood: "Vila Oliveira",
+      city: "Mogi das Cruzes",
+      state: "SP",
+    };
+    expect(addressLine(pasted)).toBe(
+      "Av. Cap. Manoel Rudge, 1708 - Vila Oliveira - Mogi das Cruzes - SP",
+    );
+    expect(fullAddress({ ...pasted, name: "Buxixo" })).toBe(
+      "Av. Cap. Manoel Rudge, 1708, Mogi das Cruzes, SP",
     );
   });
 });

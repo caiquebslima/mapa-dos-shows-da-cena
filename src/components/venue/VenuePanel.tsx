@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
-import { addressLine, mapsUrl } from "@/lib/format";
+import { mapsUrl, streetLine } from "@/lib/format";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
 import { isPageEscape } from "@/lib/keys";
 import { ShowList } from "./ShowList";
@@ -38,7 +38,7 @@ function Address({ venue }: { venue: PublicVenue }) {
       className="inline-flex min-h-11 items-center gap-1.5 text-sm underline-offset-4 hover:underline"
     >
       <MapPinIcon aria-hidden className="size-4 shrink-0" />
-      {addressLine(venue)}
+      {streetLine(venue.address) ?? "Ver no Google Maps"}
       <span className="sr-only"> (abre no Google Maps)</span>
     </a>
   );
