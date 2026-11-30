@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,9 +13,9 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { searchKey } from "@/lib/text";
+import { rankByName } from "@/lib/text";
 import { cn } from "@/lib/utils";
-import { MIN_SEARCH_LETTERS, SearchHint } from "./SearchHint";
+import { MAX_SUGGESTIONS, MIN_SEARCH_LETTERS, SearchHint, useDebounced } from "./SearchHint";
 
 /** `place`: the venue's city, shown next to its name so same-named venues in different states differ. */
 export type VenueOption = { id: string; name: string; place?: string };
@@ -41,7 +41,25 @@ export function VenuePicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const typed = query.trim();
-  const searching = typed.length >= MIN_SEARCH_LETTERS;
+  const settled = useDebounced(typed);
+  const searching = settled.length >= MIN_SEARCH_LETTERS;
+  // Best matches by name first; then venues that only match with their city ("rockambole sp").
+  const byName = searching ? rankByName(venues, settled, (v) => v.name, MAX_SUGGESTIONS) : [];
+  const matches = byName.concat(
+    searching && byName.length < MAX_SUGGESTIONS
+      ? rankByName(
+          venues.filter((v) => !byName.includes(v)),
+          settled,
+          (v) => `${v.name} ${v.place ?? ""}`,
+          MAX_SUGGESTIONS - byName.length,
+        )
+      : [],
+  );
+  // A new search starts at the top of the list, where the best match is.
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = 0;
+  }, [settled]);
   const current =
     value === NEW_VENUE ? "Minha casa não está na lista" : venues.find((v) => v.id === value)?.name;
   return (
@@ -65,16 +83,15 @@ export function VenuePicker({
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
-        <Command>
+        <Command shouldFilter={false}>
           <CommandInput placeholder="Buscar casa…" value={query} onValueChange={setQuery} />
-          <CommandList>
+          <CommandList ref={list}>
             {searching ? <CommandEmpty>Nenhuma casa com esse nome.</CommandEmpty> : <SearchHint />}
             <CommandGroup>
-              {(searching ? venues : []).map((v) => (
+              {matches.map((v) => (
                 <CommandItem
                   key={v.id}
-                  value={`${v.name} ${v.place ?? ""} ${v.id}`}
-                  keywords={[searchKey(v.name), searchKey(v.place ?? "")]}
+                  value={v.id}
                   onSelect={() => {
                     onChange(v.id);
                     setOpen(false);

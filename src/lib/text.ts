@@ -64,3 +64,34 @@ export function matchesQuery(haystack: string, query: string): boolean {
   const hay = ` ${searchKey(haystack).replace(/[,.;()!?"]/g, " ")}`;
   return words.every((w) => hay.includes(` ${w}`));
 }
+
+/** searchKey with punctuation turned into spaces: "Casa, Rock!" -> "casa rock". */
+const matchKey = (s: string) => searchKey(s.replace(/[^\p{L}\p{N}\s]/gu, " "));
+
+/** The items whose name matches `query`, best first: the exact name, then names that start with it,
+ * then names where every typed word starts a word, then names that contain it. Ties go
+ * alphabetically. At most `limit` results; none for an empty query. */
+export function rankByName<T>(
+  items: readonly T[],
+  query: string,
+  nameOf: (item: T) => string,
+  limit = Infinity,
+): T[] {
+  const q = matchKey(query);
+  if (!q) return [];
+  const words = q.split(" ");
+  const tier = (name: string) => {
+    const key = matchKey(name);
+    if (key === q) return 0;
+    if (key.startsWith(q)) return 1;
+    if (words.every((w) => ` ${key}`.includes(` ${w}`))) return 2;
+    if (key.includes(q)) return 3;
+    return -1;
+  };
+  return items
+    .map((item) => ({ item, name: nameOf(item), rank: tier(nameOf(item)) }))
+    .filter((x) => x.rank >= 0)
+    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, "pt-BR"))
+    .slice(0, limit)
+    .map((x) => x.item);
+}

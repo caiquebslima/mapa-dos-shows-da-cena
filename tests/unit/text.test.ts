@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanUrl, normalizeName, searchKey, toSlug } from "@/lib/text";
+import { cleanUrl, normalizeName, rankByName, searchKey, toSlug } from "@/lib/text";
 
 describe("normalizeName", () => {
   it("composes accents (NFC), trims and collapses whitespace", () => {
@@ -71,5 +71,47 @@ describe("cleanUrl", () => {
   it("rejects non-http urls", () => {
     expect(cleanUrl("javascript:alert(1)")).toBeNull();
     expect(cleanUrl("not a url")).toBeNull();
+  });
+});
+
+describe("rankByName", () => {
+  const names = [
+    "Casa Rockambole",
+    "Rock na Casa",
+    "Bar do Rock",
+    "Associação Cultural Cecília",
+    "Cecília",
+    "Casa de Francisca",
+    "Lote Casa",
+  ].map((name) => ({ name }));
+  const ranked = (q: string, limit?: number) =>
+    rankByName(names, q, (x) => x.name, limit).map((x) => x.name);
+
+  it("puts the exact name first, then names that start with the query", () => {
+    expect(ranked("cecilia")).toEqual(["Cecília", "Associação Cultural Cecília"]);
+    expect(ranked("casa")).toEqual([
+      "Casa de Francisca",
+      "Casa Rockambole",
+      "Lote Casa",
+      "Rock na Casa",
+    ]);
+  });
+
+  it("matches word starts in any order, ignoring accents and case", () => {
+    expect(ranked("rock casa")).toEqual(["Casa Rockambole", "Rock na Casa"]);
+  });
+
+  it("matches inside a word only after word-start matches", () => {
+    expect(ranked("ambole")).toEqual(["Casa Rockambole"]);
+    expect(ranked("ock")).toEqual(["Bar do Rock", "Casa Rockambole", "Rock na Casa"]);
+  });
+
+  it("ignores punctuation, and returns nothing for an empty query", () => {
+    expect(ranked("casa, rock!")).toEqual(["Casa Rockambole", "Rock na Casa"]);
+    expect(ranked("  ")).toEqual([]);
+  });
+
+  it("keeps at most `limit` results", () => {
+    expect(ranked("casa", 2)).toEqual(["Casa de Francisca", "Casa Rockambole"]);
   });
 });

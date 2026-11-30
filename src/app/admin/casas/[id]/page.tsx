@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { AdminForm, DecisionButtons } from "@/components/admin/AdminForm";
-import { DeleteVenue } from "@/components/admin/DeleteVenue";
+import { DeleteVenueButton, DeleteVenueForm } from "@/components/admin/DeleteVenue";
 import { AdminPageHeader, AdminSection, type Status } from "@/components/admin/ui";
 import { Req, RequiredNote } from "@/components/forms/required";
 import { Button } from "@/components/ui/button";
@@ -113,14 +113,12 @@ export default async function AdminVenue({ params }: PageProps<"/admin/casas/[id
                 className="text-input"
               />
             </label>
-            <Button type="submit" className="self-start">
-              Salvar alterações
-            </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="submit">Salvar alterações</Button>
+              <DeleteVenueButton name={v.name} shows={shows ?? 0} />
+            </div>
           </AdminForm>
-          {/* Its own form (forms can't nest), at the end of the edit section. */}
-          <div className="mt-6 border-t border-dashed border-muted-foreground/40 pt-4">
-            <DeleteVenue id={v.id} name={v.name} shows={shows ?? 0} />
-          </div>
+          <DeleteVenueForm id={v.id} />
         </AdminSection>
       </div>
     </>

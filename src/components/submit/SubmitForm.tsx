@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import Script from "next/script";
+import { LoaderCircleIcon } from "lucide-react";
 import { submitEvent } from "@/app/enviar/actions";
 import { Button } from "@/components/ui/button";
 import { RequiredNote } from "@/components/forms/required";
@@ -49,8 +50,10 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
   const [time, setTime] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [result, setResult] = useState<"pending" | "approved" | null>(null);
+  // The toast shown after a show is sent; `n` makes a repeat message announce again.
+  const [toast, setToast] = useState<{ text: string; n: number } | null>(null);
   const [sending, setSending] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const token = useRef("");
   const widget = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | undefined>(undefined);
@@ -61,6 +64,23 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
     const t = setTimeout(() => setTime((cur) => typedTime(cur) ?? cur), 800);
     return () => clearTimeout(t);
   }, [time]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  /** Empties the form for the next show (the new venue's state stays: it's likely the same). */
+  function resetForm() {
+    formRef.current?.reset();
+    setVenue(null);
+    setNewVenueName("");
+    setDate(null);
+    setTime("");
+    setSelected([]);
+    setErrors({});
+  }
 
   const labelOf = (value: string) =>
     value.startsWith("new:")
@@ -102,11 +122,20 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
       ticket_url: String(form.get("ticket_url") ?? "") || undefined,
       turnstileToken: token.current || String(form.get("cf-turnstile-response") ?? ""),
     };
+    if (sending) return;
     setSending(true);
     try {
       const res = await submitEvent(payload);
-      if (res.ok) return setResult(res.status);
-      setErrors(res.errors);
+      if (res.ok) {
+        resetForm();
+        setToast((cur) => ({
+          text:
+            res.status === "approved"
+              ? "Publicado! Já está no mapa."
+              : "Recebido! Vai aparecer depois da aprovação.",
+          n: (cur?.n ?? 0) + 1,
+        }));
+      } else setErrors(res.errors);
     } catch {
       setErrors({ form: "Não deu para enviar agora. Tente de novo em instantes." });
     } finally {
@@ -116,23 +145,15 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
     token.current = "";
   }
 
-  if (result)
-    return (
-      <div role="status" className="doodle pencil-shadow flex flex-col items-start gap-3 p-5">
-        <p className="text-lg font-bold">
-          {result === "approved"
-            ? "Publicado! Já está no mapa."
-            : "Recebido! Vai aparecer depois da aprovação."}
-        </p>
-        <Button variant="outline" onClick={() => location.reload()}>
-          Enviar outro show
-        </Button>
-      </div>
-    );
-
   const id = (name: string) => `${ids}-${name}`;
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+    <form
+      ref={formRef}
+      onSubmit={onSubmit}
+      noValidate
+      aria-busy={sending}
+      className="flex flex-col gap-5"
+    >
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         onReady={renderCaptcha}
@@ -273,6 +294,7 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
         disabled={sending}
         className="doodle-alt pencil-shadow w-full sm:w-auto"
       >
+        {sending && <LoaderCircleIcon aria-hidden className="animate-spin" />}
         {sending ? "Enviando…" : "Enviar show"}
       </Button>
       <p className="text-sm text-muted-foreground">
@@ -281,6 +303,20 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
           O que guardamos
         </Link>
       </p>
+      {/* The toast: always in the page, so screen readers announce what's put in it. */}
+      <div
+        role="status"
+        className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-center"
+      >
+        {toast && (
+          <p
+            key={toast.n}
+            className="doodle pencil-shadow pointer-events-auto bg-background px-4 py-3 font-bold"
+          >
+            {toast.text}
+          </p>
+        )}
+      </div>
     </form>
   );
 }

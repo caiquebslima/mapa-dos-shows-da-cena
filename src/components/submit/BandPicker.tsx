@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckIcon, PlusIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,9 +13,9 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MAX_BANDS } from "@/lib/submissions/schema";
-import { searchKey } from "@/lib/text";
+import { rankByName, searchKey } from "@/lib/text";
 import { cn } from "@/lib/utils";
-import { MIN_SEARCH_LETTERS, SearchHint } from "./SearchHint";
+import { MAX_SUGGESTIONS, MIN_SEARCH_LETTERS, SearchHint, useDebounced } from "./SearchHint";
 
 export type Option = { id: string; name: string };
 
@@ -42,9 +42,17 @@ export function BandPicker({
   const [query, setQuery] = useState("");
   const full = selected.length >= MAX_BANDS;
   const typed = query.trim();
-  const exists = bands.some((b) => searchKey(b.name) === searchKey(typed));
+  // Everything below follows the typed name once typing pauses, not on every key.
+  const settled = useDebounced(typed);
+  const exists = bands.some((b) => searchKey(b.name) === searchKey(settled));
   // Known bands are listed from 3 letters; a new name can be added at any length ("Ö", "Yma").
-  const searching = typed.length >= MIN_SEARCH_LETTERS;
+  const searching = settled.length >= MIN_SEARCH_LETTERS;
+  const matches = searching ? rankByName(bands, settled, (b) => b.name, MAX_SUGGESTIONS) : [];
+  // A new search starts at the top of the list, where the best match is.
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = 0;
+  }, [settled]);
 
   function add(value: string) {
     if (full || selected.includes(value)) return;
@@ -107,31 +115,30 @@ export function BandPicker({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
-          <Command>
+          <Command shouldFilter={false}>
             <CommandInput placeholder="Nome da banda…" value={query} onValueChange={setQuery} />
-            <CommandList>
+            <CommandList ref={list}>
               {/* Only when nothing can be added: next to "Adicionar … como banda nova" it's noise,
                   and it sat over that option while the popup moved. */}
               {!searching && <SearchHint />}
               {searching && exists && <CommandEmpty>Nenhuma banda com esse nome.</CommandEmpty>}
-              {typed && !exists && (
+              {settled && !exists && (
                 // forceMount on the group too, or cmdk hides it when no band matches.
                 <CommandGroup forceMount>
                   <CommandItem
                     forceMount
-                    value={`__new__${typed}`}
-                    onSelect={() => add(`new:${typed}`)}
+                    value={`__new__${settled}`}
+                    onSelect={() => add(`new:${settled}`)}
                   >
-                    <PlusIcon aria-hidden /> Adicionar &quot;{typed}&quot; como banda nova
+                    <PlusIcon aria-hidden /> Adicionar &quot;{settled}&quot; como banda nova
                   </CommandItem>
                 </CommandGroup>
               )}
               <CommandGroup>
-                {(searching ? bands : []).map((b) => (
+                {matches.map((b) => (
                   <CommandItem
                     key={b.id}
-                    value={b.name}
-                    keywords={[searchKey(b.name)]}
+                    value={b.id}
                     disabled={selected.includes(bandValue(b))}
                     onSelect={() => add(bandValue(b))}
                   >

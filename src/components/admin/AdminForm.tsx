@@ -12,16 +12,19 @@ export function AdminForm({
   hidden = {},
   children,
   className,
+  formId,
 }: {
   op: string;
   id: string;
+  /** The form element's id, for a submit button placed outside it (`<button form=…>`). */
+  formId?: string;
   hidden?: Record<string, string>;
   children: ReactNode;
   className?: string;
 }) {
   const [state, action, pending] = useActionState(adminAction, null);
   return (
-    <form action={action} className={className ?? "admin-form"} aria-busy={pending}>
+    <form id={formId} action={action} className={className ?? "admin-form"} aria-busy={pending}>
       <input type="hidden" name="op" value={op} />
       <input type="hidden" name="id" value={id} />
       {Object.entries(hidden).map(([k, v]) => (
