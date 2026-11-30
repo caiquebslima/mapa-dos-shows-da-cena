@@ -90,7 +90,12 @@ export function Agenda({ shows, venues, today, date }: Props) {
           <h3 className="mt-5 mb-2 text-lg font-bold first-letter:uppercase">
             {dayLabel(new Date(`${key}T12:00:00-03:00`), noon)}
           </h3>
-          <ShowList shows={dayShows} timeOnly venueOf={(s) => venueById.get(s.venue_id)} />
+          <ShowList
+            shows={dayShows}
+            timeOnly
+            today={today}
+            venueOf={(s) => venueById.get(s.venue_id)}
+          />
         </div>
       ))}
     </section>

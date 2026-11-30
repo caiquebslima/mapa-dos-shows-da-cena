@@ -4,7 +4,7 @@ import { CopyLink } from "@/components/shows/CopyLink";
 import { Button } from "@/components/ui/button";
 import { homePath, STATES, ufOfState } from "@/lib/states";
 import { cn } from "@/lib/utils";
-import { showDateParts } from "@/lib/dates";
+import { dayKey, showDateParts } from "@/lib/dates";
 import { priceLabel } from "@/lib/format";
 import type { PublicShow } from "@/lib/db/queries";
 
@@ -14,6 +14,7 @@ export function ShowList({
   shows,
   venueOf,
   timeOnly = false,
+  today,
 }: {
   shows: PublicShow[];
   /** When set, each show also names its venue, linking to it on the map. */
@@ -22,6 +23,9 @@ export function ShowList({
   ) => { slug: string; name: string; state: string; city: string | null } | undefined;
   /** Show only the time in the stamp (the list is already grouped by day). */
   timeOnly?: boolean;
+  /** Today's São Paulo day ("2026-11-30"): its shows get a boiling outline, like the map's active
+   * borders. Left out where the page is cached for the day and "today" could be stale. */
+  today?: string;
 }) {
   if (shows.length === 0)
     return <p className="text-sm text-muted-foreground">Nenhum show por enquanto.</p>;
@@ -37,6 +41,9 @@ export function ShowList({
           <li
             key={s.id}
             data-show
+            data-today={
+              today && !canceled && dayKey(new Date(s.starts_at)) === today ? "" : undefined
+            }
             className={cn(
               "relative flex gap-3 bg-card p-3 transition-transform hover:-translate-y-0.5 motion-reduce:hover:translate-y-0",
               i % 2 ? "doodle-alt rotate-[0.4deg]" : "doodle -rotate-[0.3deg]",

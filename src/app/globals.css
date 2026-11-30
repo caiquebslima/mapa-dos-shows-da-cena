@@ -89,6 +89,10 @@
   border-style: solid;
   border-color: var(--ink);
   border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  /* The outline's three takes when it "boils" (see .boil-live below). */
+  --boil-0: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  --boil-1: 225px 24px 255px 8px / 8px 255px 24px 225px;
+  --boil-2: 245px 8px 205px 22px / 22px 205px 8px 245px;
 }
 
 /* Same, drawn "the other way", so neighbors don't look stamped from one mold. */
@@ -97,6 +101,66 @@
   border-style: solid;
   border-color: var(--ink);
   border-radius: 15px 225px 15px 255px / 225px 15px 255px 15px;
+  --boil-0: 15px 225px 15px 255px / 225px 15px 255px 15px;
+  --boil-1: 24px 255px 8px 225px / 255px 24px 225px 8px;
+  --boil-2: 8px 205px 22px 245px / 205px 22px 245px 8px;
+}
+
+/* ── Boiling outlines ──────────────────────────────────────────────────────────────
+   Like the map's borders: a doodle outline swaps between three takes a few times a second, with no
+   fade, as if redrawn frame by frame. Only what's live boils on its own (shows today, and the map's
+   Agenda tab when there are some); buttons and show cards boil while hovered, focused or pressed;
+   panels boil for a moment as they open. None of it with reduced motion. */
+@keyframes boil-outline {
+  0% {
+    border-radius: var(--boil-0);
+  }
+  33.33% {
+    border-radius: var(--boil-1);
+  }
+  66.67% {
+    border-radius: var(--boil-2);
+  }
+  100% {
+    border-radius: var(--boil-0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .boil-live,
+  [data-show][data-today],
+  [data-slot="button"]:focus-visible,
+  [data-slot="button"]:active,
+  [data-show]:has(:focus-visible) {
+    animation: boil-outline 0.6s steps(1, end) infinite;
+  }
+
+  @media (hover: hover) {
+    [data-slot="button"]:hover,
+    [data-show]:hover {
+      animation: boil-outline 0.6s steps(1, end) infinite;
+    }
+  }
+
+  /* Opening: two rounds, then still. Drawers only while open, so their closing slide stays as is. */
+  .boil-in:not([data-vaul-drawer]),
+  [data-vaul-drawer].boil-in[data-state="open"][data-vaul-snap-points="true"] {
+    animation: boil-outline 0.6s steps(1, end) 2;
+  }
+
+  /* vaul slides its drawers in with an animation of its own (not the ones with snap points): keep
+     it, and boil alongside. */
+  [data-vaul-drawer].boil-in[data-state="open"][data-vaul-snap-points="false"][data-vaul-drawer-direction="right"] {
+    animation-name: slideFromRight, boil-outline;
+  }
+  [data-vaul-drawer].boil-in[data-state="open"][data-vaul-snap-points="false"][data-vaul-drawer-direction="bottom"] {
+    animation-name: slideFromBottom, boil-outline;
+  }
+  [data-vaul-drawer].boil-in[data-state="open"][data-vaul-snap-points="false"] {
+    animation-duration: 0.5s, 0.6s;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1), steps(1, end);
+    animation-iteration-count: 1, 2;
+  }
 }
 
 /* Soft pencil offset, like a second pass of the pen. */

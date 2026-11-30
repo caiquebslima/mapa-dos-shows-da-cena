@@ -326,3 +326,10 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Decision:** the repository goes public under the MIT license. The files that came from others are removed from it: the "Nova cena BR - SP" spreadsheet, the venues compiled from A Newsletter da Música's map, and Caique's map drawing (unused since the IBGE map, decision 25). The seed script that read them is gone too, with `data/extra-venues.json`: production was seeded once at launch, local data comes from `./scripts/pull-prod-data.sh`, and the e2e tests load their own fixtures. `assets/` stays on the owner's machine, ignored by git. Both sources are still credited on `/sobre` and in the README.
 - **Trade-off:** the removed files remain in the git history unless it's rewritten; a fresh database can only be filled from production or by hand.
 - **Revisit when:** the history should be scrubbed of them, or a fresh environment needs starting data without production.
+
+### 50. Boiling outlines beyond the map (2026-11-30)
+
+- **Decision:** the map's "boiling" border (three jittered takes swapped a few times a second, no fade) carries over to the doodle outlines, by stepping `border-radius` through three takes (`boil-outline` in `globals.css`). Only what's live boils on its own: show cards for today (agenda and venue panel) and the map's Agenda tab when there are shows today. Buttons and show cards boil while hovered, focused or pressed; the agenda drawer and the venue panel boil for two rounds as they open, then stay still. Nothing boils with reduced motion.
+- **Alternatives:** every card and container always boiling (constant repaints on old phones, a tiring page to read, and nothing would stand out); motion on hover only (loses the "tonight" signal).
+- **Trade-off:** venue and band pages don't mark today's shows: they're cached for the day, so "today" there could be stale. vaul's slide-in animation names are repeated in our CSS so the drawers can boil alongside it.
+- **Revisit when:** vaul renames its animations or is replaced, or old phones show jank in the agenda.

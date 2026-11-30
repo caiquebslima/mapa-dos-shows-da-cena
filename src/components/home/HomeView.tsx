@@ -15,6 +15,7 @@ import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
 import { useToday } from "@/lib/hooks/useToday";
 import { isPageEscape } from "@/lib/keys";
 import { setQueryParams } from "@/lib/url";
+import { cn } from "@/lib/utils";
 
 type Props = {
   uf: Uf;
@@ -60,6 +61,9 @@ export function HomeView({ uf, venues, shows, today: serverToday, children }: Pr
     return () => document.removeEventListener("keydown", onKey);
   });
 
+  // Shows tonight: the closed Agenda tab boils, like the map borders of cities with shows.
+  const showsToday = shows.some((s) => !s.canceled_at && dayKey(new Date(s.starts_at)) === today);
+
   // Venues with a (non-canceled) show on the chosen day light up (desktop, as in the spec).
   const highlighted =
     isDesktop && date
@@ -89,7 +93,7 @@ export function HomeView({ uf, venues, shows, today: serverToday, children }: Pr
           Below desktop the open sheet covers it, and "Fechar" sits inside the sheet (below). */}
       <Button
         variant="outline"
-        className="drawer-tab doodle-alt pencil-shadow"
+        className={cn("drawer-tab doodle-alt pencil-shadow", showsToday && !open && "boil-live")}
         data-open={open ? "" : undefined}
         aria-expanded={open}
         aria-controls="side-drawer-body"
@@ -112,7 +116,7 @@ export function HomeView({ uf, venues, shows, today: serverToday, children }: Pr
             overlay={!isDesktop}
             id="side-drawer-body"
             aria-label="Agenda e casa selecionada"
-            className="side-drawer doodle-alt border-r-0 bg-background"
+            className="side-drawer boil-in doodle-alt border-r-0 bg-background"
             // A press on the tab counts as "outside" the drawer: it closed it on pointerdown and the
             // tab's click then reopened it. The tab handles itself.
             onInteractOutside={(e) => {

@@ -6,6 +6,7 @@ import { ChevronLeftIcon, ChevronRightIcon, MapPinIcon, XIcon } from "lucide-rea
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
+import { dayKey } from "@/lib/dates";
 import type { PublicShow, PublicVenue } from "@/lib/db/queries";
 import { mapsUrl, streetLine } from "@/lib/format";
 import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
@@ -65,6 +66,7 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo, inDrawer, ste
   const now = new Date();
   const upcoming = shows.filter((s) => new Date(s.starts_at) >= now);
   const nextShow = upcoming.find((s) => !s.canceled_at);
+  const today = dayKey(now);
 
   // In the drawer: wait for its slot to exist (the drawer mounts its content when it opens). It used to
   // check for the path "/", so on /rj and /pr the card was drawn over the map instead.
@@ -91,7 +93,12 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo, inDrawer, ste
   if (isDesktop) {
     const card = (
       <>
-        <Card data-venue-panel aria-labelledby="venue-panel-title" className="pencil-shadow my-2">
+        <Card
+          key={venue.id}
+          data-venue-panel
+          aria-labelledby="venue-panel-title"
+          className="boil-in pencil-shadow my-2"
+        >
           <CardHeader>
             <CardTitle>
               <h2
@@ -110,7 +117,7 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo, inDrawer, ste
             <Address venue={venue} />
           </CardHeader>
           <CardContent>
-            <ShowList shows={upcoming} />
+            <ShowList shows={upcoming} today={today} />
           </CardContent>
         </Card>
       </>
@@ -134,7 +141,7 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo, inDrawer, ste
         overlay={false}
         data-venue-panel
         data-snap={expanded ? "expanded" : "peek"}
-        className="doodle-alt h-dvh border-b-0 bg-background px-4 pb-4 data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-none"
+        className="boil-in doodle-alt h-dvh border-b-0 bg-background px-4 pb-4 data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-none"
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           document.querySelector<HTMLElement>("[data-venue-panel] [data-panel-heading]")?.focus();
@@ -188,14 +195,14 @@ export function VenuePanel({ venue, shows, onClose, returnFocusTo, inDrawer, ste
           data-vaul-no-drag={expanded ? "" : undefined}
         >
           {expanded ? (
-            <ShowList shows={upcoming} />
+            <ShowList shows={upcoming} today={today} />
           ) : (
             <>
               {/* Above the show: at the peek height a long show card pushed it off the screen. */}
               <Button variant="outline" className="mb-3 w-full" onClick={() => setSnap(EXPANDED)}>
                 Ver mais
               </Button>
-              <ShowList shows={nextShow ? [nextShow] : []} />
+              <ShowList shows={nextShow ? [nextShow] : []} today={today} />
             </>
           )}
         </div>
