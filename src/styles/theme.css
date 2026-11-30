@@ -16,6 +16,10 @@
   --approve-fg: #ffffff;
   --reject: #c0262d;
   --reject-fg: #ffffff;
+  /* Show cards: a pale sticky-note fill on the paper; today's a stronger one. Ink and muted ink
+     stay ≥ 4.5:1 on both. */
+  --note: #fdf1c0;
+  --note-today: #fadf78;
 }
 
 :root[data-theme="light"] {
@@ -37,6 +41,8 @@
     --approve-fg: #000000;
     --reject: #ff8a8a;
     --reject-fg: #000000;
+    --note: #29251a;
+    --note-today: #40361a;
   }
 }
 
@@ -54,6 +60,8 @@
   --approve-fg: #000000;
   --reject: #ff8a8a;
   --reject-fg: #000000;
+  --note: #29251a;
+  --note-today: #40361a;
 }
 
 *,

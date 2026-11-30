@@ -333,3 +333,10 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Alternatives:** every card and container always boiling (constant repaints on old phones, a tiring page to read, and nothing would stand out); motion on hover only (loses the "tonight" signal).
 - **Trade-off:** venue and band pages don't mark today's shows: they're cached for the day, so "today" there could be stale. vaul's slide-in animation names are repeated in our CSS so the drawers can boil alongside it.
 - **Revisit when:** vaul renames its animations or is replaced, or old phones show jank in the agenda.
+
+### 51. Show cards as sticky notes, with inked date stamps (2026-11-30)
+
+- **Decision:** show cards (agenda, venue panel, venue and band pages, all through `ShowList`) get a pale sticky-note fill (`--note`) instead of the page's paper, and today's cards a stronger one (`--note-today`). The date stamp is inked solid (ink background, paper text), so the dates form a column to scan. The outline buttons inside already fill with the paper color, so on the tint they now read as separate pieces without a new color. Both themes have their own tints; ink and muted ink stay ≥ 4.5:1 on them.
+- **Alternatives:** two or three rotating sticky-note colors (more playful, but the colors would mean nothing and compete with the map's pins); leaving the cards on the paper (the agenda reads flat, only a pencil line sets each card apart).
+- **Trade-off:** one more pair of color tokens; the yellow becomes part of the look.
+- **Revisit when:** the yellow clashes with a new color on the map or in the header.

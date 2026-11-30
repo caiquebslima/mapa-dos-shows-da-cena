@@ -45,16 +45,17 @@ export function ShowList({
               today && !canceled && dayKey(new Date(s.starts_at)) === today ? "" : undefined
             }
             className={cn(
-              "relative flex gap-3 bg-card p-3 transition-transform hover:-translate-y-0.5 motion-reduce:hover:translate-y-0",
+              "relative flex gap-3 bg-note p-3 data-today:bg-note-today transition-transform hover:-translate-y-0.5 motion-reduce:hover:translate-y-0",
               i % 2 ? "doodle-alt rotate-[0.4deg]" : "doodle -rotate-[0.3deg]",
               canceled && "opacity-70",
             )}
           >
-            {/* Date stamp: the card's link, stretched over the whole card by its ::after. */}
+            {/* Date stamp: the card's link, stretched over the whole card by its ::after. Inked in
+                solid so the dates make a column the eye can run down. */}
             <Link
               href={`/shows/${s.id}`}
               className={cn(
-                "flex w-14 shrink-0 flex-col items-center justify-center text-center leading-none after:absolute after:inset-0 after:content-['']",
+                "flex w-14 shrink-0 flex-col items-center justify-center bg-foreground text-center leading-none text-background after:absolute after:inset-0 after:content-['']",
                 i % 2 ? "doodle" : "doodle-alt",
               )}
             >
