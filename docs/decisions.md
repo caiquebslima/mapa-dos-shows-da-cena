@@ -359,3 +359,15 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Alternatives:** autocapture only (works, but events are named after CSS and text, which break when the UI changes); turning those server components into client components to hold onClick handlers (more JS for every visitor).
 - **Trade-off:** clicks in the second or so before PostHog loads aren't counted. Searches typed in the pickers are sent as typed (band and venue names, not personal data).
 - **Revisit when:** a funnel needs a step that isn't listed, or the server-side events of phase 3 replace the form ones.
+
+### 54. Server events and error tracking in PostHog (2026-12-01)
+
+- **Decision:** `posthog-node` (runtime dependency, 6.2.2) sends what the browser can't be trusted to send:
+  - `submission_received` (approved, pending or invalid, with the fields that failed);
+  - `band_fix_received`;
+  - `item_reviewed` (kind and decision) and `venue_deleted`, from the admin.
+
+  They go out through `after()`, once the response has left, so forms don't wait on PostHog. Visitors get a fresh id per event and no person profile; the admin is the fixed id `admin`, never their e-mail. Error tracking: the browser SDK captures uncaught errors and rejections (`capture_exceptions`), and `src/instrumentation.ts` sends server errors from `onRequestError` with the route, path (no query string) and digest.
+- **Alternatives:** counting submissions in the browser (ad blockers and refused tracking hide them); Sentry for errors (one more service and SDK when PostHog already has error tracking).
+- **Trade-off:** each server event is its own upload to PostHog, which is fine at this site's volume. Server events can't be tied to the visitor's browser session.
+- **Revisit when:** submissions reach a volume where batching matters, or server events need to join browser funnels (then pass the browser's distinct id along with the form).

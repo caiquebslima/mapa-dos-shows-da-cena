@@ -93,8 +93,9 @@ export default function AboutPage() {
               Para entender como o site é usado (o que é clicado, onde as pessoas se perdem), usamos
               o <A href="https://posthog.com/privacy">PostHog</A>. Sem a sua permissão, ele conta
               visitas sem cookies e sem guardar nada no seu navegador. Se você aceitar, ele guarda
-              um cookie e pode gravar a sessão para a gente rever (o que você digita nos campos
-              fica escondido). Dá para mudar a escolha aqui:
+              um cookie e pode gravar a sessão para a gente rever (o que você digita nos campos fica
+              escondido). Envios de shows e erros do site também são contados por ele, sem
+              identificar quem enviou. Dá para mudar a escolha aqui:
             </span>
             <ConsentChoice />
           </li>

@@ -18,6 +18,7 @@ import {
 import { parseLineup } from "@/lib/admin/lineup";
 import { requireAdmin } from "@/lib/auth/admin";
 import { revalidateAll } from "@/lib/revalidate";
+import { trackServer } from "@/lib/analytics-server";
 import { createServerClient } from "@/lib/supabase/server";
 
 export async function signOut() {
@@ -114,6 +115,11 @@ export async function adminAction(
   if (result.ok) revalidateAll();
   // A decision (approve/reject) is done with that item: back to the dashboard, which says what happened.
   const op = str(form, "op");
+  // Moderation pace in PostHog: what gets approved or rejected, and how much. The admin is one
+  // fixed id, never their e-mail.
+  if (result.ok && op.endsWith(".review"))
+    trackServer("item_reviewed", { kind: op.split(".")[0], decision }, "admin");
+  if (result.ok && op === "venue.delete") trackServer("venue_deleted", {}, "admin");
   if (result.ok && op.endsWith(".review")) redirect(`/admin?feito=${op.split(".")[0]}-${decision}`);
   // A deleted venue has no page left to stay on.
   if (result.ok && op === "venue.delete") redirect("/admin?feito=venue-deleted");

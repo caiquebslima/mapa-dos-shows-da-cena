@@ -18,6 +18,8 @@ export function loadPostHog(): Promise<PostHog | null> {
         // Includes page views on client-side navigation and page-leave events.
         defaults: "2026-08-30",
         cookieless_mode: "on_reject",
+        // Uncaught errors and unhandled promise rejections go to error tracking (decision 54).
+        capture_exceptions: true,
       });
       document.addEventListener("click", (e) => trackClick(e.target), { capture: true });
       return posthog;
