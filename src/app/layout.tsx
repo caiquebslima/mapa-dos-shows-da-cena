@@ -15,6 +15,7 @@ import { StateSelect, StateSelectView } from "@/components/StateSelect";
 import { MobileMenu, MobileMenuView } from "@/components/MobileMenu";
 import { NavProgress } from "@/components/NavProgress";
 import { SiteFooter } from "@/components/SiteFooter";
+import { AnalyticsConsent } from "@/components/AnalyticsConsent";
 import { SubmitLink, SubmitLinkView } from "@/components/SubmitLink";
 import { VenuesLink, VenuesLinkView } from "@/components/VenuesLink";
 
@@ -90,6 +91,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </Suspense>
         {/* Vercel Web Analytics: page views, no cookies (see /sobre#privacidade, decision 38). */}
         <Analytics />
+        {/* PostHog's cookie choice (decision 52); renders nothing until PostHog has loaded. */}
+        <AnalyticsConsent />
       </body>
     </html>
   );

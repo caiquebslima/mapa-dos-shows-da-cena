@@ -340,3 +340,10 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Alternatives:** two or three rotating sticky-note colors (more playful, but the colors would mean nothing and compete with the map's pins); leaving the cards on the paper (the agenda reads flat, only a pencil line sets each card apart).
 - **Trade-off:** one more pair of color tokens; the yellow becomes part of the look.
 - **Revisit when:** the yellow clashes with a new color on the map or in the header.
+
+### 52. PostHog for product analytics, cookieless until the visitor accepts (2026-11-30)
+
+- **Decision:** `posthog-js` (runtime dependency, 1.456.2) to explore product analytics: page views, autocapture, heatmaps and session replay to start; custom events, server events, error tracking, flags, experiments and surveys in later phases. It loads only when `NEXT_PUBLIC_POSTHOG_KEY` is set, from `instrumentation-client.ts` once the browser is idle, through a dynamic import, so it stays out of `/`'s first-load JS. Events go through `/ingest` on our own domain (rewrites in `next.config.ts`, US cloud), so ad blockers don't drop them; that needs `skipTrailingSlashRedirect`. Under Brazil's LGPD, it runs in `cookieless_mode: "on_reject"`: until the visitor accepts in a small note at the bottom of the page, visits are counted without cookies or browser storage; accepting turns on cookies and session replay (inputs masked); refusing keeps it cookieless. The choice can be changed on `/sobre#privacidade`. Vercel Web Analytics stays (decision 38).
+- **Alternatives:** cookieless always (no replay, no returning visitors); a full consent banner before any counting (loses the anonymous count); loading it in the first bundle (heavier first load).
+- **Trade-off:** cookieless mode must be turned on in the PostHog project's settings, or those events are dropped. URLs with a trailing slash are no longer redirected to the one without. The first page view arrives a moment after load.
+- **Revisit when:** PostHog drops the project setting for cookieless mode, or the exploration ends and one of the two analytics tools can go.

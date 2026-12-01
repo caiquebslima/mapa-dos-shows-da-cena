@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SITE_NAME } from "@/lib/site";
+import { ConsentChoice } from "@/components/AnalyticsConsent";
 
 export const metadata: Metadata = {
   title: `Sobre, créditos e privacidade | ${SITE_NAME}`,
@@ -86,6 +87,16 @@ export default function AboutPage() {
             conta visitas sem cookies e sem guardar seu IP nem dados pessoais. Cada visitante vira
             um código embaralhado que muda todo dia, então não dá para seguir ninguém de um dia para
             o outro.
+          </li>
+          <li className="flex flex-col gap-2">
+            <span>
+              Para entender como o site é usado (o que é clicado, onde as pessoas se perdem), usamos
+              o <A href="https://posthog.com/privacy">PostHog</A>. Sem a sua permissão, ele conta
+              visitas sem cookies e sem guardar nada no seu navegador. Se você aceitar, ele guarda
+              um cookie e pode gravar a sessão para a gente rever (o que você digita nos campos
+              fica escondido). Dá para mudar a escolha aqui:
+            </span>
+            <ConsentChoice />
           </li>
           <li>
             O botão “Perto de mim” do mapa pede a sua localização ao navegador só quando você toca

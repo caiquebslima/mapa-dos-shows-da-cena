@@ -13,6 +13,15 @@ const nextConfig: NextConfig = {
       expire: 60 * 60 * 24 * 2,
     },
   },
+  // PostHog through our own domain (src/lib/analytics.ts). Its API paths end in "/", which Next
+  // would otherwise redirect away.
+  skipTrailingSlashRedirect: true,
+  async rewrites() {
+    return [
+      { source: "/ingest/static/:path*", destination: "https://us-assets.i.posthog.com/static/:path*" },
+      { source: "/ingest/:path*", destination: "https://us.i.posthog.com/:path*" },
+    ];
+  },
   async headers() {
     return [
       {
