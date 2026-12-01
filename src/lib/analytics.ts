@@ -1,5 +1,6 @@
 import type { PostHog } from "posthog-js";
 import { fromDataset, type AnalyticsEvent, type TrackProps } from "@/lib/track";
+import { CARD_COLORS_FLAG, CARD_COLORS_STORAGE, cardVariant } from "@/lib/experiments";
 
 /** PostHog (decision 52), loaded only when NEXT_PUBLIC_POSTHOG_KEY is set, after the page is idle,
  * so it never weighs on the first load. Until the visitor accepts in the consent note it runs
@@ -22,6 +23,7 @@ export function loadPostHog(): Promise<PostHog | null> {
         capture_exceptions: true,
       });
       document.addEventListener("click", (e) => trackClick(e.target), { capture: true });
+      posthog.onFeatureFlags(() => applyExperiments(posthog));
       return posthog;
     })
     .catch(() => null);
@@ -31,6 +33,27 @@ export function loadPostHog(): Promise<PostHog | null> {
 /** Sends an event once PostHog is loaded; does nothing when analytics is off. Never throws. */
 export function track(event: AnalyticsEvent, props?: TrackProps): void {
   void loadPostHog().then((p) => p?.capture(event, props));
+}
+
+/** Applies the experiments' variants to the page (on load, when flags arrive, and when the visitor
+ * changes their consent). The flag is only read for visitors who accepted: reading it records them
+ * in the experiment. */
+export function applyExperiments(posthog: PostHog): void {
+  const consent = posthog.get_explicit_consent_status();
+  const variant = cardVariant(
+    consent,
+    consent === "granted" ? posthog.getFeatureFlag(CARD_COLORS_FLAG) : undefined,
+  );
+  const root = document.documentElement;
+  try {
+    if (variant) {
+      root.dataset.cards = variant;
+      localStorage.setItem(CARD_COLORS_STORAGE, variant);
+    } else {
+      delete root.dataset.cards;
+      localStorage.removeItem(CARD_COLORS_STORAGE);
+    }
+  } catch {}
 }
 
 /** Clicks on anything marked with `trackAttrs` (lib/track.ts) send its event. */

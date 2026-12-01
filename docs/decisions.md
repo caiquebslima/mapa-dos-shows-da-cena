@@ -371,3 +371,10 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Alternatives:** counting submissions in the browser (ad blockers and refused tracking hide them); Sentry for errors (one more service and SDK when PostHog already has error tracking).
 - **Trade-off:** each server event is its own upload to PostHog, which is fine at this site's volume. Server events can't be tied to the visitor's browser session.
 - **Revisit when:** submissions reach a volume where batching matters, or server events need to join browser funnels (then pass the browser's distinct id along with the form).
+
+### 55. First PostHog experiment: show-card colors (2026-12-01)
+
+- **Decision:** a multivariate flag, `show-card-colors`, with `control` (every card in the sticky-note yellow, decision 51) and `rotating` (yellow, pink and blue down the list, `--note-2` and `--note-3`). Today's cards keep the stronger yellow in both. The variant goes on `<html data-cards>`, and CSS does the rest, so `ShowList` doesn't change and server-rendered cards work too. Only visitors who accepted the analytics cookie take part: without it there's no stable id to keep someone in one variant, and nothing may be stored. Everyone else sees the control, and the flag isn't even read for them, so they never enter the results. Their last variant is kept in `localStorage` and applied by the theme script before first paint, so returning visitors don't see the cards change color; refusing later clears it. The goals to measure: `show_opened` and `ticket_clicked` (decision 53). Surveys need no code: the SDK shows any survey created in PostHog.
+- **Alternatives:** reading flags on the server (cookies in public pages, which would stop them being cached); including visitors who didn't accept (they'd land in one bucket together, or switch variants between visits).
+- **Trade-off:** the experiment only sees people who accepted, a smaller and maybe different group. On their first visit after accepting, the cards may change color once when the flags arrive.
+- **Revisit when:** the experiment reaches a result. Then keep the winner, delete the flag and the losing CSS.

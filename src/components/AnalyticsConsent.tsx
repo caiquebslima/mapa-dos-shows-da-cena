@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { PostHog } from "posthog-js";
 import { Button } from "@/components/ui/button";
-import { loadPostHog } from "@/lib/analytics";
+import { applyExperiments, loadPostHog } from "@/lib/analytics";
 
 type Status = "granted" | "denied" | "pending";
 
@@ -28,6 +28,9 @@ function useConsent() {
     if (!ph) return;
     if (accept) ph.opt_in_capturing();
     else ph.opt_out_capturing();
+    // Leaving takes the visitor out of experiments now; joining waits for their own flags.
+    applyExperiments(ph);
+    if (accept) ph.reloadFeatureFlags();
     setStatus(accept ? "granted" : "denied");
   }
   return { status, choose };

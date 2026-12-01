@@ -20,6 +20,10 @@
      stay ≥ 4.5:1 on both. */
   --note: #fdf1c0;
   --note-today: #fadf78;
+  /* The "rotating" variant of the card experiment (decision 55): pink and blue notes besides the
+     yellow. Same contrast rule. */
+  --note-2: #fbdde6;
+  --note-3: #dbe9fb;
 }
 
 :root[data-theme="light"] {
@@ -43,6 +47,8 @@
     --reject-fg: #000000;
     --note: #29251a;
     --note-today: #40361a;
+    --note-2: #2e1d24;
+    --note-3: #1b2433;
   }
 }
 
@@ -62,6 +68,8 @@
   --reject-fg: #000000;
   --note: #29251a;
   --note-today: #40361a;
+  --note-2: #2e1d24;
+  --note-3: #1b2433;
 }
 
 *,
@@ -759,4 +767,13 @@ input[type="radio"] {
 button:disabled,
 [aria-disabled="true"] {
   cursor: not-allowed;
+}
+
+/* Card color experiment (decision 55, data-cards set by lib/analytics.ts): notes rotate yellow,
+   pink, blue down the list. Today's cards keep their stronger yellow. */
+:root[data-cards="rotating"] [data-show]:not([data-today]):nth-child(3n + 2) {
+  background-color: var(--note-2);
+}
+:root[data-cards="rotating"] [data-show]:not([data-today]):nth-child(3n) {
+  background-color: var(--note-3);
 }
