@@ -15,6 +15,7 @@ import { useIsDesktop } from "@/lib/hooks/useIsDesktop";
 import { useToday } from "@/lib/hooks/useToday";
 import { isPageEscape } from "@/lib/keys";
 import { setQueryParams } from "@/lib/url";
+import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -50,6 +51,7 @@ export function HomeView({ uf, venues, shows, today: serverToday, children }: Pr
 
   function toggle(next: boolean) {
     setUserOpen(next);
+    if (next) track("agenda_opened", { uf });
     setQueryParams({ view: next ? "agenda" : null });
     if (!next && isDesktop && venueSelected) setQueryParams({ venue: null });
   }

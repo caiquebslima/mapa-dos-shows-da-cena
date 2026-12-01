@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/select";
 import { MAPS } from "@/components/map/cities";
 import { useCurrentUf } from "@/lib/hooks/useCurrentUf";
+import { track } from "@/lib/analytics";
 import { DEFAULT_UF, homePath, UFS, venuesPath, type Uf } from "@/lib/states";
 
 /** The state after the site name ("Mapa dos Shows da Cena · São Paulo"): picks the map, /sp, /rj or
@@ -21,7 +22,10 @@ export function StateSelect() {
   return (
     <StateSelectView
       current={uf}
-      onPick={(next) => router.push(onVenues ? venuesPath(next) : homePath(next))}
+      onPick={(next) => {
+        track("state_changed", { from: uf, to: next });
+        router.push(onVenues ? venuesPath(next) : homePath(next));
+      }}
     />
   );
 }

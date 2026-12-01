@@ -22,6 +22,7 @@ import { BandPicker, bandValue, type Option } from "./BandPicker";
 import { Field } from "./Field";
 import { NEW_VENUE, VenuePicker, type VenueOption } from "./VenuePicker";
 import { typedTime } from "@/lib/dates";
+import { track } from "@/lib/analytics";
 
 type Props = { venues: VenueOption[]; bands: Option[]; today: string; turnstileSiteKey: string };
 
@@ -50,6 +51,7 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
   const [time, setTime] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const started = useRef(false);
   // The toast shown after a show is sent; `n` makes a repeat message announce again.
   const [toast, setToast] = useState<{ text: string; n: number } | null>(null);
   const [sending, setSending] = useState(false);
@@ -80,6 +82,7 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
     setTime("");
     setSelected([]);
     setErrors({});
+    started.current = false;
   }
 
   const labelOf = (value: string) =>
@@ -135,7 +138,10 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
               : "Recebido! Vai aparecer depois da aprovação.",
           n: (cur?.n ?? 0) + 1,
         }));
-      } else setErrors(res.errors);
+      } else {
+        setErrors(res.errors);
+        track("submission_failed", { fields: Object.keys(res.errors).join(",") });
+      }
     } catch {
       setErrors({ form: "Não deu para enviar agora. Tente de novo em instantes." });
     } finally {
@@ -150,6 +156,12 @@ export function SubmitForm({ venues, bands, today, turnstileSiteKey }: Props) {
     <form
       ref={formRef}
       onSubmit={onSubmit}
+      // The first touch of any field; the next one counts again after a send resets the form.
+      onFocus={() => {
+        if (started.current) return;
+        started.current = true;
+        track("submission_started");
+      }}
       noValidate
       aria-busy={sending}
       className="flex flex-col gap-5"

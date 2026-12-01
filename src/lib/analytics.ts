@@ -1,4 +1,5 @@
 import type { PostHog } from "posthog-js";
+import { fromDataset, type AnalyticsEvent, type TrackProps } from "@/lib/track";
 
 /** PostHog (decision 52), loaded only when NEXT_PUBLIC_POSTHOG_KEY is set, after the page is idle,
  * so it never weighs on the first load. Until the visitor accepts in the consent note it runs
@@ -18,8 +19,21 @@ export function loadPostHog(): Promise<PostHog | null> {
         defaults: "2026-08-30",
         cookieless_mode: "on_reject",
       });
+      document.addEventListener("click", (e) => trackClick(e.target), { capture: true });
       return posthog;
     })
     .catch(() => null);
   return loading;
+}
+
+/** Sends an event once PostHog is loaded; does nothing when analytics is off. Never throws. */
+export function track(event: AnalyticsEvent, props?: TrackProps): void {
+  void loadPostHog().then((p) => p?.capture(event, props));
+}
+
+/** Clicks on anything marked with `trackAttrs` (lib/track.ts) send its event. */
+function trackClick(target: EventTarget | null) {
+  const el = target instanceof Element ? target.closest<HTMLElement>("[data-track]") : null;
+  const hit = el && fromDataset(el.dataset);
+  if (hit) track(hit.event, hit.props);
 }

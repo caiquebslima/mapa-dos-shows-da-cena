@@ -2,6 +2,7 @@
 
 import { useId, useState, useSyncExternalStore } from "react";
 import { CalendarPlusIcon, ChevronDownIcon } from "lucide-react";
+import { trackAttrs } from "@/lib/track";
 import { Button } from "@/components/ui/button";
 
 type Platform = "apple" | "android" | "other";
@@ -27,13 +28,18 @@ export function AddToCalendar({ icsHref, googleHref }: { icsHref: string; google
   const menuId = useId();
 
   const ics = (
-    <a href={icsHref} className="inline-flex min-h-11 items-center underline underline-offset-4">
+    <a
+      href={icsHref}
+      {...trackAttrs("calendar_added", { kind: "ics" })}
+      className="inline-flex min-h-11 items-center underline underline-offset-4"
+    >
       Apple / Outlook (.ics)
     </a>
   );
   const google = (
     <a
       href={googleHref}
+      {...trackAttrs("calendar_added", { kind: "google" })}
       target="_blank"
       rel="noopener"
       className="inline-flex min-h-11 items-center underline underline-offset-4"
@@ -50,6 +56,7 @@ export function AddToCalendar({ icsHref, googleHref }: { icsHref: string; google
           <Button asChild variant="outline" size="lg">
             <a
               href={direct}
+              {...trackAttrs("calendar_added", { kind: platform === "apple" ? "ics" : "google" })}
               {...(platform === "android" ? { target: "_blank", rel: "noopener" } : {})}
             >
               <CalendarPlusIcon aria-hidden /> Adicionar à agenda

@@ -4,6 +4,7 @@ import { CopyLink } from "@/components/shows/CopyLink";
 import { Button } from "@/components/ui/button";
 import { homePath, STATES, ufOfState } from "@/lib/states";
 import { cn } from "@/lib/utils";
+import { trackAttrs } from "@/lib/track";
 import { dayKey, showDateParts } from "@/lib/dates";
 import { priceLabel } from "@/lib/format";
 import type { PublicShow } from "@/lib/db/queries";
@@ -54,6 +55,7 @@ export function ShowList({
                 solid so the dates make a column the eye can run down. */}
             <Link
               href={`/shows/${s.id}`}
+              {...trackAttrs("show_opened", { show: s.id })}
               className={cn(
                 "flex w-14 shrink-0 flex-col items-center justify-center bg-foreground text-center leading-none text-background after:absolute after:inset-0 after:content-['']",
                 i % 2 ? "doodle" : "doodle-alt",
@@ -116,6 +118,7 @@ export function ShowList({
                         href={s.ticket_url}
                         target="_blank"
                         rel="noopener"
+                        {...trackAttrs("ticket_clicked", { show: s.id, from: "card" })}
                         aria-label={`Ingressos para ${lineup || "o show"}`}
                       >
                         <TicketIcon aria-hidden /> Ingressos

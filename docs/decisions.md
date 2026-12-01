@@ -347,3 +347,15 @@ Numbered log. Each entry has: date, decision, alternatives, trade-off, revisit w
 - **Alternatives:** cookieless always (no replay, no returning visitors); a full consent banner before any counting (loses the anonymous count); loading it in the first bundle (heavier first load).
 - **Trade-off:** cookieless mode must be turned on in the PostHog project's settings, or those events are dropped. URLs with a trailing slash are no longer redirected to the one without. The first page view arrives a moment after load.
 - **Revisit when:** PostHog drops the project setting for cookieless mode, or the exploration ends and one of the two analytics tools can go.
+
+### 53. Named product events (2026-11-30)
+
+- **Decision:** on top of page views and autocapture, the app sends named events, listed in `src/lib/track.ts`:
+  - the map: `agenda_opened`, `venue_opened` (any way a venue opens, read from `?venue=`), `state_changed`;
+  - shows: `show_opened`, `ticket_clicked` (from a card or the show page), `link_copied`, `calendar_added`, `directions_opened`, `band_link_opened`;
+  - the submission form: `picker_search` (the query and how many results it found), `submission_started` (first field touched) and `submission_failed` (which fields).
+
+  Client components call `track()`. Server-rendered links can't hold an onClick, so they carry `data-track` attributes (`trackAttrs()`), and one click listener, added when PostHog loads, sends them. The first funnel to build is map → `venue_opened` → `show_opened` → `ticket_clicked`.
+- **Alternatives:** autocapture only (works, but events are named after CSS and text, which break when the UI changes); turning those server components into client components to hold onClick handlers (more JS for every visitor).
+- **Trade-off:** clicks in the second or so before PostHog loads aren't counted. Searches typed in the pickers are sent as typed (band and venue names, not personal data).
+- **Revisit when:** a funnel needs a step that isn't listed, or the server-side events of phase 3 replace the form ones.

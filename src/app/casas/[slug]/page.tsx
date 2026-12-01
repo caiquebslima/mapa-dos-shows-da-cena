@@ -7,6 +7,7 @@ import { homePath, ufOfState } from "@/lib/states";
 import { ShowList } from "@/components/venue/ShowList";
 import { cachedHomeData, cachedVenuePage } from "@/lib/db/cached";
 import { mapsUrl, streetLine } from "@/lib/format";
+import { trackAttrs } from "@/lib/track";
 import { musicEventJsonLd } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
 
@@ -54,6 +55,7 @@ async function VenueContent({ slug }: { slug: Promise<string> }) {
         href={mapsUrl(venue)}
         target="_blank"
         rel="noopener"
+        {...trackAttrs("directions_opened", { venue: venue.slug, from: "venue_page" })}
         className="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 hover:underline"
       >
         <MapPinIcon aria-hidden className="size-4 shrink-0" />

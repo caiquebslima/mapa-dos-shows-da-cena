@@ -10,6 +10,7 @@ import { PEEK_FRACTION } from "@/components/venue/sheet";
 import { MAPS, PX_PER_UNIT } from "@/components/map/cities";
 import { STATES, type Uf } from "@/lib/states";
 import { setQueryParams } from "@/lib/url";
+import { track } from "@/lib/analytics";
 import type { Point } from "./landmarks";
 import { proximityTour, stepTour } from "./tour";
 import { useLocate } from "./useLocate";
@@ -65,6 +66,11 @@ export function VenueMap({
   const countByVenue = new Map<string, number>();
   for (const s of shows)
     if (!s.canceled_at) countByVenue.set(s.venue_id, (countByVenue.get(s.venue_id) ?? 0) + 1);
+
+  // Every way a venue opens (pin, agenda card, "‹ ›", a shared ?venue= link) goes through the URL.
+  useEffect(() => {
+    if (selectedSlug) track("venue_opened", { venue: selectedSlug, uf });
+  }, [selectedSlug, uf]);
 
   const select = useCallback((slug: string | null) => setQueryParams({ venue: slug }), []);
 

@@ -12,6 +12,7 @@ import { calendarEvent, googleCalendarUrl } from "@/lib/calendar";
 import { cachedHomeData, cachedShowPage } from "@/lib/db/cached";
 import { formatShowDateTime } from "@/lib/dates";
 import { mapsUrl, priceLabel, streetLine } from "@/lib/format";
+import { trackAttrs } from "@/lib/track";
 import { musicEventJsonLd } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -64,10 +65,15 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+function ExternalLink({
+  href,
+  children,
+  ...rest
+}: { href: string; children: ReactNode } & Record<`data-${string}`, string>) {
   return (
     <a
       href={href}
+      {...rest}
       target="_blank"
       rel="noopener"
       className="inline-flex min-h-11 items-center underline underline-offset-4"
@@ -113,7 +119,12 @@ async function ShowContent({ id }: { id: Promise<string> }) {
           <div className="flex flex-wrap items-center gap-4">
             {show.ticket_url && (
               <Button asChild size="lg" className="doodle-alt pencil-shadow">
-                <a href={show.ticket_url} target="_blank" rel="noopener">
+                <a
+                  href={show.ticket_url}
+                  target="_blank"
+                  rel="noopener"
+                  {...trackAttrs("ticket_clicked", { show: show.id, from: "show_page" })}
+                >
                   <TicketIcon aria-hidden /> Comprar ingresso
                 </a>
               </Button>
@@ -157,7 +168,11 @@ async function ShowContent({ id }: { id: Promise<string> }) {
                 )}
                 <span className="flex flex-wrap gap-x-4 text-sm">
                   {links.map((l) => (
-                    <ExternalLink key={l.label} href={l.href}>
+                    <ExternalLink
+                      key={l.label}
+                      href={l.href}
+                      {...trackAttrs("band_link_opened", { band: b.slug, kind: l.label })}
+                    >
                       {l.label}
                       <span className="sr-only"> de {b.name}</span>
                     </ExternalLink>
@@ -182,6 +197,7 @@ async function ShowContent({ id }: { id: Promise<string> }) {
           href={mapsUrl(venue)}
           target="_blank"
           rel="noopener"
+          {...trackAttrs("directions_opened", { venue: venue.slug, from: "show_page" })}
           className="inline-flex min-h-11 w-fit items-center gap-1.5 underline-offset-4 hover:underline"
         >
           <MapPinIcon aria-hidden className="size-4 shrink-0" />

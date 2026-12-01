@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { rankByName } from "@/lib/text";
+import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { MAX_SUGGESTIONS, MIN_SEARCH_LETTERS, SearchHint, useDebounced } from "./SearchHint";
 
@@ -59,6 +60,13 @@ export function VenuePicker({
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (list.current) list.current.scrollTop = 0;
+  }, [settled]);
+  // What people look for, and whether they find it (searches with no results point at missing data).
+  useEffect(() => {
+    if (searching)
+      track("picker_search", { picker: "venue", query: settled, results: matches.length });
+    // Once per settled search, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settled]);
   const current =
     value === NEW_VENUE ? "Minha casa não está na lista" : venues.find((v) => v.id === value)?.name;

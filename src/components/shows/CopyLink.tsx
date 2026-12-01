@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CheckIcon, LinkIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics";
 
 /** Icon-only "copiar link": copies the address of a page on this site (`path`, e.g. /shows/<id>), to
  * paste anywhere. The icon turns into a check for a few seconds (screen readers hear "Link do show
@@ -32,6 +33,7 @@ export function CopyLink({
     try {
       await navigator.clipboard.writeText(full);
       setState("copied");
+      track("link_copied", { path });
       setTaps((n) => n + 1);
     } catch {
       setState("failed");
